@@ -39,15 +39,26 @@ def main():
     targets.sort()
     print(f"Targets: {len(targets)}", flush=True)
     failed = 0
-    for _, venue, race in targets:
+    for deadline, venue, race in targets:
         print(f"{day} {venue:02d}-{race:02d}", flush=True)
         if args.dry_run:
             continue
-        try:
-            result = subprocess.run(["php", str(ROOT / "scripts/collect_odds_v2.php"), day.isoformat(), str(venue), str(race)], cwd=ROOT, timeout=90)
-            failed += int(result.returncode != 0)
-        except subprocess.TimeoutExpired:
-            failed += 1
+        success = False
+        for attempt in range(1, 4):
+            if not args.include_closed and deadline <= dt.datetime.now(JST):
+                print("Deadline passed; skipping remaining attempts", flush=True)
+                break
+            try:
+                result = subprocess.run(["php", str(ROOT / "scripts/collect_odds_v2.php"), day.isoformat(), str(venue), str(race)], cwd=ROOT, timeout=90)
+                if result.returncode == 0:
+                    success = True
+                    break
+            except subprocess.TimeoutExpired:
+                print("Collector timed out", flush=True)
+            print(f"Attempt {attempt}/3 failed: {venue:02d}-{race:02d}", flush=True)
+            if attempt < 3:
+                time.sleep(5 * attempt)
+        failed += int(not success)
         time.sleep(1)
     print(f"Failed: {failed}/{len(targets)}", flush=True)
     return int(failed > 0)
