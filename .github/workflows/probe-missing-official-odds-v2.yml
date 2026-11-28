@@ -1,0 +1,44 @@
+name: V2 Official Missing Odds Probe
+on:
+  push:
+    branches: [redesign-v2]
+    paths: ['.github/workflows/probe-missing-official-odds-v2.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          from urllib.request import Request,urlopen
+          from pathlib import Path
+          from scripts.collect_deadlines import Rows
+          import json,time
+          cases=[(2,6),(2,9),(3,2),(3,3),(6,1),(6,9),(13,6),(14,6),(17,2),(17,3),(17,6),(18,6),(23,5),(23,6),(23,7),(23,8),(23,9)]
+          out=Path('official-odds-probe')
+          out.mkdir(exist_ok=True)
+          for v,r in cases:
+              for page in ('oddstf','odds2tf'):
+                  url=f'https://www.boatrace.jp/owpc/pc/race/{page}?rno={r}&jcd={v:02d}&hd=20261128'
+                  try:
+                      with urlopen(Request(url,headers={'User-Agent':'MipikaLabSchedule/1.0'}),timeout=20) as response:
+                          html=response.read().decode('utf-8')
+                      parser=Rows()
+                      parser.feed(html)
+                      stem=out/f'{v:02d}-{r:02d}-{page}'
+                      stem.with_suffix('.html').write_text(html)
+                      stem.with_suffix('.json').write_text(json.dumps(parser.rows,ensure_ascii=False,indent=2))
+                      print(v,r,page,json.dumps(parser.rows,ensure_ascii=False),flush=True)
+                  except Exception as e:
+                      print(v,r,page,'ERROR',str(e),flush=True)
+                  time.sleep(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: official-missing-odds-evidence
+          path: official-odds-probe/
