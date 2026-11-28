@@ -1,7 +1,8 @@
+import argparse
 import json
 import re
 import time
-from datetime import datetime
+from datetime import datetime, date
 from zoneinfo import ZoneInfo
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -45,7 +46,9 @@ def parse(html):
 
 def main():
     tz = ZoneInfo("Asia/Tokyo")
-    day = datetime.now(tz).date()
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--date', default=datetime.now(tz).date().isoformat())
+    day = date.fromisoformat(parser.parse_args().date)
     venues = {}
     for venue in range(1, 25):
         url = f"https://www.boatrace.jp/owpc/pc/race/racelist?rno=1&jcd={venue:02d}&hd={day:%Y%m%d}"
