@@ -33,7 +33,10 @@ try{
         $diagnostics[$type]=['raw_keys'=>array_keys(is_array($raw[$type]??null)?$raw[$type]:[]),'rejected'=>$rejected];
         $counts[$type]=count($odds[$type]);
     }
-    if(array_sum($counts)===0)throw new RuntimeException('No valid odds');
+    if(array_sum($counts)===0){
+        fwrite(STDERR,'Empty odds diagnostics: '.json_encode(['date'=>$date,'venue'=>$venue,'race'=>$race,'raw_keys'=>array_keys($raw),'sources'=>$raw['sources']??[],'is_fixed'=>$raw['is_fixed']??null,'types'=>$diagnostics],JSON_INVALID_UTF8_SUBSTITUTE|JSON_PARTIAL_OUTPUT_ON_ERROR).PHP_EOL);
+        throw new RuntimeException('No valid odds');
+    }
     $data=['schema_version'=>1,'date'=>$date,'venue'=>$venue,'race'=>$race,'checked_at'=>date(DATE_ATOM),'is_fixed'=>$raw['is_fixed']??null,'sources'=>$raw['sources']??[],'counts'=>$counts,'diagnostics'=>$diagnostics,'odds'=>$odds];
     $dir=dirname(__DIR__).'/data/odds_v2/'.str_replace('-','',$date);
     if(!is_dir($dir)&&!mkdir($dir,0775,true)&&!is_dir($dir))throw new RuntimeException('Cannot create directory');
