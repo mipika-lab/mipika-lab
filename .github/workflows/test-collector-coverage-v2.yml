@@ -1,0 +1,52 @@
+name: V2 Collector Coverage Test
+on:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-collector-coverage-v2.yml'
+      - 'scripts/collect_odds_v2_all.py'
+      - 'scripts/check_odds_v2.py'
+      - 'scripts/diagnose_missing_odds_v2.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+      - run: composer require boatrace/scraper-boatcast --no-interaction --no-progress
+      - run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('data/deadlines/20261128.json')
+          p.parent.mkdir(parents=True,exist_ok=True)
+          p.write_text(json.dumps({'date':'2026-11-28','venues':{'3':{'status':'parsed','races':{'8':'14:00'}}}}))
+          PY
+          python scripts/collect_odds_v2_all.py --date 2026-11-28 --include-closed
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path('data/odds_v2/20261128/collection-coverage.json').read_text())
+          assert report['targets']==1 and report['failed']==0
+          result=report['races']['03-08']
+          assert result['status']=='complete'
+          assert result['confirmed_withdrawals']==[1,6]
+          assert result['missing_diagnostics']=={}
+          print('Automatic collector coverage verified')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: collector-coverage
+          path: data/odds_v2/20261128/
