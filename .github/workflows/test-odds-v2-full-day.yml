@@ -23,7 +23,7 @@ jobs:
           coverage: none
       - run: composer require boatrace/scraper-boatcast --no-interaction --no-progress
       - name: Select test date
-        run: echo "TEST_DATE=$(TZ=Asia/Tokyo date -d yesterday +%F)" >> "$GITHUB_ENV"
+        run: echo "TEST_DATE=2026-11-28" >> "$GITHUB_ENV"
       - name: Collect and verify requested date
         run: |
           python scripts/collect_deadlines.py --date "$TEST_DATE"
@@ -61,6 +61,8 @@ jobs:
           print('Target venues:',len({v for v,r in targets}))
           print('Target races:',len(targets))
           print('Complete races:',complete)
+          print('Official zero entries:',sum(len(v) for x in report.values() for v in x.get('official_zero_odds',{}).values()))
+          assert len(targets)==126
           print('Missing:',missing)
           print('Partial (including possible scratches):',partial)
           Path('data/odds_v2/coverage-report.json').write_text(json.dumps({'date':day,'missing':missing,'races':report},ensure_ascii=False,indent=2))
