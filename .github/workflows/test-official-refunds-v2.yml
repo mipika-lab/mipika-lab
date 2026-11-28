@@ -1,0 +1,41 @@
+name: V2 Official Refund Validation
+on:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - 'scripts/official_refunds_v2.py'
+      - '.github/workflows/test-official-refunds-v2.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python - <<'PY'
+          from scripts.official_refunds_v2 import fetch_refunds, parse_refunds
+          cases=[(3,8,[1,6],{1:'F',6:'欠'}),(3,11,[4],{4:'F'}),(6,5,[1],{1:'F'}),(7,10,[1],{1:'F'})]
+          for venue,race,boats,statuses in cases:
+              result=fetch_refunds('2026-11-28',venue,race)
+              print(venue,race,result,flush=True)
+              assert result['refund_boats']==boats
+              assert all(result['statuses'][b]==s for b,s in statuses.items())
+          def fixture(refund):
+              rows=[['着','枠','ボートレーサー','レースタイム']]+[[str(b),str(b),'test',''] for b in range(1,7)]+[['返還'],[refund]]
+              return '<table>'+''.join('<tr>'+''.join('<td>'+v+'</td>' for v in row)+'</tr>' for row in rows)+'</table>'
+          assert parse_refunds(fixture(''))['refund_boats']==[]
+          for html in ['',fixture('7'),fixture('unknown')]:
+              try:
+                  parse_refunds(html)
+              except ValueError:
+                  pass
+              else:
+                  raise AssertionError('Invalid input accepted')
+          print('All refund parser tests passed')
+          PY
