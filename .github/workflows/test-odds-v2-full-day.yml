@@ -24,7 +24,10 @@ jobs:
       - run: composer require boatrace/scraper-boatcast --no-interaction --no-progress
       - name: Select test date
         run: echo "TEST_DATE=$(TZ=Asia/Tokyo date -d yesterday +%F)" >> "$GITHUB_ENV"
-      - run: python scripts/collect_deadlines.py --date "$TEST_DATE"
+      - name: Collect and verify requested date
+        run: |
+          python scripts/collect_deadlines.py --date "$TEST_DATE"
+          python -c 'import json,os,pathlib; d=os.environ["TEST_DATE"]; p=pathlib.Path("data/deadlines")/(d.replace("-","")+".json"); assert json.loads(p.read_text())["date"] == d; print("Verified requested date:",d)'
       - run: python scripts/collect_odds_v2_all.py --date "$TEST_DATE" --include-closed
       - name: Inspect coverage
         if: always()
