@@ -13,7 +13,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,8 +26,8 @@ jobs:
           coverage: none
       - run: composer require boatrace/scraper-boatcast --no-interaction --no-progress
       - run: echo "RACE_DATE=$(TZ=Asia/Tokyo date +%F)" >> "$GITHUB_ENV"
-      - run: python scripts/collect_deadlines.py --date "$RACE_DATE"
-      - run: python scripts/collect_odds_v2_all.py --date "$RACE_DATE"
+      - run: time python scripts/collect_deadlines.py --date "$RACE_DATE"
+      - run: time python scripts/collect_odds_v2_all.py --date "$RACE_DATE"
       - name: Summarize collection coverage
         if: always()
         run: |
