@@ -1,0 +1,39 @@
+name: V2 Real Odds Coverage Test
+on:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-odds-v2-real.yml'
+      - 'scripts/collect_odds_v2.php'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+      - run: composer require boatrace/scraper-boatcast --no-interaction --no-progress
+      - run: php -l scripts/collect_odds_v2.php
+      - run: php scripts/collect_odds_v2.php 2026-05-18 2 1
+      - name: Verify all seven bet types
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path('data/odds_v2/20260518/02-01.json').read_text())
+          expected={'trifecta':120,'trio':20,'exacta':30,'quinella':15,'quinella_place':15,'win':6,'place':6}
+          failures=[]
+          for k,n in expected.items():
+              actual=len(d['odds'][k])
+              print(f'{k}: {actual}/{n}')
+              if actual!=n or d['counts'][k]!=actual:
+                  failures.append(k)
+          assert not failures, f'Coverage mismatch: {failures}'
+          PY
