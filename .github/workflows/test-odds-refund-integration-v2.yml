@@ -19,8 +19,10 @@ jobs:
           python-version: '3.12'
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
-      - run: composer install --no-interaction --prefer-dist
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+      - run: composer require boatrace/scraper-boatcast --no-interaction --no-progress
       - run: |
           python - <<'PY'
           from scripts.check_odds_v2 import check
