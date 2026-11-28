@@ -29,6 +29,9 @@ jobs:
           python scripts/collect_deadlines.py --date "$TEST_DATE"
           python -c 'import json,os,pathlib; d=os.environ["TEST_DATE"]; p=pathlib.Path("data/deadlines")/(d.replace("-","")+".json"); assert json.loads(p.read_text())["date"] == d; print("Verified requested date:",d)'
       - run: python scripts/collect_odds_v2_all.py --date "$TEST_DATE" --include-closed
+      - name: Check collector syntax
+        if: always()
+        run: php -l scripts/collect_odds_v2.php
       - name: Inspect coverage
         if: always()
         run: |
@@ -60,3 +63,9 @@ jobs:
           print('Partial (including possible scratches):',partial)
           assert targets and not missing and not partial
           PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-day-odds-diagnostics
+          path: data/odds_v2/
+          retention-days: 3
