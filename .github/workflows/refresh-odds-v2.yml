@@ -28,6 +28,22 @@ jobs:
       - run: echo "RACE_DATE=$(TZ=Asia/Tokyo date +%F)" >> "$GITHUB_ENV"
       - run: python scripts/collect_deadlines.py --date "$RACE_DATE"
       - run: python scripts/collect_odds_v2_all.py --date "$RACE_DATE"
+      - name: Summarize collection coverage
+        if: always()
+        run: |
+          python - <<'PY'
+          import os,json
+          from pathlib import Path
+          from collections import Counter
+          p=Path('data/odds_v2')/os.environ['RACE_DATE'].replace('-','')/'collection-coverage.json'
+          if not p.exists():
+              raise SystemExit('Collection report unavailable')
+          d=json.loads(p.read_text())
+          counts=Counter(x['status'] for x in d['races'].values())
+          lines=['### Odds refresh coverage',f"Targets: {d['targets']}",f"Failed: {d['failed']}"]+[f'{k}: {v}' for k,v in sorted(counts.items())]
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:
+              out.write('\n\n'.join(lines)+'\n')
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
