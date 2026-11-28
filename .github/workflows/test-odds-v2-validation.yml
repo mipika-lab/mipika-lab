@@ -1,0 +1,41 @@
+name: V2 Odds Coverage Validation
+on:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - 'scripts/validate_odds_v2.py'
+      - '.github/workflows/test-odds-v2-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python - <<'PY'
+          from scripts.validate_odds_v2 import expected_keys, classify
+          def snapshot(boats):
+              return {'odds': {k:{x:{'lower':2,'upper':2} for x in v} for k,v in expected_keys(boats).items()}}
+          for n,total in [(6,212),(5,120),(4,56)]:
+              boats=set(range(1,n+1))
+              s=snapshot(boats)
+              assert sum(map(len,s['odds'].values()))==total
+              assert classify(s, set(range(1,7))-boats)['status']=='complete'
+              if n<6:
+                  assert classify(s)['status']=='possible_withdrawal'
+          s=snapshot(range(1,7))
+          del s['odds']['win']['4']
+          r=classify(s)
+          assert r['status']=='incomplete' and r['missing']['win']==['4']
+          s=snapshot(range(1,7))
+          del s['odds']['trifecta']['1-2-3']
+          s['odds']['trifecta']['1-1-2']={}
+          assert classify(s)['status']=='incomplete'
+          assert classify({'odds':{}})['status']=='incomplete'
+          print('All coverage classification cases passed')
+          PY
