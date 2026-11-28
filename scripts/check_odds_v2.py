@@ -4,10 +4,12 @@ from pathlib import Path
 try:
     from .validate_odds_v2 import classify
     from .diagnose_missing_odds_v2 import diagnose
+    from .official_zero_odds_v2 import fetch_zero
     from .official_refunds_v2 import fetch_refunds
 except ImportError:
     from validate_odds_v2 import classify
     from diagnose_missing_odds_v2 import diagnose
+    from official_zero_odds_v2 import fetch_zero
     from official_refunds_v2 import fetch_refunds
 
 def _check(snapshot, fetch=fetch_refunds):
@@ -22,8 +24,20 @@ def _check(snapshot, fetch=fetch_refunds):
     except Exception as error:
         return {**result,"official_check":"unverified","official_error":str(error)}
 
-def check(snapshot, fetch=fetch_refunds):
+def check(snapshot, fetch=fetch_refunds, zero_fetch=fetch_zero):
     result = _check(snapshot, fetch)
+    kinds = {k for k,v in result['missing'].items() if v} & {'win','place','quinella'}
+    if kinds and snapshot.get('is_fixed') is True and result.get('official_check') == 'verified':
+        try:
+            evidence = zero_fetch(snapshot['date'],int(snapshot['venue']),int(snapshot['race']),kinds)
+            zeros = {k:sorted(set(v) & set(result['missing'].get(k,[]))) for k,v in evidence['zero_odds'].items()}
+            result['official_zero_odds'] = zeros
+            result['zero_sources'] = evidence['sources']
+            result['missing'] = {k:sorted(set(v)-set(zeros.get(k,[]))) for k,v in result['missing'].items()}
+            if not any(result['missing'].values()) and not any(result['unexpected'].values()):
+                result['status'] = 'complete'
+        except Exception as error:
+            result['zero_check_error'] = str(error)
     return {**result, 'missing_diagnostics': diagnose(snapshot, result)}
 
 def main():
