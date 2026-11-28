@@ -41,7 +41,8 @@ jobs:
           day=os.environ['TEST_DATE'].replace('-','')
           d=json.loads(Path(f'data/deadlines/{day}.json').read_text())
           targets={(int(v),int(r)) for v,x in d['venues'].items() if x['status']=='parsed' for r,t in x['races'].items() if t}
-          expected={'trifecta':120,'trio':20,'exacta':30,'quinella':15,'quinella_place':15,'win':6,'place':6}
+          from scripts.check_odds_v2 import check
+          report={}
           complete=0
           missing=[]
           partial=[]
@@ -51,16 +52,18 @@ jobs:
                   missing.append((v,r))
                   continue
               x=json.loads(p.read_text())
-              counts={k:len(x['odds'].get(k,{})) for k in expected}
-              if counts==expected:
+              result=check(x)
+              report[f'{v:02d}-{r:02d}']=result
+              if result['status']=='complete':
                   complete+=1
               else:
-                  partial.append((v,r,counts))
+                  partial.append((v,r,result['status'],result['missing_diagnostics']))
           print('Target venues:',len({v for v,r in targets}))
           print('Target races:',len(targets))
           print('Complete races:',complete)
           print('Missing:',missing)
           print('Partial (including possible scratches):',partial)
+          Path('data/odds_v2/coverage-report.json').write_text(json.dumps({'date':day,'missing':missing,'races':report},ensure_ascii=False,indent=2))
           assert targets and not missing and not partial
           PY
       - uses: actions/upload-artifact@v4
