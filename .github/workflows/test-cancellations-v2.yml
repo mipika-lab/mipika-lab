@@ -1,0 +1,34 @@
+name: V2 Cancellation Regression
+on:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-cancellations-v2.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/collect_deadlines.py --date 2026-11-28
+      - name: Verify cancellations and remaining targets
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path('data/deadlines/20261128.json').read_text())
+          expected={15:list(range(1,13)),18:list(range(7,13)),20:list(range(1,13)),24:list(range(1,13))}
+          actual={int(v):x.get('cancelled_races',[]) for v,x in d['venues'].items() if x.get('cancelled_races')}
+          remaining=sum(bool(t) for x in d['venues'].values() if x['status']=='parsed' for t in x['races'].values())
+          print('Expected:',expected,'Actual:',actual,'Remaining:',remaining)
+          assert actual==expected
+          assert remaining==126
+          assert all(not d['venues'][str(v)]['races'][str(r)] for v,rs in expected.items() for r in rs)
+          PY
+      - run: python scripts/collect_odds_v2_all.py --date 2026-11-28 --include-closed --dry-run
