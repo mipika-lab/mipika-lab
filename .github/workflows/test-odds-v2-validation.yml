@@ -21,7 +21,7 @@ jobs:
           from scripts.validate_odds_v2 import expected_keys, classify
           def snapshot(boats):
               return {'odds': {k:{x:{'lower':2,'upper':2} for x in v} for k,v in expected_keys(boats).items()}}
-          for n,total in [(6,212),(5,120),(4,56)]:
+          for n,total in [(6,212),(5,120),(4,60)]:
               boats=set(range(1,n+1))
               s=snapshot(boats)
               assert sum(map(len,s['odds'].values()))==total
