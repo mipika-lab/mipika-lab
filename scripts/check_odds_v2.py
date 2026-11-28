@@ -3,12 +3,14 @@ import json
 from pathlib import Path
 try:
     from .validate_odds_v2 import classify
+    from .diagnose_missing_odds_v2 import diagnose
     from .official_refunds_v2 import fetch_refunds
 except ImportError:
     from validate_odds_v2 import classify
+    from diagnose_missing_odds_v2 import diagnose
     from official_refunds_v2 import fetch_refunds
 
-def check(snapshot, fetch=fetch_refunds):
+def _check(snapshot, fetch=fetch_refunds):
     result=classify(snapshot)
     if result["status"]=="complete":
         return result
@@ -19,6 +21,10 @@ def check(snapshot, fetch=fetch_refunds):
         return {**classify(snapshot,evidence["refund_boats"]),"official_check":"verified","official_evidence":evidence}
     except Exception as error:
         return {**result,"official_check":"unverified","official_error":str(error)}
+
+def check(snapshot, fetch=fetch_refunds):
+    result = _check(snapshot, fetch)
+    return {**result, 'missing_diagnostics': diagnose(snapshot, result)}
 
 def main():
     p=argparse.ArgumentParser()
