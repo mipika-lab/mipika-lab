@@ -1,0 +1,20 @@
+/* V2 visual foundation; legacy data and scripts remain unchanged. */
+:root{color-scheme:dark;--v2-bg:#101722;--v2-panel:#192536;--v2-border:#35465d;--v2-text:#edf3fa;--v2-muted:#aabbd0;--v2-accent:#80b5ff}
+html body{background:var(--v2-bg);color:var(--v2-text);padding-bottom:calc(82px + env(safe-area-inset-bottom));}
+body header{background:#142236;color:var(--v2-text);border-bottom:1px solid var(--v2-border);padding:22px 18px}
+body header h1{letter-spacing:.08em}
+body main{max-width:1100px;padding:16px}
+body section{border-color:var(--v2-border);scroll-margin-top:16px}
+body a{color:var(--v2-accent)}
+body nav{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:1000;display:flex;justify-content:space-around;gap:3px;padding:8px 6px calc(8px + env(safe-area-inset-bottom));background:#142236;border-top:1px solid var(--v2-border);overflow-x:auto}
+body nav a{flex:1;min-width:0;text-align:center;white-space:normal;background:transparent;color:var(--v2-text);font-size:10px;padding:8px 2px;border-radius:8px;line-height:1.4}
+body nav a::before{content:attr(data-emoji);display:block;font-size:18px;margin-bottom:3px}
+body nav a:hover,body nav a:focus-visible{background:#263b56;color:var(--v2-accent)}
+body :is(.panel,.stat,.entry,.home-dashboard,.home-block,.home-feature,.home-schedule-card,.recent-panel,.forecast-panel,.condition-panel,.data-category,.analysis-fold,.course-panel,.stats-card,.course-mini-card,.st-period-card,.st-period-overall,.st-period-change,.st-overall-card,.st-course-card,.meeting-mini-card,.sched-card,.ticket-lab,.tl-odds-box,.tl-item,.note,.finish,.recent-metric,.forecast-focus-item){background:var(--v2-panel);color:var(--v2-text);border-color:var(--v2-border)}
+body :is(.muted,.home-eyebrow,.recent-note,.tl-muted,.st-period-card small,.st-period-overall small,footer){color:var(--v2-muted)}
+body :is(input,select,textarea){background:#101b2a;color:var(--v2-text);border-color:var(--v2-border)}
+body :is(table,th,td){border-color:var(--v2-border)}
+body :is(th,td){color:var(--v2-text)}
+body th{background:#24364d}
+body :focus-visible{outline:2px solid var(--v2-accent);outline-offset:2px}
+@media(min-width:800px){body nav{justify-content:center}body nav a{flex:0 1 130px;font-size:12px}}
