@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/probe-odds.yml'
       - 'scripts/probe_odds.php'
+      - 'scripts/collect_odds_v2.php'
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,3 +23,26 @@ jobs:
       - run: composer require boatrace/scraper-boatcast --no-interaction --no-progress
       - run: php -l scripts/probe_odds.php
       - run: php scripts/probe_odds.php 2026-05-18 2 1
+
+      - run: php -l scripts/collect_odds_v2.php
+      - run: php scripts/collect_odds_v2.php 2026-05-18 2 1
+      - name: Validate saved snapshot
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from itertools import permutations, combinations
+          d=json.loads(Path('data/odds_v2/20260518/02-01.json').read_text())
+          assert (d['date'],d['venue'],d['race']) == ('2026-05-18',2,1)
+          for name,n,ordered in [('trifecta',3,True),('trio',3,False),('exacta',2,True),('quinella',2,False),('quinella_place',2,False),('win',1,True),('place',1,True)]:
+              expected={'-'.join(map(str,p)) for p in (permutations if ordered else combinations)(range(1,7),n)}
+              actual=d['odds'][name]
+              assert set(actual)==expected, (name,len(actual),len(expected))
+              assert d['counts'][name]==len(expected)
+              for v in actual.values():
+                  assert 0<v['lower']<=v['upper']
+                  if name not in ('place','quinella_place'):
+                      assert v['lower']==v['upper']
+              print(name,len(actual),'OK')
+          print('Total:',sum(d['counts'].values()))
+          PY
