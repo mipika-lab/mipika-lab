@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 import time
+from check_odds_v2 import check
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,6 +40,7 @@ def main():
     targets.sort()
     print(f"Targets: {len(targets)}", flush=True)
     failed = 0
+    coverage = {}
     for deadline, venue, race in targets:
         print(f"{day} {venue:02d}-{race:02d}", flush=True)
         if args.dry_run:
@@ -51,8 +53,15 @@ def main():
             try:
                 result = subprocess.run(["php", str(ROOT / "scripts/collect_odds_v2.php"), day.isoformat(), str(venue), str(race)], cwd=ROOT, timeout=90)
                 if result.returncode == 0:
+                    snapshot_path = ROOT / "data/odds_v2" / day.strftime("%Y%m%d") / f"{venue:02d}-{race:02d}.json"
+                    snapshot = json.loads(snapshot_path.read_text())
+                    validation = check(snapshot)
+                    coverage[f"{venue:02d}-{race:02d}"] = validation
+                    print("Coverage:", validation["status"], flush=True)
                     success = True
                     break
+            except (OSError, ValueError, KeyError) as error:
+                print(f"Snapshot validation failed: {error}", flush=True)
             except subprocess.TimeoutExpired:
                 print("Collector timed out", flush=True)
             print(f"Attempt {attempt}/3 failed: {venue:02d}-{race:02d}", flush=True)
@@ -60,6 +69,12 @@ def main():
                 time.sleep(5 * attempt)
         failed += int(not success)
         time.sleep(1)
+    if not args.dry_run:
+        report_path = ROOT / "data/odds_v2" / day.strftime("%Y%m%d") / "collection-coverage.json"
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        temp = report_path.with_suffix(".tmp")
+        temp.write_text(json.dumps({"date":day.isoformat(),"targets":len(targets),"failed":failed,"races":coverage},ensure_ascii=False))
+        temp.replace(report_path)
     print(f"Failed: {failed}/{len(targets)}", flush=True)
     return int(failed > 0)
 
