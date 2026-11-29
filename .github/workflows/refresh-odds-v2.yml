@@ -141,6 +141,7 @@ jobs:
           PYTHONPATH=scripts python - <<'PY'
           import os,json,time,subprocess
           from pathlib import Path
+          from concurrent.futures import ThreadPoolExecutor
           from official_zero_odds_v2 import fetch_zero
           from validate_odds_v2 import classify
           root=Path('data/odds_v2')/os.environ['RACE_DATE'].replace('-','')
@@ -164,19 +165,31 @@ jobs:
                   kinds=set(missing)
                   row.update(checked_at=s.get('checked_at'),missing=missing,is_fixed=s.get('is_fixed'))
                   began=time.monotonic()
-                  evidence={'zero_odds':{},'sources':{}}
+                  evidence={'zero_odds':{},'sources':{},'observed':{}}
                   row['page_errors']={}
-                  for group in ({'win','place'},{'exacta','quinella'},{'quinella_place'},{'trio'},{'trifecta'}):
-                      if not kinds.intersection(group): continue
-                      try:
-                          part=fetch_zero(s['date'],int(s['venue']),int(s['race']),group)
-                          for field in evidence: evidence[field].update(part[field])
-                      except Exception as e:
-                          row['page_errors'][','.join(sorted(group))]=str(e)
+                  groups=[g for g in ({'win','place'},{'exacta','quinella'},{'quinella_place'},{'trio'},{'trifecta'}) if kinds.intersection(g)]
+                  with ThreadPoolExecutor(max_workers=3) as pool:
+                      jobs=[(g,pool.submit(fetch_zero,s['date'],int(s['venue']),int(s['race']),g)) for g in groups]
+                      for group,job in jobs:
+                          try:
+                              part=job.result()
+                              for field in evidence: evidence[field].update(part[field])
+                          except Exception as e:
+                              row['page_errors'][','.join(sorted(group))]=str(e)
                   row['official_zero_at_audit']={k:sorted(set(missing[k])&set(evidence['zero_odds'].get(k,[]))) for k in sorted(kinds)}
                   row['sources']=evidence['sources']
                   row['audit_seconds']=round(time.monotonic()-began,3)
                   row['unresolved']={k:sorted(set(v)-set(row['official_zero_at_audit'].get(k,[]))) for k,v in missing.items()}
+                  row['unresolved_official_values']={k:{key:evidence['observed'].get(k,{}).get(key) for key in keys} for k,keys in row['unresolved'].items() if keys}
+                  if any(row['unresolved'].values()):
+                      original=p.read_bytes()
+                      try:
+                          subprocess.run(['php','scripts/collect_odds_v2.php',s['date'],str(s['venue']),str(s['race'])],check=True,timeout=45,capture_output=True)
+                          retry=json.loads(p.read_text())
+                          row['retry_values']={k:{key:retry.get('odds',{}).get(k,{}).get(key) for key in keys} for k,keys in row['unresolved'].items() if keys}
+                          row['retry_checked_at']=retry.get('checked_at')
+                      finally:
+                          p.write_bytes(original)
               except Exception as e:
                   row['error']=str(e)
               rows.append(row)
@@ -187,7 +200,7 @@ jobs:
               f.write('\n### Immediate missing odds audit (separate observations)\n')
               f.write(f'Sampled races: {len(rows)}; errors: {sum("error" in r for r in rows)}\n\n')
               for r in rows:
-                  f.write('- '+r['race']+': '+json.dumps({k:r[k] for k in ('official_zero_at_audit','unresolved','audit_seconds','page_errors','error') if k in r},ensure_ascii=False)+'\n')
+                  f.write('- '+r['race']+': '+json.dumps({k:r[k] for k in ('official_zero_at_audit','unresolved','audit_seconds','page_errors','unresolved_official_values','retry_values','retry_checked_at','error') if k in r},ensure_ascii=False)+'\n')
               f.write('\nSeparate requests may observe changing odds; zero matches are evidence, not proof of the original value. Other missing entries remain unresolved.\n')
           page_errors=sum(len(r.get('page_errors',{})) for r in rows)
           errors=sum('error' in r for r in rows)
