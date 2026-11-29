@@ -2,15 +2,31 @@
 const root=document.getElementById("v2-live-view");if(!root)return;
 const venues="桐生 戸田 江戸川 平和島 多摩川 浜名湖 蒲郡 常滑 津 三国 びわこ 住之江 尼崎 鳴門 丸亀 児島 宮島 徳山 下関 若松 芦屋 福岡 唐津 大村".split(" ");
 const day=()=>new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Tokyo"});
-let snapshot=null,busy=false;
+let snapshot=null,busy=false,player=null,playerKey=null,playerRequested=false;
+const playerHost=document.createElement("div");playerHost.className="v2-live-player";root.parentNode.insertBefore(playerHost,root.nextSibling);
+function clearPlayer(){playerHost.replaceChildren();player=null;playerKey=null;playerRequested=false;}
+function syncPlayer(r,date){
+ const v=r?.video;
+ if(!v||v.provider!=="youtube"||v.embeddable!==true||v.verified_official!==true||v.date!==date||v.venue!==r.venue||typeof v.id!=="string"||! /^[A-Za-z0-9_-]{11}$/.test(v.id)){clearPlayer();return;}
+ const key=date+":"+r.venue+":"+v.id;
+ if(playerKey===key)return;
+ clearPlayer();playerKey=key;
+ const heading=add("h3",venues[r.venue-1]+"｜公式YouTube映像",playerHost);
+ const b=add("button","研究所内で再生",playerHost);b.type="button";
+ b.addEventListener("click",()=>{if(playerRequested)return;playerRequested=true;const frame=document.createElement("iframe");frame.title=venues[r.venue-1]+" 公式YouTube";frame.src="https://www.youtube-nocookie.com/embed/"+v.id;frame.setAttribute("allow","encrypted-media; picture-in-picture; fullscreen");frame.setAttribute("allowfullscreen","");frame.setAttribute("referrerpolicy","strict-origin-when-cross-origin");frame.setAttribute("style","width:100%;aspect-ratio:16/9;border:0");playerHost.append(frame);player=frame;b.disabled=true;});
+ const link=add("a","再生できない場合はYouTubeで視聴",playerHost);link.href="https://www.youtube.com/watch?v="+v.id;link.target="_blank";link.rel="noopener noreferrer";
+}
 function add(tag,text,parent=root){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e;}
 function render(){
  root.replaceChildren();
  add("h2","みぴか観戦モード");
  const now=Date.now(),date=day(),age=now-Date.parse(snapshot?.collected_at);
- if(!snapshot||snapshot.date!==date||!Number.isFinite(age)||age<0||age>300000){add("p","本日の出走情報は未確認です。公式情報をご確認ください。");return;}
+ if(!snapshot||snapshot.date!==date||!Number.isFinite(age)||age<0||age>300000){clearPlayer();add("p","本日の出走情報は未確認です。公式情報をご確認ください。");return;}
  const rows=snapshot.races;
- if(!rows.length){add("p","取得済みデータに本日の出走予定はありません。");return;}
+ if(!rows.length){clearPlayer();add("p","取得済みデータに本日の出走予定はありません。");return;}
+ const eligible=rows.filter(r=>r.status==="scheduled");
+ const candidate=eligible.find(r=>r.video?.verified_official===true&&r.video?.embeddable===true);
+ syncPlayer(candidate,date);
  for(const r of rows){
   const card=add("div","");card.className="v2-live-race";
   add("h3",venues[r.venue-1]+" "+r.race+"R｜"+r.boat+"号艇",card);
