@@ -1,0 +1,59 @@
+name: V2 Winner Course Real Data Audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-winner-course-real-v2.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Reconcile historical source
+        run: python scripts/enrich_analysis_targets_v2.py
+      - name: Build verified analysis
+        run: python scripts/build_winner_course_analysis_v2.py
+      - name: Verify counts and cross rates
+        run: |
+          python - <<'PY'
+          import json,os
+          d=json.load(open('winner-course-analysis-v2.json'))
+          source=json.load(open('analysis-enrichment-review.json'))
+          groups=d['courses']
+          assert len(groups)==6
+          assert d['total']==len(source['races'])==sum(g['starts'] for g in groups.values())
+          assert d['total']>0
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('### Real data aggregation audit\n\n| Course | Starts | Normal | Wins | Losses | Special |\n|---|---:|---:|---:|---:|---:|\n')
+              for c,g in groups.items():
+                  assert g['starts']==g['wins']+g['losses']+g['special']
+                  assert g['normal_starts']==g['wins']+g['losses']
+                  assert sum(g['winner_courses'].values())==g['losses']
+                  assert sum(g['methods'].values())==g['losses']
+                  assert sum(g['win_methods'].values())==g['wins']
+                  for opponent,methods in g['loss_by_course_method'].items():
+                      assert sum(methods.values())==g['winner_courses'][opponent]
+                      for method,count in methods.items():
+                          assert g['loss_by_course_method_pct'][opponent][method]==round(100*count/g['normal_starts'],2)
+                  for method,count in g['win_methods'].items():
+                      assert g['win_method_pct'][method]==round(100*count/g['normal_starts'],2)
+                  for method,count in g['methods'].items():
+                      assert sum(m.get(method,0) for m in g['loss_by_course_method'].values())==count
+                  f.write('| '+ ' | '.join(map(str,[c,g['starts'],g['normal_starts'],g['wins'],g['losses'],g['special']]))+' |\n')
+              f.write(f'\nTotal: {d["total"]}\n\nPASS\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verified-winner-course-analysis
+          path: |
+            winner-course-analysis-v2.json
+            analysis-enrichment-review.json
+          retention-days: 7
