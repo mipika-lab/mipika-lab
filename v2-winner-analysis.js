@@ -4,6 +4,9 @@ const labels=["逃げ","差し","まくり","まくり差し","抜き","恵ま�
 const keys=["1","2","3","4","5","6"];
 function el(tag,text,parent=root){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e;}
 el("h2","コース別・決まり手分析");
+const filters=el("div","");filters.className="v2-winner-nav";filters.setAttribute("style","grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:8px");
+const filterLabels={all:"全レース",women:"女子のみ",mixed:"男女混合",unknown:"未判定"};
+let partition=null,category="all";
 const nav=el("div","");nav.className="v2-winner-nav";
 const out=el("div","");out.textContent="照合済み分析データを確認中…";
 let data=null,selected="1";
@@ -11,7 +14,9 @@ function render(){
  if(!data)return;
  out.replaceChildren();
  for(const b of nav.children)b.setAttribute("aria-pressed",String(b.dataset.course===selected));
+ for(const b of filters.children)b.setAttribute("aria-pressed",String(b.dataset.category===category));
  const g=data.courses[selected],n=g.normal_starts;
+ el("p",filterLabels[category]+"｜対象 "+data.total+"走",out);
  el("p",selected+"コース｜通常 "+n+"走／特殊着順 "+g.special+"走",out);
  const rate=k=>n?(100*k/n).toFixed(1)+"%（"+k+"回）":"—";
  const colors=["#ffffff","#171717","#ed292f","#2465dc","#ffdf00","#159447"];
@@ -37,7 +42,7 @@ function render(){
  el("small","分母：通常着順の出走数。直接の被弾元を特定したものではありません。対象登録 "+data.total+"走。",out);
 }
 function validate(d){
- if(d.schema_version!==2||!Number.isInteger(d.total)||d.total<=0)return false;
+ if(d.schema_version!==2||!Number.isInteger(d.total)||d.total<0)return false;
  let total=0;
  const count=x=>Number.isInteger(x)&&x>=0;
  const mapOk=m=>m&&typeof m==="object"&&Object.keys(m).every(k=>keys.includes(k)&&count(m[k]));
@@ -49,5 +54,24 @@ function validate(d){
  }return total===d.total;
 }
 for(const c of keys){const b=el("button",c+"C",nav);b.type="button";b.dataset.course=c;b.disabled=true;b.addEventListener("click",()=>{selected=c;render()});}
-fetch("./data/winner-course-analysis-v2.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error("HTTP");return r.json()}).then(d=>{if(!validate(d))throw Error("invalid analysis");data=d;for(const b of nav.children)b.disabled=false;render()}).catch(()=>{out.textContent="照合済み分析データは未公開、または確認できません。"});
+function partitionValid(d){
+ if(!d||d.schema_version!==1||!Object.keys(filterLabels).every(k=>d[k]&&validate(d[k])))return false;
+ const parts=["women","mixed","unknown"];
+ if(parts.reduce((sum,k)=>sum+d[k].total,0)!==d.all.total)return false;
+ for(const c of keys){
+  for(const k of ["starts","normal_starts","special","wins","losses"])if(parts.reduce((sum,p)=>sum+d[p].courses[c][k],0)!==d.all.courses[c][k])return false;
+  for(const m of keys){
+   if(parts.reduce((sum,p)=>sum+(d[p].courses[c].win_methods[m]||0),0)!==(d.all.courses[c].win_methods[m]||0))return false;
+   for(const o of keys)if(parts.reduce((sum,p)=>sum+(d[p].courses[c].loss_by_course_method[o][m]||0),0)!==(d.all.courses[c].loss_by_course_method[o][m]||0))return false;
+  }
+ }
+ return true;
+}
+function enableFilters(d){
+ partition=d;
+ for(const [k,label] of Object.entries(filterLabels)){
+  const b=el("button",label+"（"+d[k].total+"走）",filters);b.type="button";b.dataset.category=k;b.addEventListener("click",()=>{category=k;data=partition[k];render()});
+ }
+}
+fetch("./data/winner-course-analysis-v2.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error("HTTP");return r.json()}).then(d=>{if(!validate(d))throw Error("invalid analysis");data=d;for(const b of nav.children)b.disabled=false;render();return fetch("./data/field-analysis-v2.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error("HTTP");return r.json()}).then(p=>{if(!partitionValid(p)||p.all.total!==d.total||JSON.stringify(p.all.courses)!==JSON.stringify(d.courses))throw Error("inconsistent partition");enableFilters(p);render()}).catch(()=>{el("small","女子・混合別データは未公開、または確認できません。",filters)})}).catch(()=>{out.textContent="照合済み分析データは未公開、または確認できません。"});
 })();
