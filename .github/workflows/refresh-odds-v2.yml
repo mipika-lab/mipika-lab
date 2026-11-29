@@ -26,6 +26,33 @@ jobs:
           coverage: none
       - run: composer require boatrace/scraper-boatcast --no-interaction --no-progress
       - run: echo "RACE_DATE=$(TZ=Asia/Tokyo date +%F)" >> "$GITHUB_ENV"
+      - name: Verify trio alignment regression
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          from itertools import combinations
+          from official_zero_odds_v2 import parse_multi
+          boats=list('123456')
+          rows=[[x for a in boats for x in (a,'name')]]
+          zeros={'1-4-6','1-5-6','2-5-6'}
+          for b in boats[1:-1]:
+              for j,c in enumerate(x for x in boats if x>b):
+                  row=[]
+                  for a in boats:
+                      if a<b:
+                          row.extend(([b] if j==0 else [])+[c,'0.0' if '-'.join((a,b,c)) in zeros else '2.0'])
+                      else:
+                          row.extend(['']*(3 if j==0 else 2))
+                  rows.append(row)
+          assert set(parse_multi(rows,'odds3f')['trio'])==zeros
+          rows[1][0]='6'
+          try:
+              parse_multi(rows,'odds3f')
+          except ValueError:
+              pass
+          else:
+              raise AssertionError('Invalid key accepted')
+          print('PASS: trio alignment and invalid key rejection')
+          PY
       - name: Verify adaptive refresh interval boundaries
         run: |
           PYTHONPATH=scripts python - <<'PY'
@@ -162,6 +189,14 @@ jobs:
               for r in rows:
                   f.write('- '+r['race']+': '+json.dumps({k:r[k] for k in ('official_zero_at_audit','unresolved','audit_seconds','page_errors','error') if k in r},ensure_ascii=False)+'\n')
               f.write('\nSeparate requests may observe changing odds; zero matches are evidence, not proof of the original value. Other missing entries remain unresolved.\n')
+          page_errors=sum(len(r.get('page_errors',{})) for r in rows)
+          errors=sum('error' in r for r in rows)
+          unresolved=sum(len(v) for r in rows for v in r.get('unresolved',{}).values())
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write(f'\nPage errors: {page_errors}; audit errors: {errors}; unresolved keys: {unresolved}\n')
+              f.write('Audit verdict: '+('PASS (sampled zero matches only)' if rows and not (page_errors or errors or unresolved) else 'REVIEW')+'\n')
+          if not rows or page_errors or errors or unresolved:
+              raise SystemExit(1)
           PY
       - uses: actions/upload-artifact@v4
         if: always()
