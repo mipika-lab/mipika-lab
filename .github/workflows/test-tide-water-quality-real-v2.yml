@@ -1,0 +1,70 @@
+name: V2 Tide and Venue Water Quality Real Audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-tide-water-quality-real-v2.yml'
+permissions:
+  contents: read
+jobs:
+  tide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          from urllib.request import urlopen
+          from parse_jma_tide_v2 import parse_day
+          import json
+          url='https://www.data.jma.go.jp/kaiyou/data/db/tide/suisan/txt/2026/Q8.txt'
+          with urlopen(url,timeout=30) as r: raw=r.read().decode('ascii')
+          d=parse_day(raw,'2026-11-01','Q8')
+          assert len(d['samples'])==24
+          assert [(x['kind'],x['at'][11:16],x['height_cm']) for x in d['extrema']]==[('high','00:47',276),('low','07:30',64),('high','14:35',313),('low','20:42',181)]
+          d['source_url']=url
+          d['station_name']='広島'
+          d['actual_race_water_level']=None
+          open('tide-real-review.json','w').write(json.dumps(d,ensure_ascii=False,indent=2))
+          print('24 hourly predictions and 4 extrema parsed; extrema match official table')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tide-real-review
+          path: tide-real-review.json
+  water-quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import re,json,time
+          from urllib.request import urlopen
+          from html.parser import HTMLParser
+          class Text(HTMLParser):
+              def __init__(self):super().__init__();self.parts=[]
+              def handle_data(self,d):
+                  if d.strip():self.parts.append(d.strip())
+          rows=[]
+          for v in range(1,25):
+              url=f'https://www.boatrace.jp/owpc/pc/data/stadium?jcd={v:02d}'
+              try:
+                  with urlopen(url,timeout=20) as r:html=r.read().decode('utf-8')
+                  p=Text();p.feed(html)
+                  found=set(re.findall(r'水質\s*[：:]?\s*(淡水|海水|汽水)', ' '.join(p.parts)))
+                  quality=next(iter(found)) if len(found)==1 else None
+              except Exception:quality=None
+              rows.append(dict(venue=v,water_quality=quality,source_url=url,tidal_influence=None))
+              print(v,quality,flush=True)
+              time.sleep(1)
+          open('venue-water-quality-review.json','w').write(json.dumps(rows,ensure_ascii=False,indent=2))
+          assert rows[12]['water_quality']=='淡水' and rows[16]['water_quality']=='海水'
+          assert all(r['water_quality'] for r in rows),'Unresolved venue water quality'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: venue-water-quality-review
+          path: venue-water-quality-review.json
