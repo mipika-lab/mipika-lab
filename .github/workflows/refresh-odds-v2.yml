@@ -29,6 +29,8 @@ jobs:
       - run: time python scripts/collect_deadlines.py --date "$RACE_DATE" --max-age-seconds 300
       - name: Verify deadline cache reuse
         run: time python scripts/collect_deadlines.py --date "$RACE_DATE" --max-age-seconds 300
+      - name: Benchmark five-minute priority odds
+        run: time python scripts/collect_odds_v2_all.py --date "$RACE_DATE" --within-minutes 5
       - run: time python scripts/collect_odds_v2_all.py --date "$RACE_DATE"
       - name: Summarize collection coverage
         if: always()
