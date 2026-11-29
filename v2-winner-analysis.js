@@ -14,17 +14,25 @@ function render(){
  const g=data.courses[selected],n=g.normal_starts;
  el("p",selected+"コース｜通常 "+n+"走／特殊着順 "+g.special+"走",out);
  const rate=k=>n?(100*k/n).toFixed(1)+"%（"+k+"回）":"—";
+ const colors=["#a3a3a3","#303030","#d74343","#3878cc","#b38b14","#329461"];
+ function bar(parent,label,k,c,separator=" "){
+  const row=el("div","",parent);row.className="v2-winner-bar-row";
+  el("span",label+separator+rate(k),row);
+  const track=el("div","",row);track.className="v2-winner-track";track.setAttribute("aria-hidden","true");
+  const fill=el("div","",track);fill.className="v2-winner-fill";
+  fill.setAttribute("style","width:"+(n?100*k/n:0)+"%;background:"+colors[Number(c)-1]);
+ }
  const own=m=>g.win_methods[m]||0;
  const loss=(c,m)=>g.loss_by_course_method[c][m]||0;
  el("h3",selected==="1"?"逃げ率 "+rate(own("1")):"逃し率 "+rate(loss("1","1")),out);
  el("h3","自身の決まり手別勝率",out);
- for(const m of keys)el("p",labels[Number(m)-1]+"："+rate(own(m)),out);
+ for(const m of keys)bar(out,labels[Number(m)-1],own(m),selected,"：");
  el("h3","勝者コース別・決まり手別敗戦率",out);
  for(const c of keys.filter(c=>c!==selected)){
   const section=el("details","",out);section.open=true;
   el("summary",c+"コース｜"+rate(g.winner_courses[c]),section);
   const grid=el("div","",section);grid.className="v2-winner-grid";
-  for(const m of keys)el("span",labels[Number(m)-1]+" "+rate(loss(c,m)),grid);
+  for(const m of keys)bar(grid,labels[Number(m)-1],loss(c,m),c);
  }
  el("small","分母：通常着順の出走数。直接の被弾元を特定したものではありません。対象登録 "+data.total+"走。",out);
 }
