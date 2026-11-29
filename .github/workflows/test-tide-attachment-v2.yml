@@ -1,0 +1,33 @@
+name: V2 Tide Schedule Attachment
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-tide-attachment-v2.yml'
+      - 'scripts/test_collect_venue_tide_v2.py'
+      - 'scripts/collect_venue_tide_v2.py'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest discover -s scripts -p test_collect_venue_tide_v2.py -v
+  real-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          from collect_venue_tide_v2 import attach_tides
+          s={'date':'2026-11-01','races':[{'venue':17,'status':'scheduled','deadline':'12:30'},{'venue':13,'status':'scheduled','deadline':'12:30'}]}
+          attach_tides(s)
+          t=s['races'][0]['tide_context']
+          assert t['station']=='Q8' and len(t['samples'])==24 and len(t['extrema'])==4
+          assert t['reference_only'] and t['actual_race_water_level'] is None
+          assert 'tide_context' not in s['races'][1]
+          print('Real JMA reference attachment passed')
+          PY
