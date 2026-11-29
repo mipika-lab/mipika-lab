@@ -1,0 +1,71 @@
+name: V2 Live Delivery Benchmark
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-live-delivery-v2.yml'
+permissions:
+  contents: read
+concurrency:
+  group: v2-odds-refresh
+  cancel-in-progress: false
+jobs:
+  delivery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+      - run: composer require boatrace/scraper-boatcast --no-interaction --no-progress
+      - name: Prepare deadline cache
+        run: |
+          echo "RACE_DATE=$(TZ=Asia/Tokyo date +%F)" >> "$GITHUB_ENV"
+          python scripts/collect_deadlines.py --max-age-seconds 300
+      - name: Measure live collection and staging
+        run: |
+          python - <<'PY'
+          import os,sys,time,json
+          from pathlib import Path
+          sys.path.insert(0,'scripts')
+          from run_odds_delivery_v2 import cycle
+          day=os.environ['RACE_DATE']
+          dest=Path(os.environ['RUNNER_TEMP'])/'v2-delivery-public'/'data'
+          root=Path('data/odds_v2')/day.replace('-','')
+          rows=[]
+          start=time.monotonic()
+          for i in range(11):
+              time.sleep(max(0,start+i*30-time.monotonic()))
+              began=time.monotonic()
+              try:
+                  row=cycle(day,dest)
+                  report=json.loads((root/'due-collection-coverage.json').read_text())
+                  row.update(targets=report['targets'],failed=report['failed'])
+              except Exception as e:
+                  row={'seconds':round(time.monotonic()-began,3),'targets':0,'failed':1,'error':str(e)}
+              row.update(cycle=i+1,start_delay=round(began-start-i*30,3))
+              rows.append(row)
+              if row['failed'] or row['seconds']>=30: break
+          total=sum(r['targets'] for r in rows)
+          passed=len(rows)==11 and total>0 and all(r['failed']==0 and r['seconds']<30 and r['start_delay']<1 for r in rows)
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('### Live collection + local staging\n\n| Cycle | Targets | Failed | Seconds | Start delay |\n|---:|---:|---:|---:|---:|\n')
+              for r in rows:
+                  f.write('| '+' | '.join(str(r[k]) for k in ('cycle','targets','failed','seconds','start_delay'))+' |\n')
+                  if 'error' in r: print(r['error'])
+              f.write(f'\nTotal collection targets: {total}\n\nVerdict: '+('PASS (local staging only)' if passed else 'REVIEW')+'\n')
+          if not passed: raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-delivery-staging
+          path: ${{ runner.temp }}/v2-delivery-public/data
+          retention-days: 3
