@@ -17,7 +17,10 @@ def main():
     p.add_argument("--date", default=dt.datetime.now(JST).date().isoformat())
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--include-closed", action="store_true")
+    p.add_argument("--within-minutes", type=int, default=None)
     args = p.parse_args()
+    if args.within_minutes is not None and (args.within_minutes <= 0 or args.include_closed):
+        p.error("--within-minutes requires a positive value and excludes closed races")
     day = dt.date.fromisoformat(args.date)
     data = json.loads((ROOT / "data/deadlines" / (day.strftime("%Y%m%d") + ".json")).read_text())
     if data.get("date") != day.isoformat():
@@ -35,6 +38,8 @@ def main():
             try:
                 deadline = dt.datetime.combine(day, dt.time.fromisoformat(value), JST)
             except ValueError:
+                continue
+            if args.within_minutes is not None and deadline > now + dt.timedelta(minutes=args.within_minutes):
                 continue
             if args.include_closed or deadline > now:
                 targets.append((deadline, venue, race))
@@ -92,7 +97,7 @@ def main():
                 coverage[key] = validation
                 failed += int(not success)
     if not args.dry_run:
-        report_path = ROOT / "data/odds_v2" / day.strftime("%Y%m%d") / "collection-coverage.json"
+        report_path = ROOT / "data/odds_v2" / day.strftime("%Y%m%d") / ("collection-coverage.json" if args.within_minutes is None else f"priority-{args.within_minutes}m-coverage.json")
         report_path.parent.mkdir(parents=True, exist_ok=True)
         temp = report_path.with_suffix(".tmp")
         temp.write_text(json.dumps({"date":day.isoformat(),"targets":len(targets),"failed":failed,"races":coverage},ensure_ascii=False))
