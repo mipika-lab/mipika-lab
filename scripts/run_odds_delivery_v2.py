@@ -16,7 +16,7 @@ def cycle(day,destination):
     started=time.monotonic()
     subprocess.run([sys.executable,'scripts/collect_deadlines.py','--date',day,'--max-age-seconds','300'],cwd=ROOT,check=True,timeout=120)
     deadline_done=time.monotonic()
-    result=subprocess.run([sys.executable,'scripts/collect_odds_v2_all.py','--date',day,'--due-only','--supplement'],cwd=ROOT,timeout=180)
+    result=subprocess.run([sys.executable,'scripts/collect_odds_v2_all.py','--date',day,'--due-only','--supplement','--workers','5'],cwd=ROOT,timeout=180)
     if result.returncode:
         raise RuntimeError('Collection failed; publication skipped')
     collection_done=time.monotonic()
