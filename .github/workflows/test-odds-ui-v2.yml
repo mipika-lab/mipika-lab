@@ -6,6 +6,7 @@ on:
     paths:
       - 'odds.html'
       - 'scripts/test_odds_ui_v2.cjs'
+      - 'scripts/test_saved_tickets_v2.cjs'
       - '.github/workflows/test-odds-ui-v2.yml'
 permissions:
   contents: read
@@ -22,3 +23,7 @@ jobs:
         run: |
           set -o pipefail
           node scripts/test_odds_ui_v2.cjs | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Verify saved ticket sets
+        run: |
+          set -o pipefail
+          node scripts/test_saved_tickets_v2.cjs | tee -a "$GITHUB_STEP_SUMMARY"
