@@ -69,3 +69,5 @@ jobs:
           name: live-delivery-staging
           path: ${{ runner.temp }}/v2-delivery-public/data
           retention-days: 3
+
+# Isolated benchmark: five bounded race workers; timing thresholds unchanged.
