@@ -56,9 +56,9 @@ jobs:
           total=sum(r['targets'] for r in rows)
           passed=len(rows)==11 and total>0 and all(r['failed']==0 and r['seconds']<30 and r['start_delay']<1 for r in rows)
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
-              f.write('### Live collection + local staging\n\n| Cycle | Targets | Failed | Seconds | Start delay |\n|---:|---:|---:|---:|---:|\n')
+              f.write('### Live collection + local staging\n\n| Cycle | Targets | Failed | Seconds | Start delay | Deadline | Collection | Staging |\n|---:|---:|---:|---:|---:|---:|---:|---:|\n')
               for r in rows:
-                  f.write('| '+' | '.join(str(r[k]) for k in ('cycle','targets','failed','seconds','start_delay'))+' |\n')
+                  f.write('| '+' | '.join(str(r.get(k,'-')) for k in ('cycle','targets','failed','seconds','start_delay','deadline_seconds','collection_seconds','staging_seconds'))+' |\n')
                   if 'error' in r: print(r['error'])
               f.write(f'\nTotal collection targets: {total}\n\nVerdict: '+('PASS (local staging only)' if passed else 'REVIEW')+'\n')
           if not passed: raise SystemExit(1)
