@@ -1,0 +1,24 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm');
+const html=fs.readFileSync('odds.html','utf8');
+const start=html.indexOf('let snapshot=null,loading=false,error=false;');
+const end=html.indexOf('for(const id of ["venue","race"])',start);
+assert.ok(start>=0&&end>start);
+const elements={venue:{selectedIndex:12},race:{value:'8R'},deadlineClock:{style:{}},deadlineSource:{}};
+let now=Date.parse('2026-11-30T12:00:00+09:00');
+const ctx=vm.createContext({el:id=>elements[id],Date:class extends Date{constructor(...a){super(...(a.length?a:[now]));}static now(){return now;}}});
+vm.runInContext(html.slice(start,end),ctx);
+const base={date:'2026-11-30',collected_at:new Date(now).toISOString(),venues:{'13':{status:'parsed',races:{'8':'12:05','9':'12:10'},cancelled_races:[]}}};
+function check(data,pattern,color){ctx.data=data;vm.runInContext('snapshot=data;renderDeadline()',ctx);assert.match(elements.deadlineClock.textContent,pattern);if(color)assert.equal(elements.deadlineClock.style.color,color);}
+check(base,/残り 00:05:00/);
+elements.race.value='9R';check(base,/残り 00:10:00/);elements.race.value='8R';
+check({...base,venues:{'13':{...base.venues['13'],races:{'8':'12:01'}}}},/残り 00:01:00/,'#ffb0b0');
+check({...base,venues:{'13':{...base.venues['13'],races:{'8':'12:00'}}}},/経過/);
+check({...base,venues:{'13':{...base.venues['13'],cancelled_races:[8]}}},/レース中止/);
+check({...base,collected_at:new Date(now-301000).toISOString()},/更新確認が必要/);
+check({...base,collected_at:new Date(now+1000).toISOString()},/更新確認が必要/);
+check({...base,date:'2026-11-29'},/未確認/);
+check({...base,venues:{'13':{...base.venues['13'],cancellation_check_error:'error'}}},/未確認/);
+check({...base,venues:{'13':{...base.venues['13'],races:{'8':'25:00'}}}},/未取得/);
+check(null,/未確認/);
+console.log('PASS: 11 deadline rendering cases');
