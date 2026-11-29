@@ -1,0 +1,28 @@
+name: V2 Official Exhibition Refresh Benchmark
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - 'scripts/test_official_exhibition_speed_v2.py'
+      - '.github/workflows/test-official-exhibition-speed-v2.yml'
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          set -o pipefail
+          python scripts/test_official_exhibition_speed_v2.py 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: official-exhibition-speed-review
+          path: official-exhibition-speed-review.json
+          retention-days: 7
