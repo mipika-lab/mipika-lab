@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const code=fs.readFileSync('v2-course-history.js','utf8');
+function node(){return {children:[],dataset:{},textContent:'',append(x){this.children.push(x)},replaceChildren(){this.children=[]},setAttribute(k,v){this[k]=v},addEventListener(k,v){this[k]=v},querySelectorAll(){return this.children}}}
+const buttons=node(),out=node();
+const root={querySelector:s=>s.includes('buttons')?buttons:out};
+const records=[];
+function add(course,finish,date,race){records.push({dataset:{course:String(course),finish:String(finish),place:'尼崎',search:date+' 尼崎 '+race+'R ST .18'}});}
+for(let i=1;i<=12;i++)add(3,(i-1)%6+1,'2026-11-29',i);
+add(3,'中止','2026-11-30',1);add(3,'欠場','2026-11-30',2);add(3,'F','2026-11-30',3);
+add(1,1,'2026-11-28',1);
+vm.runInNewContext(code,{document:{getElementById:()=>root,querySelectorAll:()=>records,createElement:node}});
+assert.equal(buttons.children.length,6);
+assert.match(out.children[0].textContent,/登録 1走・直近1走/);
+buttons.children[2].click();
+assert.match(out.children[0].textContent,/登録 13走・直近10走/);
+assert.equal(out.children.length,12);
+assert.match(out.children[1].textContent,/1着 1回｜2着 1回｜3着 1回｜4着 2回｜5着 2回｜6着 2回｜その他 1回/);
+assert.equal(out.children[2].children[3].textContent,'F');
+assert.equal(out.children[3].children[1].textContent,'尼崎 12R');
+assert.equal(buttons.children[2]['aria-pressed'],'true');
+buttons.children[5].click();assert.match(out.children[0].textContent,/登録 0走・直近0走/);assert.equal(out.children.length,2);
+console.log('PASS: course history sorting, ten-start limit, finish counts, exclusions, course switching and empty state');
