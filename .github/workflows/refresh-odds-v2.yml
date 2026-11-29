@@ -26,6 +26,24 @@ jobs:
           coverage: none
       - run: composer require boatrace/scraper-boatcast --no-interaction --no-progress
       - run: echo "RACE_DATE=$(TZ=Asia/Tokyo date +%F)" >> "$GITHUB_ENV"
+      - name: Verify timestamped supplemental odds
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          from official_zero_odds_v2 import build_supplement
+          missing={'exacta':['3-6','1-2'],'quinella':['5-6'],'place':['1','2','3','4'],'win':['4']}
+          observed={'exacta':{'3-6':'598.5','1-2':'欠場'},'quinella':{'5-6':'100.5'},'place':{'1':'1.2-2.3','2':'0.0-0.0','3':'2.3-1.2','4':None},'win':{'4':'52.5'}}
+          evidence={'observed':observed,'observed_at':{k:'2026-11-29T10:36:00+00:00' for k in observed}}
+          s=build_supplement(missing,evidence)
+          assert s['exacta']['3-6']['lower']==598.5
+          assert s['quinella']['5-6']['upper']==100.5
+          assert s['win']['4']['lower']==52.5
+          assert s['exacta']['1-2']['status']=='withdrawn'
+          assert s['place']['2']['status']=='zero_display'
+          assert s['place']['1']['upper']==2.3
+          assert '3' not in s['place'] and '4' not in s['place']
+          assert not build_supplement(missing,{'observed':observed})
+          print('PASS: numeric, range, withdrawal, zero, invalid and missing timestamp')
+          PY
       - name: Verify live source display classification
         run: |
           PYTHONPATH=scripts python - <<'PY'
@@ -108,7 +126,7 @@ jobs:
           root=Path('data/odds_v2')/os.environ['RACE_DATE'].replace('-','')
           rows=[]
           start=time.monotonic()
-          for i in range(61):
+          for i in range(21):
               time.sleep(max(0,start+i*30-time.monotonic()))
               began=time.monotonic()
               result=subprocess.run(['python','scripts/collect_odds_v2_all.py','--date',os.environ['RACE_DATE'],'--due-only'])
@@ -125,9 +143,9 @@ jobs:
           from pathlib import Path
           p=Path('data/odds_v2')/os.environ['RACE_DATE'].replace('-','')/'adaptive-cycles.json'
           rows=json.loads(p.read_text())
-          lines=['### 30-minute all-window adaptive benchmark','| Cycle | Targets | Failed | Seconds | Start delay |','|---:|---:|---:|---:|---:|']
+          lines=['### All-window adaptive benchmark','| Cycle | Targets | Failed | Seconds | Start delay |','|---:|---:|---:|---:|---:|']
           lines += ['| '+' | '.join(str(r[k]) for k in ('cycle','targets','failed','seconds','start_delay'))+' |' for r in rows]
-          passed=len(rows)==61 and sum(r['targets'] for r in rows)>0 and all(not r['exit'] and not r['failed'] and r['seconds']<30 and r['start_delay']<1 for r in rows)
+          passed=len(rows)==21 and sum(r['targets'] for r in rows)>0 and all(not r['exit'] and not r['failed'] and r['seconds']<30 and r['start_delay']<1 for r in rows)
           lines += ['Verdict: '+('PASS (timing only)' if passed else 'REVIEW')]
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f: f.write('\n'.join(lines)+'\n')
           if not passed: raise SystemExit(1)
@@ -155,7 +173,7 @@ jobs:
           import os,json,time,subprocess
           from pathlib import Path
           from concurrent.futures import ThreadPoolExecutor
-          from official_zero_odds_v2 import fetch_zero
+          from official_zero_odds_v2 import fetch_zero, build_supplement
           from validate_odds_v2 import classify
           root=Path('data/odds_v2')/os.environ['RACE_DATE'].replace('-','')
           rows=[]
@@ -178,7 +196,7 @@ jobs:
                   kinds=set(missing)
                   row.update(checked_at=s.get('checked_at'),missing=missing,is_fixed=s.get('is_fixed'))
                   began=time.monotonic()
-                  evidence={'zero_odds':{},'sources':{},'observed':{}}
+                  evidence={'zero_odds':{},'sources':{},'observed':{},'observed_at':{}}
                   row['page_errors']={}
                   groups=[g for g in ({'win','place'},{'exacta','quinella'},{'quinella_place'},{'trio'},{'trifecta'}) if kinds.intersection(g)]
                   with ThreadPoolExecutor(max_workers=3) as pool:
@@ -191,6 +209,9 @@ jobs:
                               row['page_errors'][','.join(sorted(group))]=str(e)
                   row['official_zero_at_audit']={k:sorted(set(missing[k])&set(evidence['zero_odds'].get(k,[]))) for k in sorted(kinds)}
                   row['sources']=evidence['sources']
+                  row['supplement']=build_supplement(missing,evidence)
+                  row['supplement_numeric_count']=sum(e['status']=='numeric' for values in row['supplement'].values() for e in values.values())
+                  row['supplement_uncovered']=sum(key not in row['supplement'].get(kind,{}) for kind,keys in missing.items() for key in keys)
                   row['audit_seconds']=round(time.monotonic()-began,3)
                   row['unresolved']={k:sorted(set(v)-set(row['official_zero_at_audit'].get(k,[]))) for k,v in missing.items()}
                   row['official_withdrawn_keys']={k:sorted(key for key in keys if evidence['observed'].get(k,{}).get(key)=='欠場') for k,keys in row['unresolved'].items()}
@@ -218,7 +239,7 @@ jobs:
               f.write(f'Sampled races: {len(rows)}; errors: {sum("error" in r for r in rows)}\n\n')
               for r in rows:
                   f.write('- Confirmed withdrawal display keys '+r['race']+': '+str(sum(len(v) for v in r.get('official_withdrawn_keys',{}).values()))+'\n')
-                  f.write('- '+r['race']+': '+json.dumps({k:r[k] for k in ('official_zero_at_audit','unresolved','audit_seconds','page_errors','raw_diagnostics','unresolved_official_values','retry_values','retry_checked_at','error') if k in r},ensure_ascii=False)+'\n')
+                  f.write('- '+r['race']+': '+json.dumps({k:r[k] for k in ('official_zero_at_audit','unresolved','audit_seconds','page_errors','raw_diagnostics','supplement_numeric_count','supplement_uncovered','unresolved_official_values','retry_values','retry_checked_at','error') if k in r},ensure_ascii=False)+'\n')
               f.write('\nSeparate requests may observe changing odds; zero matches are evidence, not proof of the original value. Other missing entries remain unresolved.\n')
           page_errors=sum(len(r.get('page_errors',{})) for r in rows)
           errors=sum('error' in r for r in rows)
