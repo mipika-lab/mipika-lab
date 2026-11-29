@@ -155,6 +155,44 @@ jobs:
                   f.write('- '+r['race']+': '+json.dumps({k:r[k] for k in ('official_zero_at_audit','unresolved','audit_seconds','error') if k in r},ensure_ascii=False)+'\n')
               f.write('\nSeparate requests may observe changing odds; zero matches are evidence, not proof of the original value. Other missing entries remain unresolved.\n')
           PY
+      - name: Capture official table layouts for all seven odds types
+        if: always()
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import os,json,time
+          from pathlib import Path
+          from urllib.request import Request,urlopen
+          from collect_deadlines import Rows
+          root=Path('data/odds_v2')/os.environ['RACE_DATE'].replace('-','')
+          audit=json.loads((root/'live-zero-audit.json').read_text())
+          samples=[r for r in audit if any(r.get('unresolved',{}).values())][:2]
+          results=[]
+          for sample in samples:
+              venue,race=map(int,sample['race'].split('-'))
+              for page in ('odds3t','odds3f','odds2tf','oddsk','oddstf'):
+                  url=f'https://www.boatrace.jp/owpc/pc/race/{page}?rno={race}&jcd={venue:02d}&hd={root.name}'
+                  record=dict(race=sample['race'],page=page,url=url)
+                  try:
+                      with urlopen(Request(url,headers={'User-Agent':'MipikaLabSchedule/1.0'}),timeout=20) as response:
+                          html=response.read().decode('utf-8')
+                      parser=Rows()
+                      parser.feed(html)
+                      record['rows']=parser.rows
+                      record['zero_cells']=sum(c in ('0.0','0.0-0.0') for row in parser.rows for c in row)
+                      (root/f"official-{sample['race']}-{page}.html").write_text(html,encoding='utf-8')
+                  except Exception as e:
+                      record['error']=str(e)
+                  results.append(record)
+                  time.sleep(1)
+          (root/'official-layout-audit.json').write_text(json.dumps(results,ensure_ascii=False))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('\n### Official table layout audit (not yet key verification)\n')
+              for r in results:
+                  f.write('- '+r['race']+' '+r['page']+': '+str(r.get('error',f"{len(r.get('rows',[]))} rows; {r.get('zero_cells',0)} zero cells"))+'\n')
+                  if 'rows' in r:
+                      for row in [x for x in r['rows'] if len(x)>=3][:24]:
+                          f.write('  - '+json.dumps(row,ensure_ascii=False)+'\n')
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
