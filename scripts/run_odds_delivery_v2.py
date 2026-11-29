@@ -1,0 +1,46 @@
+"""Run bounded collection/staging cycles in a development environment."""
+import argparse
+import datetime as dt
+import json
+from pathlib import Path
+import subprocess
+import sys
+import time
+from zoneinfo import ZoneInfo
+from stage_odds_v2 import publish
+
+ROOT=Path(__file__).resolve().parents[1]
+JST=ZoneInfo('Asia/Tokyo')
+
+def cycle(day,destination):
+    started=time.monotonic()
+    subprocess.run([sys.executable,'scripts/collect_deadlines.py','--date',day,'--max-age-seconds','300'],cwd=ROOT,check=True,timeout=120)
+    result=subprocess.run([sys.executable,'scripts/collect_odds_v2_all.py','--date',day,'--due-only','--supplement'],cwd=ROOT,timeout=180)
+    if result.returncode:
+        raise RuntimeError('Collection failed; publication skipped')
+    count=publish(ROOT/'data',destination,day)
+    return {'date':day,'snapshots':count,'seconds':round(time.monotonic()-started,3)}
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument('--destination',required=True)
+    p.add_argument('--cycles',type=int,default=1,choices=range(1,22))
+    p.add_argument('--date',default=dt.datetime.now(JST).date().isoformat())
+    a=p.parse_args()
+    destination=Path(a.destination).resolve()
+    if destination==ROOT or ROOT in destination.parents:
+        p.error('Use an isolated destination outside the repository')
+    started=time.monotonic()
+    for i in range(a.cycles):
+        time.sleep(max(0,started+i*30-time.monotonic()))
+        if dt.datetime.now(JST).date().isoformat()!=a.date:
+            raise RuntimeError('Date changed or is not today')
+        report=cycle(a.date,destination)
+        report['cycle']=i+1
+        report['start_delay']=round(max(0,time.monotonic()-started-i*30-report['seconds']),3)
+        print(json.dumps(report),flush=True)
+        if report['seconds']>=30:
+            raise RuntimeError('Cycle exceeded 30 seconds; stop rather than overlap')
+
+if __name__=='__main__':
+    main()
