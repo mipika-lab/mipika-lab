@@ -46,27 +46,40 @@ def main():
         if args.dry_run:
             continue
         success = False
+        reason = "unknown"
+        attempts = 0
         for attempt in range(1, 4):
             if not args.include_closed and deadline <= dt.datetime.now(JST):
+                reason = "deadline_passed"
                 print("Deadline passed; skipping remaining attempts", flush=True)
                 break
             try:
-                result = subprocess.run(["php", str(ROOT / "scripts/collect_odds_v2.php"), day.isoformat(), str(venue), str(race)], cwd=ROOT, timeout=90)
+                attempts += 1
+                result = subprocess.run(["php", str(ROOT / "scripts/collect_odds_v2.php"), day.isoformat(), str(venue), str(race)], cwd=ROOT, timeout=90, capture_output=True, text=True)
+                print(result.stdout, end="", flush=True)
+                print(result.stderr, end="", flush=True)
+                reason = "empty_odds_unverified" if "No valid odds" in result.stderr.splitlines() else "collector_error"
                 if result.returncode == 0:
                     snapshot_path = ROOT / "data/odds_v2" / day.strftime("%Y%m%d") / f"{venue:02d}-{race:02d}.json"
                     snapshot = json.loads(snapshot_path.read_text())
                     validation = check(snapshot)
+                    if snapshot.get("is_fixed") is False and validation["status"] == "incomplete":
+                        validation = {**validation, "status": "live_partial", "validation_status": "incomplete"}
                     coverage[f"{venue:02d}-{race:02d}"] = validation
                     print("Coverage:", validation["status"], flush=True)
                     success = True
                     break
             except (OSError, ValueError, KeyError) as error:
+                reason = "snapshot_validation_error"
                 print(f"Snapshot validation failed: {error}", flush=True)
             except subprocess.TimeoutExpired:
+                reason = "timeout"
                 print("Collector timed out", flush=True)
             print(f"Attempt {attempt}/3 failed: {venue:02d}-{race:02d}", flush=True)
             if attempt < 3:
                 time.sleep(5 * attempt)
+        if not success:
+            coverage[f"{venue:02d}-{race:02d}"] = {"status": reason, "attempts": attempts}
         failed += int(not success)
         time.sleep(1)
     if not args.dry_run:
