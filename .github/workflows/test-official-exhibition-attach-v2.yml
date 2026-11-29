@@ -1,0 +1,26 @@
+name: V2 Official Exhibition Update Integration
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - 'scripts/collect_official_exhibition_v2.py'
+      - 'scripts/collect_live_schedule_v2.py'
+      - 'scripts/test_collect_official_exhibition_v2.py'
+      - '.github/workflows/test-official-exhibition-attach-v2.yml'
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          set -o pipefail
+          for test in test_collect_official_exhibition_v2.py test_collect_live_schedule_v2.py test_extract_exhibition_v2.py; do
+            python -m unittest discover -s scripts -p "$test" -v 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          done
