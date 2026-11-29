@@ -1,4 +1,5 @@
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import re
 import time
@@ -62,7 +63,8 @@ def main():
     parser.add_argument('--date', default=datetime.now(tz).date().isoformat())
     day = date.fromisoformat(parser.parse_args().date)
     venues = {}
-    for venue in range(1, 25):
+    def collect(venue):
+        venues = {}
         url = f"https://www.boatrace.jp/owpc/pc/race/racelist?rno=1&jcd={venue:02d}&hd={day:%Y%m%d}"
         try:
             with urlopen(Request(url, headers={"User-Agent": "MipikaLabSchedule/1.0"}), timeout=20) as response:
@@ -81,6 +83,9 @@ def main():
         except Exception as error:
             venues[str(venue)] = {"status": "unverified", "races": {}, "error": str(error)}
         time.sleep(1)
+        return str(venue), venues[str(venue)]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        venues = dict(pool.map(collect, range(1, 25)))
     output = Path("data/deadlines") / f"{day:%Y%m%d}.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     temp = output.with_suffix(".tmp")
