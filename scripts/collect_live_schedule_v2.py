@@ -6,6 +6,7 @@ import os
 from resolve_live_video_v2 import resolve
 from extract_exhibition_v2 import extract_exhibition
 from collect_official_exhibition_v2 import attach
+from collect_venue_tide_v2 import attach_tides
 from pathlib import Path
 from urllib.request import Request,urlopen
 from build_live_schedule_v2 import build_live_schedule,JST
@@ -75,6 +76,8 @@ def main():
             print('Exhibition unavailable:',type(error).__name__)
     if os.environ.get('MIPIKA_OFFICIAL_EXHIBITION')=='1':
         attach(snapshot)
+    if os.environ.get('MIPIKA_TIDE_CONTEXT')=='1':
+        attach_tides(snapshot)
     api_key=os.environ.get('YOUTUBE_API_KEY')
     videos={}
     for race in snapshot['races']:
