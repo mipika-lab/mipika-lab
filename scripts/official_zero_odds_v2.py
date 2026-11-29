@@ -1,5 +1,6 @@
 from urllib.request import Request,urlopen
-from datetime import date
+from datetime import date, datetime, timezone
+import re
 try:
     from .collect_deadlines import Rows
 except ImportError:
@@ -137,6 +138,7 @@ def fetch_zero(day,venue,race,kinds):
     result={}
     sources={}
     observed={}
+    observed_at={}
     for page,types in [('oddstf',{'win','place'}),('odds2tf',{'quinella','exacta'}),('oddsk',{'quinella_place'}),('odds3f',{'trio'}),('odds3t',{'trifecta'})]:
         if not types.intersection(kinds):
             continue
@@ -144,4 +146,30 @@ def fetch_zero(day,venue,race,kinds):
         with urlopen(Request(url,headers={'User-Agent':'MipikaLabSchedule/1.0'}),timeout=20) as response:
             result.update(parse_zero(response.read().decode('utf-8'),page,observed))
         sources[page]=url
-    return {'zero_odds':result,'sources':sources,'observed':observed}
+        observed_at.update({kind:datetime.now(timezone.utc).isoformat() for kind in types if kind in observed})
+    return {'zero_odds':result,'sources':sources,'observed':observed,'observed_at':observed_at}
+
+def build_supplement(missing,evidence):
+    """Separate observations; never overwrite the original odds snapshot."""
+    result={}
+    for kind,keys in missing.items():
+        for key in keys:
+            raw=evidence.get('observed',{}).get(kind,{}).get(key)
+            stamp=evidence.get('observed_at',{}).get(kind)
+            if not isinstance(raw,str) or not stamp:
+                continue
+            entry={'raw':raw,'observed_at':stamp,'source':'boatrace.jp'}
+            if raw=='欠場':
+                entry['status']='withdrawn'
+            elif raw==('0.0-0.0' if kind in ('place','quinella_place') else '0.0'):
+                entry['status']='zero_display'
+            else:
+                pattern=r'([0-9]+(?:\.[0-9]+)?)-([0-9]+(?:\.[0-9]+)?)' if kind in ('place','quinella_place') else r'([0-9]+(?:\.[0-9]+)?)'
+                match=re.fullmatch(pattern,raw)
+                if not match: continue
+                lo=float(match[1])
+                hi=float(match[2]) if len(match.groups())==2 else lo
+                if not 0<lo<=hi<float('inf'): continue
+                entry.update(status='numeric',lower=lo,upper=hi)
+            result.setdefault(kind,{})[key]=entry
+    return result
