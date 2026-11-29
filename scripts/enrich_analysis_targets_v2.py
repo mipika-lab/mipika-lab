@@ -19,6 +19,8 @@ def reconcile(target,doc):
         own=[r for r in racers if r.get('number')==5264]
         if len(own)!=1 or own[0].get('course_number')!=target['course']:
             return review('racer or course mismatch')
+        ids=[r.get('number') for r in racers]
+        out['field_racer_ids']=sorted(ids) if len(ids)==6 and all(type(i) is int and i>0 for i in ids) and len(set(ids))==6 else None
         out['source_finish']=own[0].get('place_number')
         out['source_racer']=own[0].get('number')
         special={'F':14,'落水':10,'転覆':9}
