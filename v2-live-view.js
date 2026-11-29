@@ -18,7 +18,10 @@ function render(){
   const n=Math.ceil((deadline-now)/1000);
   let status=r.status==="cancelled"?"レース中止":r.status==="finished"?"終了":!Number.isFinite(n)?"締切時刻未確認":n<=0?"締切予定時刻経過・結果未確認":"締切予定まで "+[Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(x=>String(x).padStart(2,"0")).join(":");
   add("p",status,card);
-  if(r.status!=="cancelled"){const a=add("a","公式出走表を確認",card);a.href="https://www.boatrace.jp/owpc/pc/race/racelist?rno="+r.race+"&jcd="+String(r.venue).padStart(2,"0")+"&hd="+date.replaceAll("-","");a.target="_blank";a.rel="noopener noreferrer";}
+  if(r.status!=="cancelled"){const a=add("a","公式出走表を確認",card);a.href="https://www.boatrace.jp/owpc/pc/race/racelist?rno="+r.race+"&jcd="+String(r.venue).padStart(2,"0")+"&hd="+date.replaceAll("-","");a.target="_blank";a.rel="noopener noreferrer";
+  const video=add("a",r.status==="finished"?"公式リプレイを探す":"公式ライブを探す",card);
+  video.href="https://boatcast.jp/";video.target="_blank";video.rel="noopener noreferrer";video.setAttribute("aria-label",venues[r.venue-1]+"の"+video.textContent+"（BOATCAST）");
+  }
  }
  add("small","取得日時："+snapshot.collected_at+"｜映像配信状態は未確認");
 }
