@@ -32,7 +32,8 @@ jobs:
       - name: Measure live collection and staging
         run: |
           python - <<'PY'
-          import os,sys,time,json
+          import os,sys,time,json,subprocess,datetime
+          from concurrent.futures import ThreadPoolExecutor
           from pathlib import Path
           sys.path.insert(0,'scripts')
           from run_odds_delivery_v2 import cycle
@@ -40,12 +41,30 @@ jobs:
           dest=Path(os.environ['RUNNER_TEMP'])/'v2-delivery-public'/'data'
           root=Path('data/odds_v2')/day.replace('-','')
           rows=[]
+          deadline_path=Path('data/deadlines')/(day.replace('-','')+'.json')
+          def refresh():
+              began=time.monotonic()
+              subprocess.run([sys.executable,'scripts/collect_deadlines.py','--date',day],check=True,timeout=150)
+              return round(time.monotonic()-began,3)
+          pool=ThreadPoolExecutor(max_workers=1)
+          pending=None
+          refresh_times=[]
           start=time.monotonic()
           for i in range(11):
               time.sleep(max(0,start+i*30-time.monotonic()))
               began=time.monotonic()
               try:
-                  row=cycle(day,dest)
+                  if pending is not None and pending.done():
+                      refresh_times.append(pending.result())
+                      pending=None
+                  cache=json.loads(deadline_path.read_text())
+                  age=(datetime.datetime.now(datetime.timezone.utc)-datetime.datetime.fromisoformat(cache['collected_at'])).total_seconds()
+                  if not 0<=age<=300:
+                      raise RuntimeError('Deadline cache expired before independent refresh completed')
+                  if age>=120 and pending is None:
+                      pending=pool.submit(refresh)
+                  row=cycle(day,dest,refresh_deadlines=False)
+                  row['deadline_age']=round(age,3)
                   report=json.loads((root/'due-collection-coverage.json').read_text())
                   row.update(targets=report['targets'],failed=report['failed'])
               except Exception as e:
@@ -53,14 +72,20 @@ jobs:
               row.update(cycle=i+1,start_delay=round(began-start-i*30,3))
               rows.append(row)
               if row['failed'] or row['seconds']>=30: break
+          if pending is not None:
+              try: refresh_times.append(pending.result())
+              except Exception as e: rows[-1]['failed']=1; print(e)
+          pool.shutdown()
           total=sum(r['targets'] for r in rows)
-          passed=len(rows)==11 and total>0 and all(r['failed']==0 and r['seconds']<30 and r['start_delay']<1 for r in rows)
+          passed=len(rows)==11 and total>0 and bool(refresh_times) and all(r['failed']==0 and r['seconds']<30 and r['start_delay']<1 for r in rows)
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
               f.write('### Live collection + local staging\n\n| Cycle | Targets | Failed | Seconds | Start delay | Deadline | Collection | Staging |\n|---:|---:|---:|---:|---:|---:|---:|---:|\n')
               for r in rows:
                   f.write('| '+' | '.join(str(r.get(k,'-')) for k in ('cycle','targets','failed','seconds','start_delay','deadline_seconds','collection_seconds','staging_seconds'))+' |\n')
                   if 'error' in r: print(r['error'])
               f.write(f'\nTotal collection targets: {total}\n\nVerdict: '+('PASS (local staging only)' if passed else 'REVIEW')+'\n')
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('Independent deadline refresh seconds: '+str(refresh_times)+'\\n')
           if not passed: raise SystemExit(1)
           PY
       - uses: actions/upload-artifact@v4
