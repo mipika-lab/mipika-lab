@@ -32,15 +32,18 @@ jobs:
       - name: Benchmark five-minute priority odds
         run: time python scripts/collect_odds_v2_all.py --date "$RACE_DATE" --within-minutes 5
       - run: time python scripts/collect_odds_v2_all.py --date "$RACE_DATE"
-      - name: Benchmark adaptive priority refresh cycles
+      - name: Benchmark ten-minute priority refresh cycles
         run: |
-          for cycle in 1 2 3; do
-            echo "Adaptive cycle $cycle"
+          for cycle in $(seq 1 21); do
+            echo "Priority cycle $cycle at $(date -u +%FT%TZ)"
             start=$SECONDS
-            time python scripts/collect_odds_v2_all.py --date "$RACE_DATE" --within-minutes 5 --due-only
+            time python scripts/collect_odds_v2_all.py --date "$RACE_DATE" --within-minutes 5
             elapsed=$((SECONDS-start))
             echo "Cycle elapsed: ${elapsed}s"
-            if [ "$cycle" -lt 3 ] && [ "$elapsed" -lt 30 ]; then sleep "$((30-elapsed))"; fi
+            report="data/odds_v2/${RACE_DATE//-/}/priority-5m-coverage.json"
+            cp "$report" "${report%.json}-cycle-${cycle}.json"
+            if [ "$elapsed" -ge 30 ]; then echo "::warning::Priority cycle exceeded or reached 30 seconds"; fi
+            if [ "$cycle" -lt 21 ] && [ "$elapsed" -lt 30 ]; then sleep "$((30-elapsed))"; fi
           done
       - name: Summarize collection coverage
         if: always()
