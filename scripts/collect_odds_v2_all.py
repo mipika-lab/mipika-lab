@@ -38,6 +38,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--date", default=dt.datetime.now(JST).date().isoformat())
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--workers", type=int, choices=range(1,6), default=4, help="Bounded race concurrency; default remains four")
     p.add_argument("--include-closed", action="store_true")
     p.add_argument("--within-minutes", type=int, default=None)
     p.add_argument("--due-only", action="store_true")
@@ -143,7 +144,7 @@ def main():
         for deadline, venue, race in targets:
             print(f"{day} {venue:02d}-{race:02d}", flush=True)
     else:
-        with ThreadPoolExecutor(max_workers=4) as pool:
+        with ThreadPoolExecutor(max_workers=args.workers) as pool:
             for key, validation, success in pool.map(collect, targets):
                 coverage[key] = validation
                 failed += int(not success)
