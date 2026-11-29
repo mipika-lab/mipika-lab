@@ -32,7 +32,7 @@ jobs:
           import datetime as dt
           import tempfile,json
           from pathlib import Path
-          from collect_odds_v2_all import refresh_interval,is_due,JST
+          from collect_odds_v2_all import refresh_interval,staggered_interval,is_due,JST
           now=dt.datetime(2026,11,29,12,0,tzinfo=JST)
           day=now.date()
           cases=[(1,30),(300,30),(301,60),(900,60),(901,180),(1800,180),(1801,300)]
@@ -48,7 +48,11 @@ jobs:
               assert is_due(p,now,deadline,day,1,1)
               p.unlink()
               assert is_due(p,now,deadline,day,1,1)
-          print('PASS: 37 adaptive interval and snapshot checks')
+          for remaining,interval in cases:
+              values={staggered_interval(remaining,v,r) for v in range(1,25) for r in range(1,13)}
+              assert all(30<=x<=interval and x%30==0 for x in values)
+              assert len(values)=={30:1,60:2,180:4,300:6}[interval]
+          print('PASS: 37 adaptive interval and snapshot checks plus stagger bounds')
           PY
       - run: time python scripts/collect_deadlines.py --date "$RACE_DATE" --max-age-seconds 300
       - name: Verify deadline cache reuse
