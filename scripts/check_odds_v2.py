@@ -24,9 +24,28 @@ def _check(snapshot, fetch=fetch_refunds):
     except Exception as error:
         return {**result,"official_check":"unverified","official_error":str(error)}
 
+def classify_raw_displays(snapshot, result):
+    # Only explicit source display tokens are evidence. Null is never zero.
+    zero, withdrawn = {}, {}
+    for kind, keys in result['missing'].items():
+        rejected = snapshot.get('diagnostics', {}).get(kind, {}).get('rejected', {})
+        if not isinstance(rejected, dict):
+            continue
+        token = '0.0-0.0' if kind in ('place','quinella_place') else '0.0'
+        zero[kind] = sorted(k for k in keys if rejected.get(k) == token)
+        withdrawn[kind] = sorted(k for k in keys if rejected.get(k) == '欠場')
+    missing = {k:sorted(set(keys)-set(zero.get(k,[]))-set(withdrawn.get(k,[]))) for k,keys in result['missing'].items()}
+    status = result['status']
+    if not any(missing.values()) and not any(result['unexpected'].values()):
+        status = 'complete'
+    return {**result, 'status':status, 'missing':missing,
+            'source_zero_displays':zero, 'source_withdrawal_displays':withdrawn}
+
 def check(snapshot, fetch=fetch_refunds, zero_fetch=fetch_zero):
     result = _check(snapshot, fetch)
-    kinds = {k for k,v in result['missing'].items() if v} & {'win','place','quinella'}
+    if snapshot.get('is_fixed') is False:
+        result = classify_raw_displays(snapshot, result)
+    kinds = {k for k,v in result['missing'].items() if v}
     if kinds and snapshot.get('is_fixed') is True and result.get('official_check') == 'verified':
         try:
             evidence = zero_fetch(snapshot['date'],int(snapshot['venue']),int(snapshot['race']),kinds)
