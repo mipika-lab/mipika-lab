@@ -1,0 +1,26 @@
+name: V2 Official Exhibition Display Tests
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - 'v2-live-view.js'
+      - 'scripts/test_official_exhibition_ui_v2.py'
+      - '.github/workflows/test-official-exhibition-ui-v2.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - run: |
+          set -o pipefail
+          python scripts/test_official_exhibition_ui_v2.py 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
