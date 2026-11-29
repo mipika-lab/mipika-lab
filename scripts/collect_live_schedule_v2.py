@@ -2,6 +2,8 @@
 import argparse
 import datetime as dt
 import json
+import os
+from resolve_live_video_v2 import resolve
 from pathlib import Path
 from urllib.request import Request,urlopen
 from build_live_schedule_v2 import build_live_schedule,JST
@@ -60,6 +62,21 @@ def main():
     snapshot=build_live_schedule(day,entries_from_program(doc,day),stamp)
     snapshot['source_url']=url
     snapshot['source_note']='Unofficial program API; upstream updates about every ten minutes'
+    api_key=os.environ.get('YOUTUBE_API_KEY')
+    videos={}
+    for race in snapshot['races']:
+        if race['status']!='scheduled' or not api_key:
+            continue
+        venue=race['venue']
+        if venue not in videos:
+            try:
+                videos[venue]=resolve(venue,day,api_key)
+            except Exception as error:
+                # Never log request URLs containing credentials.
+                print('Video lookup unavailable:',type(error).__name__)
+                videos[venue]=None
+        if videos[venue]:
+            race['video']=videos[venue]
     dest=args.output/'data'/'live_v2'/f'{compact}.json'
     dest.parent.mkdir(parents=True,exist_ok=True)
     tmp=dest.with_suffix('.tmp')
