@@ -51,7 +51,7 @@ table{border-collapse:collapse;min-width:530px;width:100%;font-size:13px}th,td{p
 <section><h2>📚 過去3連単オッズ</h2><p class="note">保存済みBoatcast JSON → 保存済みCSV → 外部過去JSONの順に確認。過去データであり、リアルタイムオッズではありません。</p><div class="row"><label>日付<input type="date" id="oddsDate" value="2026-10-29"></label><button id="fetchOdds">保存オッズを取得</button></div><p id="oddsStatus" class="status" role="status">未取得</p></section>
 <section><h2>📡 当日オッズ（参考値）</h2><p class="note">全7券種のV2保存データを確認。公式補完は取得時刻が異なる参考値として表示し、計算には混ぜません。30秒ごとの確認はデータ公開頻度を保証するものではありません。</p><div class="row"><button id="fetchToday">当日データを確認</button><label class="inline"><input type="checkbox" id="autoToday">30秒ごとに確認</label></div><div id="oddsFreshness" class="note"><div id="oddsCaptured">データ取得日時：未取得</div><div id="oddsChecked">最終確認：未確認</div><div id="oddsNext">自動更新：停止中</div></div><p id="todayStatus" class="status" role="status">未取得</p></section>
 <section><h2>💰 資金分配</h2><div class="row"><label>予算（円）<input id="budget" type="number" min="0" step="100" value="3000"></label><label>分配方法<select id="mode"><option value="return">均等払戻</option><option value="equal">均等購入額</option><option value="odds">高オッズ重視</option></select></label></div><p class="note">100円単位で配分。オッズのない買い目は配分対象外です。表示する差引は、その買い目が的中した場合の払戻額から総投資額を引いた金額です。</p><div class="scroll"><table><thead><tr><th>買い目</th><th>区分</th><th>オッズ</th><th>前回比</th><th>購入額</th><th>差引</th></tr></thead><tbody id="results"></tbody></table></div><div id="syntheticOdds" class="note" style="padding:12px;background:#142236;color:#edf3fa;border-radius:10px"></div><p id="total">買い目未設定</p><button id="calculate">資金分配を計算</button> <button id="copyBets" type="button" class="secondary">買い目を一括コピー</button><p id="copyStatus" role="status" class="note"></p><textarea id="copyFallback" readonly hidden aria-label="コピー用テキスト"></textarea></section>
-<section><h2>🤎 データ管理</h2><div class="links"><a href="./index.html">🏠 HOME</a><a href="./odds-status.html">📊 収集状況</a><a href="./odds-verify.html">🔎 詳細検証</a></div></section>
+<section><h2>買い目保存</h2><p class="note">このブラウザに最大20件保存します。オッズは保存しません。端末間の同期はありません。</p><div class="row"><button id="saveTicket" type="button">現在の買い目を保存</button><label>保存済み<select id="savedTicket"></select></label><button id="loadTicket" type="button">呼び出し</button><button id="deleteTicket" type="button" class="secondary">削除</button></div><p id="savedStatus" role="status" class="note"></p></section><section><h2>🤎 データ管理</h2><div class="links"><a href="./index.html">🏠 HOME</a><a href="./odds-status.html">📊 収集状況</a><a href="./odds-verify.html">🔎 詳細検証</a></div></section>
 </main>
 <script>
 "use strict";
@@ -139,6 +139,39 @@ $("venue").onchange=clearOdds;$("race").onchange=clearOdds;$("oddsDate").onchang
 $("budget").oninput=calculate;$("mode").onchange=calculate;$("calculate").onclick=calculate;$("fetchOdds").onclick=fetchPast;$("fetchToday").onclick=fetchToday;
 function scheduleOdds(){nextOddsCheck=Date.now()+30000;if(!document.hidden)fetchToday();tickOdds();}$("autoToday").onchange=()=>{if(timer){clearInterval(timer);timer=null;}if($("autoToday").checked){scheduleOdds();timer=setInterval(scheduleOdds,30000);}else{nextOddsCheck=0;tickOdds();}};setInterval(tickOdds,1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden&&$("autoToday").checked){clearInterval(timer);scheduleOdds();timer=setInterval(scheduleOdds,30000);}tickOdds();});
 setup();changeMethod();render();
+
+const savedKey="mipika.odds.saved.v1";
+function validSaved(x){
+ if(!x||typeof x.id!=="string"||typeof x.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(x.date)||!venues.includes(x.venue)||!/^([1-9]|1[0-2])R$/.test(x.race)||!types.includes(x.type)||!["return","equal","odds"].includes(x.mode)||!Number.isSafeInteger(x.budget)||x.budget<100||x.budget%100||!Array.isArray(x.bets)||!x.bets.length||x.bets.length>120)return false;
+ const n=x.type.startsWith("3")?3:["単勝","複勝"].includes(x.type)?1:2;
+ const ordered=["3連単","2連単"].includes(x.type);
+ const keys=new Set();
+ for(const b of x.bets){
+  if(!b||typeof b.bet!=="string"||!["main","cover"].includes(b.group))return false;
+  const a=b.bet.split("-");
+  if(a.length!==n||a.some(v=>!/^[1-6]$/.test(v))||new Set(a).size!==n||(!ordered&&a.slice().sort().join("-")!==b.bet)||keys.has(b.bet))return false;
+  keys.add(b.bet);
+ }
+ return true;
+}
+function readSaved(){const a=JSON.parse(localStorage.getItem(savedKey)||"[]");if(!Array.isArray(a))throw Error("保存形式が不正です");return a.filter(validSaved).slice(0,20);}
+function listSaved(){const list=readSaved(),select=$("savedTicket");select.replaceChildren();for(const x of list){const opt=document.createElement("option");opt.value=x.id;opt.textContent=x.date+" "+x.venue+x.race+" "+x.type+" "+x.bets.length+"点";select.append(opt);}$("loadTicket").disabled=$("deleteTicket").disabled=!list.length;return list;}
+function saveAction(fn){try{fn();}catch(e){$("savedStatus").textContent="保存操作ができません："+e.message;}}
+$("saveTicket").onclick=()=>saveAction(()=>{
+ const x={id:Date.now()+"-"+Math.random().toString(36).slice(2),date:tokyoDate(),venue:$("venue").value,race:$("race").value,type:$("type").value,mode:$("mode").value,budget:Number($("budget").value),bets:[...document.querySelectorAll("#results tr")].map(r=>({bet:r.dataset.bet,group:r.querySelector("select").value}))};
+ if(!validSaved(x))throw Error("買い目と予算を確認してください");
+ localStorage.setItem(savedKey,JSON.stringify([x,...readSaved()].slice(0,20)));listSaved();$("savedStatus").textContent="保存しました";
+});
+$("loadTicket").onclick=()=>saveAction(()=>{
+ if(busyToday||$("fetchOdds").disabled)throw Error("オッズ取得中です");
+ const x=readSaved().find(v=>v.id===$("savedTicket").value);if(!x)throw Error("保存データがありません");
+ $("venue").value=x.venue;$("race").value=x.race;$("type").value=x.type;$("oddsDate").value=x.date;$("budget").value=String(x.budget);$("mode").value=x.mode;$("method").value="manual";$("bets").value=x.bets.map(b=>b.bet).join(",");setup();changeMethod();$("results").replaceChildren();resetOddsDelta();imported=false;tickets=generate();render();
+ const groups=new Map(x.bets.map(b=>[b.bet,b.group]));document.querySelectorAll("#results tr").forEach(r=>r.querySelector("select").value=groups.get(r.dataset.bet));calculate();
+ $("oddsStatus").textContent="未取得";$("todayStatus").textContent="未取得";$("savedStatus").textContent="呼び出しました。オッズは再取得してください";
+ if(x.date===tokyoDate())fetchToday();else if(x.type==="3連単")fetchPast();
+});
+$("deleteTicket").onclick=()=>saveAction(()=>{const id=$("savedTicket").value;if(!id)return;localStorage.setItem(savedKey,JSON.stringify(readSaved().filter(x=>x.id!==id)));listSaved();$("savedStatus").textContent="削除しました";});
+saveAction(listSaved);
 </script>
 <script>(()=>{"use strict";
 const el=id=>document.getElementById(id);
