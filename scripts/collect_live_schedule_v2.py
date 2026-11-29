@@ -4,6 +4,7 @@ import datetime as dt
 import json
 import os
 from resolve_live_video_v2 import resolve
+from extract_exhibition_v2 import extract_exhibition
 from pathlib import Path
 from urllib.request import Request,urlopen
 from build_live_schedule_v2 import build_live_schedule,JST
@@ -62,6 +63,15 @@ def main():
     snapshot=build_live_schedule(day,entries_from_program(doc,day),stamp)
     snapshot['source_url']=url
     snapshot['source_note']='Unofficial program API; upstream updates about every ten minutes'
+    for race in snapshot['races']:
+        if race['status']=='cancelled':
+            continue
+        try:
+            exhibition=extract_exhibition(doc,day,race['venue'],race['race'])
+            if exhibition is not None:
+                race['exhibition']=exhibition
+        except (ValueError,KeyError,TypeError,AttributeError) as error:
+            print('Exhibition unavailable:',type(error).__name__)
     api_key=os.environ.get('YOUTUBE_API_KEY')
     videos={}
     for race in snapshot['races']:
