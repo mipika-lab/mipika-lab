@@ -61,7 +61,21 @@ def main():
     tz = ZoneInfo("Asia/Tokyo")
     parser = argparse.ArgumentParser()
     parser.add_argument('--date', default=datetime.now(tz).date().isoformat())
-    day = date.fromisoformat(parser.parse_args().date)
+    parser.add_argument('--max-age-seconds', type=int, default=0)
+    args = parser.parse_args()
+    day = date.fromisoformat(args.date)
+    output = Path('data/deadlines') / f'{day:%Y%m%d}.json'
+    if args.max_age_seconds > 0:
+        try:
+            cached = json.loads(output.read_text(encoding='utf-8'))
+            age = (datetime.now(tz) - datetime.fromisoformat(cached['collected_at'])).total_seconds()
+            records = cached['venues']
+            if cached['date'] == str(day) and 0 <= age < args.max_age_seconds and set(records) == {str(i) for i in range(1, 25)} and any(v['status'] == 'parsed' for v in records.values()) and not any(v.get('cancellation_check_error') for v in records.values()):
+                print(f'Deadline cache hit: {age:.1f}s old', flush=True)
+                return
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            pass
+    print('Deadline cache miss; fetching official schedule', flush=True)
     venues = {}
     def collect(venue):
         venues = {}
