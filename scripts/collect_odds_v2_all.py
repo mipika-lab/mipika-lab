@@ -15,13 +15,21 @@ JST = ZoneInfo("Asia/Tokyo")
 def refresh_interval(seconds_left):
     return 30 if seconds_left <= 300 else 60 if seconds_left <= 900 else 180 if seconds_left <= 1800 else 300
 
-def is_due(path, now, deadline, day, venue, race):
+def staggered_interval(seconds_left, venue, race):
+    interval = refresh_interval(seconds_left)
+    # Stable race-specific early refresh; never extend the original interval.
+    slots = {30: 1, 60: 2, 180: 4, 300: 6}[interval]
+    return interval - 30 * ((venue * 13 + race * 7) % slots)
+
+def is_due(path, now, deadline, day, venue, race, stagger=False):
     try:
         snapshot = json.loads(path.read_text())
         if (snapshot['date'], snapshot['venue'], snapshot['race']) != (day.isoformat(), venue, race):
             return True
         age = (now - dt.datetime.fromisoformat(snapshot['checked_at'])).total_seconds()
-        return age < 0 or age >= refresh_interval((deadline - now).total_seconds())
+        interval = (staggered_interval((deadline - now).total_seconds(), venue, race)
+                    if stagger else refresh_interval((deadline - now).total_seconds()))
+        return age < 0 or age >= interval
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return True
 
@@ -59,7 +67,7 @@ def main():
                 continue
             if args.include_closed or deadline > now:
                 path = ROOT / "data/odds_v2" / day.strftime("%Y%m%d") / f"{venue:02d}-{race:02d}.json"
-                if not args.due_only or is_due(path, now, deadline, day, venue, race):
+                if not args.due_only or is_due(path, now, deadline, day, venue, race, stagger=True):
                     targets.append((deadline, venue, race))
     targets.sort()
     print(f"Targets: {len(targets)}", flush=True)
