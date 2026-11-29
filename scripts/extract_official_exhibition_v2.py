@@ -32,9 +32,14 @@ def parse(html):
         if all(k in header for k in ('コース','並び','ST')):
             values={}
             for row in rows:
-                if len(row)<3: continue
-                boat_text=row[0].strip(); st=row[-1].strip()
-                if not re.fullmatch('[1-6]',boat_text) or not re.fullmatch(r'F?\.?\d{2}',st): continue
+                if len(row)==1:
+                    match=re.fullmatch(r'([1-6])\s+(F?\.?\d{2})',row[0].strip())
+                    if not match: continue
+                    boat_text,st=match.groups()
+                elif len(row)>=3:
+                    boat_text=row[0].strip(); st=row[-1].strip()
+                    if not re.fullmatch('[1-6]',boat_text) or not re.fullmatch(r'F?\.?\d{2}',st): continue
+                else: continue
                 boat=int(boat_text)
                 if boat in values: raise ValueError('Duplicate start boat')
                 values[boat]=(len(values)+1,st)
