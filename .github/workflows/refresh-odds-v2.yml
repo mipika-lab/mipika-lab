@@ -122,7 +122,7 @@ jobs:
               s=json.loads(p.read_text())
               if s.get('is_fixed') is not False: continue
               missing={k:v for k,v in classify(s)['missing'].items() if v}
-              kinds=set(missing)&{'win','place','quinella'}
+              kinds=set(missing)
               if not kinds: continue
               row=dict(race=p.stem)
               try:
@@ -134,10 +134,18 @@ jobs:
                   finally:
                       p.write_bytes(original)
                   missing={k:v for k,v in classify(s)['missing'].items() if v}
-                  kinds=set(missing)&{'win','place','quinella'}
+                  kinds=set(missing)
                   row.update(checked_at=s.get('checked_at'),missing=missing,is_fixed=s.get('is_fixed'))
                   began=time.monotonic()
-                  evidence=fetch_zero(s['date'],int(s['venue']),int(s['race']),kinds)
+                  evidence={'zero_odds':{},'sources':{}}
+                  row['page_errors']={}
+                  for group in ({'win','place'},{'exacta','quinella'},{'quinella_place'},{'trio'},{'trifecta'}):
+                      if not kinds.intersection(group): continue
+                      try:
+                          part=fetch_zero(s['date'],int(s['venue']),int(s['race']),group)
+                          for field in evidence: evidence[field].update(part[field])
+                      except Exception as e:
+                          row['page_errors'][','.join(sorted(group))]=str(e)
                   row['official_zero_at_audit']={k:sorted(set(missing[k])&set(evidence['zero_odds'].get(k,[]))) for k in sorted(kinds)}
                   row['sources']=evidence['sources']
                   row['audit_seconds']=round(time.monotonic()-began,3)
@@ -152,46 +160,8 @@ jobs:
               f.write('\n### Immediate missing odds audit (separate observations)\n')
               f.write(f'Sampled races: {len(rows)}; errors: {sum("error" in r for r in rows)}\n\n')
               for r in rows:
-                  f.write('- '+r['race']+': '+json.dumps({k:r[k] for k in ('official_zero_at_audit','unresolved','audit_seconds','error') if k in r},ensure_ascii=False)+'\n')
+                  f.write('- '+r['race']+': '+json.dumps({k:r[k] for k in ('official_zero_at_audit','unresolved','audit_seconds','page_errors','error') if k in r},ensure_ascii=False)+'\n')
               f.write('\nSeparate requests may observe changing odds; zero matches are evidence, not proof of the original value. Other missing entries remain unresolved.\n')
-          PY
-      - name: Capture official table layouts for all seven odds types
-        if: always()
-        run: |
-          PYTHONPATH=scripts python - <<'PY'
-          import os,json,time
-          from pathlib import Path
-          from urllib.request import Request,urlopen
-          from collect_deadlines import Rows
-          root=Path('data/odds_v2')/os.environ['RACE_DATE'].replace('-','')
-          audit=json.loads((root/'live-zero-audit.json').read_text())
-          samples=[r for r in audit if any(r.get('unresolved',{}).values())][:2]
-          results=[]
-          for sample in samples:
-              venue,race=map(int,sample['race'].split('-'))
-              for page in ('odds3t','odds3f','odds2tf','oddsk','oddstf'):
-                  url=f'https://www.boatrace.jp/owpc/pc/race/{page}?rno={race}&jcd={venue:02d}&hd={root.name}'
-                  record=dict(race=sample['race'],page=page,url=url)
-                  try:
-                      with urlopen(Request(url,headers={'User-Agent':'MipikaLabSchedule/1.0'}),timeout=20) as response:
-                          html=response.read().decode('utf-8')
-                      parser=Rows()
-                      parser.feed(html)
-                      record['rows']=parser.rows
-                      record['zero_cells']=sum(c in ('0.0','0.0-0.0') for row in parser.rows for c in row)
-                      (root/f"official-{sample['race']}-{page}.html").write_text(html,encoding='utf-8')
-                  except Exception as e:
-                      record['error']=str(e)
-                  results.append(record)
-                  time.sleep(1)
-          (root/'official-layout-audit.json').write_text(json.dumps(results,ensure_ascii=False))
-          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
-              f.write('\n### Official table layout audit (not yet key verification)\n')
-              for r in results:
-                  f.write('- '+r['race']+' '+r['page']+': '+str(r.get('error',f"{len(r.get('rows',[]))} rows; {r.get('zero_cells',0)} zero cells"))+'\n')
-                  if 'rows' in r:
-                      for row in [x for x in r['rows'] if len(x)>=3][:24]:
-                          f.write('  - '+json.dumps(row,ensure_ascii=False)+'\n')
           PY
       - uses: actions/upload-artifact@v4
         if: always()
