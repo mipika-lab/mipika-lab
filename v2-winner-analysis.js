@@ -14,7 +14,7 @@ function render(){
  const g=data.courses[selected],n=g.normal_starts;
  el("p",selected+"コース｜通常 "+n+"走／特殊着順 "+g.special+"走",out);
  const rate=k=>n?(100*k/n).toFixed(1)+"%（"+k+"回）":"—";
- const colors=["#a3a3a3","#303030","#d74343","#3878cc","#b38b14","#329461"];
+ const colors=["#ffffff","#171717","#ed292f","#2465dc","#ffdf00","#159447"];
  function bar(parent,label,k,c,separator=" "){
   const row=el("div","",parent);row.className="v2-winner-bar-row";
   el("span",label+separator+rate(k),row);
