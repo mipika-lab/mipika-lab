@@ -26,6 +26,30 @@ jobs:
           coverage: none
       - run: composer require boatrace/scraper-boatcast --no-interaction --no-progress
       - run: echo "RACE_DATE=$(TZ=Asia/Tokyo date +%F)" >> "$GITHUB_ENV"
+      - name: Verify adaptive refresh interval boundaries
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import datetime as dt
+          import tempfile,json
+          from pathlib import Path
+          from collect_odds_v2_all import refresh_interval,is_due,JST
+          now=dt.datetime(2026,11,29,12,0,tzinfo=JST)
+          day=now.date()
+          cases=[(1,30),(300,30),(301,60),(900,60),(901,180),(1800,180),(1801,300)]
+          with tempfile.TemporaryDirectory() as tmp:
+              p=Path(tmp)/'snapshot.json'
+              for remaining,interval in cases:
+                  assert refresh_interval(remaining)==interval
+                  deadline=now+dt.timedelta(seconds=remaining)
+                  for age,expected in [(interval-1,False),(interval,True),(interval+1,True),(-1,True)]:
+                      p.write_text(json.dumps(dict(date=day.isoformat(),venue=1,race=1,checked_at=(now-dt.timedelta(seconds=age)).isoformat())))
+                      assert is_due(p,now,deadline,day,1,1)==expected,(remaining,age)
+              p.write_text('{}')
+              assert is_due(p,now,deadline,day,1,1)
+              p.unlink()
+              assert is_due(p,now,deadline,day,1,1)
+          print('PASS: 37 adaptive interval and snapshot checks')
+          PY
       - run: time python scripts/collect_deadlines.py --date "$RACE_DATE" --max-age-seconds 300
       - name: Verify deadline cache reuse
         run: time python scripts/collect_deadlines.py --date "$RACE_DATE" --max-age-seconds 300
