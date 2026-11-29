@@ -116,8 +116,8 @@ jobs:
       - name: Verify deadline cache reuse
         run: time python scripts/collect_deadlines.py --date "$RACE_DATE" --max-age-seconds 300
       - name: Benchmark five-minute priority odds
-        run: time python scripts/collect_odds_v2_all.py --date "$RACE_DATE" --within-minutes 5
-      - run: time python scripts/collect_odds_v2_all.py --date "$RACE_DATE"
+        run: time python scripts/collect_odds_v2_all.py --date "$RACE_DATE" --within-minutes 5 --supplement
+      - run: time python scripts/collect_odds_v2_all.py --date "$RACE_DATE" --supplement
       - name: Benchmark all-window adaptive refresh
         run: |
           python - <<'PY'
@@ -129,10 +129,13 @@ jobs:
           for i in range(21):
               time.sleep(max(0,start+i*30-time.monotonic()))
               began=time.monotonic()
-              result=subprocess.run(['python','scripts/collect_odds_v2_all.py','--date',os.environ['RACE_DATE'],'--due-only'])
+              result=subprocess.run(['python','scripts/collect_odds_v2_all.py','--date',os.environ['RACE_DATE'],'--due-only','--supplement'])
               elapsed=time.monotonic()-began
               report=json.loads((root/'due-collection-coverage.json').read_text())
-              rows.append(dict(cycle=i+1,targets=report['targets'],failed=report['failed'],seconds=round(elapsed,3),start_delay=round(began-start-i*30,3),exit=result.returncode))
+              checks=[v for v in report['races'].values() if 'supplement_status' in v]
+              uncovered=sum(v['supplement_uncovered'] for v in checks)
+              review=sum(v['supplement_status']=='review' for v in checks)
+              rows.append(dict(supplement_checked=len(checks),supplement_uncovered=uncovered,supplement_review=review,cycle=i+1,targets=report['targets'],failed=report['failed'],seconds=round(elapsed,3),start_delay=round(began-start-i*30,3),exit=result.returncode))
               (root/'adaptive-cycles.json').write_text(json.dumps(rows))
           PY
       - name: Summarize adaptive refresh
@@ -148,7 +151,13 @@ jobs:
           passed=len(rows)==21 and sum(r['targets'] for r in rows)>0 and all(not r['exit'] and not r['failed'] and r['seconds']<30 and r['start_delay']<1 for r in rows)
           lines += ['Verdict: '+('PASS (timing only)' if passed else 'REVIEW')]
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f: f.write('\n'.join(lines)+'\n')
-          if not passed: raise SystemExit(1)
+          checked=sum(r['supplement_checked'] for r in rows)
+          uncovered=sum(r['supplement_uncovered'] for r in rows)
+          review=sum(r['supplement_review'] for r in rows)
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write(f'\n\nSupplement observations: {checked}; uncovered: {uncovered}; review races: {review}\n')
+              f.write('Integrated supplement verdict: '+('PASS (separate observations)' if checked and not uncovered and not review else 'REVIEW')+'\n')
+          if not passed or not checked or uncovered or review: raise SystemExit(1)
           PY
       - name: Summarize collection coverage
         if: always()
@@ -247,7 +256,11 @@ jobs:
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
               f.write(f'\nPage errors: {page_errors}; audit errors: {errors}; unresolved keys: {unresolved}\n')
               f.write('Audit verdict: '+('PASS (sampled zero or withdrawal display matches only)' if rows and not (page_errors or errors or unresolved) else 'REVIEW')+'\n')
-          if not rows or page_errors or errors or unresolved:
+          uncovered=sum(r.get('supplement_uncovered',0) for r in rows)
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write(f'\nPrimary unresolved: {unresolved}; supplemental uncovered: {uncovered}\n')
+              f.write('Supplement audit verdict: '+('PASS (separate observations)' if rows and not (page_errors or errors or uncovered) else 'REVIEW')+'\n')
+          if not rows or page_errors or errors or uncovered:
               raise SystemExit(1)
           PY
       - uses: actions/upload-artifact@v4
