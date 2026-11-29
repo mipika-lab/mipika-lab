@@ -17,6 +17,35 @@ function syncPlayer(r,date){
  const link=add("a","再生できない場合はYouTubeで視聴",playerHost);link.href="https://www.youtube.com/watch?v="+v.id;link.target="_blank";link.rel="noopener noreferrer";
 }
 function add(tag,text,parent=root){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e;}
+function renderExhibition(parent,r,date){
+ const d=r.exhibition;
+ if(!d||d.date!==date||d.venue!==r.venue||d.race!==r.race||!Array.isArray(d.rows)||!["complete","partial"].includes(d.status)){
+  add("p","展示データ未取得",parent);return;
+ }
+ const byBoat=new Map(),courses=new Set();
+ for(const row of d.rows){
+  if(!row||!Number.isInteger(row.boat)||row.boat<1||row.boat>6||byBoat.has(row.boat)||(row.course!==null&&(!Number.isInteger(row.course)||row.course<1||row.course>6||courses.has(row.course)))){
+   add("p","展示データの整合性未確認",parent);return;
+  }
+  if(row.course!==null)courses.add(row.course);
+  byBoat.set(row.boat,row);
+ }
+ const table=add("table","",parent);table.style.width="100%";table.style.fontSize="0.85em";table.style.tableLayout="fixed";
+ const caption=add("caption","6艇比較｜"+(d.status==="complete"?"主要項目取得済み":"一部未取得"),table);
+ const head=add("thead","",table),hr=add("tr","",head);
+ for(const name of ["艇","展示","ST","進入","チルト"]) {const th=add("th",name,hr);th.scope="col";}
+ const body=add("tbody","",table);
+ const colors=["#ffffff","#171717","#ed292f","#2465dc","#ffdf00","#159447"];
+ const format=(n,places)=>Number.isFinite(n)?n.toFixed(places):"—";
+ for(let boat=1;boat<=6;boat++){
+  const row=byBoat.get(boat)||{},tr=add("tr","",body);
+  const cell=add("th",String(boat),tr);cell.scope="row";cell.style.backgroundColor=colors[boat-1];cell.style.color=boat===1||boat===5?"#111111":"#ffffff";
+  if(boat===r.boat){tr.style.fontWeight="bold";tr.setAttribute("aria-label",boat+"号艇 登みひ果");}
+  const st=Number.isFinite(row.start_timing)?(row.start_timing<0?"F":"")+Math.abs(row.start_timing).toFixed(2).replace(/^0/,""):"—";
+  for(const value of [row.exhibition_time>0?format(row.exhibition_time,2):"—",st,Number.isInteger(row.course)?String(row.course):"—",format(row.tilt,1)])add("td",value,tr);
+ }
+ add("small","太字：登みひ果｜—：未取得｜展示STは本番STとは別｜周回・直線タイムは取得元未確定｜出典：BoatraceOpenAPI（非公式）",parent);
+}
 function render(){
  root.replaceChildren();
  add("h2","みぴか観戦モード");
@@ -38,6 +67,7 @@ function render(){
   const jo=String(r.venue).padStart(2,"0"),ymd=date.replaceAll("-","");
   const exhibition=add("div","",card);exhibition.className="v2-exhibition-links";
   add("h4","展示研究",exhibition);
+  renderExhibition(exhibition,r,date);
   const before=add("a","公式展示データ（外部）",exhibition);before.href="https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd="+ymd+"&jcd="+jo+"&rno="+r.race;before.target="_blank";before.rel="noopener noreferrer";
   const replay=add("a","展示リプレイを確認（外部）",exhibition);replay.href="https://race.boatcast.jp/replay?jo="+jo+"&md=T&race="+r.race+"&ymd="+ymd;replay.target="_blank";replay.rel="noopener noreferrer";
   add("small","展示映像の公開状況は公式ページで確認してください。",exhibition);
