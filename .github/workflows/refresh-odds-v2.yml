@@ -26,6 +26,19 @@ jobs:
           coverage: none
       - run: composer require boatrace/scraper-boatcast --no-interaction --no-progress
       - run: echo "RACE_DATE=$(TZ=Asia/Tokyo date +%F)" >> "$GITHUB_ENV"
+      - name: Verify live source display classification
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          from check_odds_v2 import classify_raw_displays
+          result={'status':'incomplete','missing':{'win':['1','2','3'],'place':['4','5']},'unexpected':{'win':[],'place':[]}}
+          snapshot={'diagnostics':{'win':{'rejected':{'1':'0.0','2':'欠場','3':None}},'place':{'rejected':{'4':'0.0-0.0','5':{'lower_limit':None,'upper_limit':None}}}}}
+          checked=classify_raw_displays(snapshot,result)
+          assert checked['missing']=={'win':['3'],'place':['5']}
+          assert checked['status']=='incomplete'
+          assert checked['source_withdrawal_displays']['win']==['2']
+          assert checked['source_zero_displays']['place']==['4']
+          print('PASS: explicit tokens distinguished from unknown nulls')
+          PY
       - name: Verify trio alignment regression
         run: |
           PYTHONPATH=scripts python - <<'PY'
@@ -95,7 +108,7 @@ jobs:
           root=Path('data/odds_v2')/os.environ['RACE_DATE'].replace('-','')
           rows=[]
           start=time.monotonic()
-          for i in range(21):
+          for i in range(61):
               time.sleep(max(0,start+i*30-time.monotonic()))
               began=time.monotonic()
               result=subprocess.run(['python','scripts/collect_odds_v2_all.py','--date',os.environ['RACE_DATE'],'--due-only'])
@@ -112,9 +125,9 @@ jobs:
           from pathlib import Path
           p=Path('data/odds_v2')/os.environ['RACE_DATE'].replace('-','')/'adaptive-cycles.json'
           rows=json.loads(p.read_text())
-          lines=['### All-window adaptive benchmark','| Cycle | Targets | Failed | Seconds | Start delay |','|---:|---:|---:|---:|---:|']
+          lines=['### 30-minute all-window adaptive benchmark','| Cycle | Targets | Failed | Seconds | Start delay |','|---:|---:|---:|---:|---:|']
           lines += ['| '+' | '.join(str(r[k]) for k in ('cycle','targets','failed','seconds','start_delay'))+' |' for r in rows]
-          passed=len(rows)==21 and sum(r['targets'] for r in rows)>0 and all(not r['exit'] and not r['failed'] and r['seconds']<30 and r['start_delay']<1 for r in rows)
+          passed=len(rows)==61 and sum(r['targets'] for r in rows)>0 and all(not r['exit'] and not r['failed'] and r['seconds']<30 and r['start_delay']<1 for r in rows)
           lines += ['Verdict: '+('PASS (timing only)' if passed else 'REVIEW')]
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f: f.write('\n'.join(lines)+'\n')
           if not passed: raise SystemExit(1)
