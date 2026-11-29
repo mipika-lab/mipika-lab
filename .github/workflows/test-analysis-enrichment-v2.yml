@@ -1,0 +1,46 @@
+name: V2 Historical Analysis Audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-analysis-enrichment-v2.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Extract existing race identifiers
+        run: python scripts/extract_analysis_targets_v2.py > analysis-targets.json
+      - name: Probe source and reconcile historical records
+        run: python scripts/enrich_analysis_targets_v2.py
+      - name: Summarize audit
+        run: |
+          python - <<'PY'
+          import json,os
+          from collections import Counter
+          d=json.load(open('analysis-enrichment-review.json'))
+          rows=d['races']
+          matched=sum(r['status']=='matched' for r in rows)
+          reasons=Counter(r.get('reason','unspecified') for r in rows if r['status']!='matched')
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write(f'### Historical analysis audit\n\nTargets: {len(rows)}\n\nMatched: {matched}\n\nUnresolved identifiers: {len(d["unresolved_targets"])}\n\n')
+              for reason,n in reasons.most_common():
+                  f.write(f'- {reason}: {n}\n')
+              f.write('\nVerdict: '+('PASS (normal finishes matched)' if rows and matched and not d['unresolved_targets'] and all(r['status']=='matched' for r in rows if str(r['finish']) in '123456' and len(str(r['finish']))==1) else 'REVIEW')+'\n')
+          if not rows or not matched or d['unresolved_targets'] or any(r['status']!='matched' for r in rows if str(r['finish']) in '123456' and len(str(r['finish']))==1): raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: historical-analysis-review
+          path: |
+            analysis-targets.json
+            analysis-enrichment-review.json
+          retention-days: 3
