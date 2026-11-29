@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import time
 from check_odds_v2 import check
+from official_zero_odds_v2 import fetch_zero, build_supplement
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -40,6 +41,7 @@ def main():
     p.add_argument("--include-closed", action="store_true")
     p.add_argument("--within-minutes", type=int, default=None)
     p.add_argument("--due-only", action="store_true")
+    p.add_argument('--supplement', action='store_true', help='Experimental separate official observations')
     args = p.parse_args()
     if args.due_only and args.include_closed:
         p.error("--due-only excludes closed races")
@@ -98,6 +100,29 @@ def main():
                     validation = check(snapshot)
                     if snapshot.get("is_fixed") is False and validation["status"] == "incomplete":
                         validation = {**validation, "status": "live_partial", "validation_status": "incomplete"}
+                    if args.supplement and snapshot.get('is_fixed') is False:
+                        missing={k:v for k,v in validation['missing'].items() if v}
+                        evidence={'observed':{},'observed_at':{}}
+                        errors={}
+                        groups=[g for g in ({'win','place'},{'exacta','quinella'},{'quinella_place'},{'trio'},{'trifecta'}) if g.intersection(missing)]
+                        # Keep additional HTTP requests bounded by the outer four-race pool.
+                        for group in groups:
+                            try:
+                                part=fetch_zero(day.isoformat(),venue,race,group)
+                                for field in evidence: evidence[field].update(part[field])
+                            except Exception as error:
+                                errors[','.join(sorted(group))]=str(error)
+                        supplement=build_supplement(missing,evidence)
+                        remaining={k:sorted(set(v)-set(supplement.get(k,{}))) for k,v in missing.items()}
+                        snapshot['official_supplement']=supplement
+                        snapshot['supplement_errors']=errors
+                        temp=snapshot_path.with_suffix('.supplement.tmp')
+                        temp.write_text(json.dumps(snapshot,ensure_ascii=False))
+                        temp.replace(snapshot_path)
+                        validation['supplement_uncovered']=sum(map(len,remaining.values()))
+                        validation['supplement_errors']=errors
+                        validation['supplement_numeric_count']=sum(e['status']=='numeric' for entries in supplement.values() for e in entries.values())
+                        validation['supplement_status']='covered_separate_observations' if not errors and not any(remaining.values()) and not any(validation['unexpected'].values()) else 'review'
                     print("Coverage:", validation["status"], flush=True)
                     success = True
                     break
