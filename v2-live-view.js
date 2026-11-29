@@ -72,6 +72,28 @@ function renderWeather(parent,r,date){
  }
  add("small","出典：BOAT RACE公式｜取得日時："+w.collected_at+"｜観測時刻そのものではありません。",panel);
 }
+function renderTide(parent,r,date){
+ const t=r.tide_context;
+ if(!t||t.reference_only!==true||t.source!=="JMA"||t.kind!=="prediction"||t.date!==date||t.venue!==r.venue||!t.station_name||!t.datum||!Array.isArray(t.samples)||t.samples.length!==24)return;
+ if(!t.samples.every((p,i)=>p&&p.at===date+"T"+String(i).padStart(2,"0")+":00:00+09:00"&&Number.isFinite(p.height_cm)))return;
+ const panel=add("div","",parent);panel.className="v2-tide-context";
+ add("h4","潮汐情報（参考予測）",panel);
+ add("p","観測地点："+t.station_name+"｜競走水面の実測値ではありません。",panel);
+ const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
+ svg.setAttribute("viewBox","0 0 320 160");svg.setAttribute("role","img");svg.setAttribute("aria-label","24時間の予測潮位グラフ");svg.style.width="100%";panel.append(svg);
+ const values=t.samples.map(p=>p.height_cm),lo=Math.min(...values),hi=Math.max(...values),range=Math.max(1,hi-lo);
+ const x=i=>32+i*276/23,y=h=>124-(h-lo)/range*104;
+ function el(tag,attrs,label){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(label!==undefined)e.textContent=label;svg.append(e);return e;}
+ for(const h of [lo,hi]){el("line",{x1:32,x2:308,y1:y(h),y2:y(h),stroke:"currentColor",opacity:.2});el("text",{x:29,y:y(h)+3,"text-anchor":"end","font-size":9,fill:"currentColor"},h);}
+ el("polyline",{points:values.map((h,i)=>x(i)+","+y(h)).join(" "),fill:"none",stroke:"#398ac9","stroke-width":2.5});
+ for(const i of [0,6,12,18,23])el("text",{x:x(i),y:145,"text-anchor":"middle","font-size":10,fill:"currentColor"},i+"時");
+ const match=/^([01]\d|2[0-3]):([0-5]\d)$/.exec(r.deadline||"");
+ if(match){const h=Number(match[1])+Number(match[2])/60;if(h<=23){el("line",{x1:x(h),x2:x(h),y1:12,y2:128,stroke:"#d97736","stroke-dasharray":"4 3"});el("text",{x:x(h),y:10,"text-anchor":"middle","font-size":10,fill:"currentColor"},"締切");}}
+ const trend={rising:"上げ潮",falling:"下げ潮",flat:"変化なし"}[t.trend];
+ if(trend&&Number.isFinite(t.reference_height_cm)&&match&&t.at===date+"T"+r.deadline+":00+09:00")add("p","締切予定時刻の参考潮位："+t.reference_height_cm+" cm｜"+trend,panel);
+ if(Array.isArray(t.extrema))for(const e of t.extrema){if(e&&["high","low"].includes(e.kind)&&typeof e.at==="string"&&e.at.startsWith(date+"T")&&Number.isFinite(e.height_cm))add("p",(e.kind==="high"?"満潮":"干潮")+" "+e.at.slice(11,16)+"｜"+e.height_cm+" cm",panel);}
+ add("small","出典：気象庁｜基準面："+t.datum+"｜潮位は予測値",panel);
+}
 function render(){
  root.replaceChildren();
  add("h2","みぴか観戦モード");
@@ -95,6 +117,7 @@ function render(){
   add("h4","展示研究",exhibition);
   renderExhibition(exhibition,r,date);
   renderWeather(exhibition,r,date);
+  renderTide(exhibition,r,date);
   const before=add("a","公式展示データ（外部）",exhibition);before.href="https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd="+ymd+"&jcd="+jo+"&rno="+r.race;before.target="_blank";before.rel="noopener noreferrer";
   const replay=add("a","展示リプレイを確認（外部）",exhibition);replay.href="https://race.boatcast.jp/replay?jo="+jo+"&md=T&race="+r.race+"&ymd="+ymd;replay.target="_blank";replay.rel="noopener noreferrer";
   add("small","展示映像の公開状況は公式ページで確認してください。",exhibition);
