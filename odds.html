@@ -40,7 +40,7 @@ table{border-collapse:collapse;min-width:530px;width:100%;font-size:13px}th,td{p
 <main>
 <section><h2>🚤 レースを選ぶ</h2><div class="row">
 <label>競艇場<select id="venue"></select></label><label>レース<select id="race"></select></label><label>舟券種<select id="type"></select></label>
-</div><div id="deadlineClock" style="margin-top:14px;padding:12px;border-radius:10px;background:#142236;color:#80b5ff;font-weight:800;font-variant-numeric:tabular-nums">締切予定時刻を確認中</div><p id="deadlineSource" class="note"></p></section>
+</div><div id="deadlineClock" aria-live="off" style="margin-top:14px;padding:12px;border-radius:10px;background:#142236;color:#80b5ff;font-weight:800;font-variant-numeric:tabular-nums">締切予定時刻を確認中</div><p id="deadlineSource" class="note"></p></section>
 <section><h2>🎯 買い目を作る</h2><label>買い方<select id="method"><option value="manual">直接入力</option><option value="box">BOX</option><option value="formation">フォーメーション</option><option value="flow">流し</option></select></label>
 <div class="panel" id="manualPanel"><label>買い目（カンマ・改行区切り）<textarea id="bets" placeholder="例：1-2-3,1-3-2"></textarea></label></div>
 <div class="panel" id="boxPanel" hidden><h3>BOXに入れる艇</h3><div class="pick" id="boxPick"></div></div>
@@ -108,9 +108,15 @@ function renderDeadline(){
  const date=day(),venue=el("venue").selectedIndex+1,race=parseInt(el("race").value,10),box=el("deadlineClock"),source=el("deadlineSource");
  const v=snapshot?.date===date?snapshot.venues?.[String(venue)]:null;
  const t=v?.races?.[String(race)];
+ box.style.color="#80b5ff";
+ if(v?.cancelled_races?.includes(race)){box.textContent="レース中止";box.style.color="#ffb0b0";source.textContent="公式中止情報｜取得 "+snapshot.collected_at;return;}
+ if(v?.status!=="parsed"||v?.cancellation_check_error){box.textContent=loading?"締切予定時刻を確認中":"締切情報未確認";source.textContent="公式情報を確認してください";return;}
  source.textContent=snapshot?.date===date?"公式掲載予定時刻の保存データ｜取得 "+snapshot.collected_at+"｜変更・中止は公式情報を確認":"当日データ未確認";
  if(!t||!/^([01]\d|2[0-3]):[0-5]\d$/.test(t)){box.textContent=loading?"締切予定時刻を確認中":error?"締切データ取得不可":"締切予定時刻未取得";return;}
+ const age=Date.now()-Date.parse(snapshot.collected_at);
+ if(!Number.isFinite(age)||age<0||age>300000){box.textContent="締切予定 "+t+"｜更新確認が必要";box.style.color="#ffd48a";return;}
  const n=Math.ceil((Date.parse(date+"T"+t+":00+09:00")-Date.now())/1000);
+ if(n<=60)box.style.color="#ffb0b0";
  box.textContent=n<=0?"締切予定時刻経過｜"+t:"締切予定 "+t+"｜残り "+[Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(x=>String(x).padStart(2,"0")).join(":");
 }
 async function refresh(){
