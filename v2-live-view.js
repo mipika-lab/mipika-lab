@@ -18,7 +18,17 @@ function syncPlayer(r,date){
 }
 function add(tag,text,parent=root){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e;}
 function renderExhibition(parent,r,date){
- const d=r.exhibition;
+ const official=r.official_exhibition;
+ const age=Date.now()-Date.parse(official?.collected_at);
+ const validOfficial=r.official_exhibition_status==="observed"&&official?.source==="boatrace.jp"&&official.date===date&&official.venue===r.venue&&official.race===r.race&&official.status==="complete"&&Number.isFinite(age)&&age>=0&&age<=120000&&Array.isArray(official.rows)&&official.rows.length===6&&new Set(official.rows.map(x=>x?.boat)).size===6&&new Set(official.rows.map(x=>x?.course)).size===6&&official.rows.every(x=>x&&Number.isInteger(x.boat)&&x.boat>=1&&x.boat<=6&&Number.isInteger(x.course)&&x.course>=1&&x.course<=6&&Number.isFinite(x.exhibition_time)&&x.exhibition_time>0&&Number.isFinite(x.start_timing)&&Number.isFinite(x.tilt));
+ const d=validOfficial?official:r.exhibition;
+ if(validOfficial){
+  add("p","公式直前情報｜取得日時："+official.collected_at,parent);
+  if(Array.isArray(r.official_exhibition_differences)&&r.official_exhibition_differences.length) add("p","補助データとの差異あり（"+r.official_exhibition_differences.length+"項目）。公式取得値を表示。",parent);
+ }else{
+  add("p",r.official_exhibition_status==="observed"?"公式データの鮮度・整合性未確認｜補助データを確認": "公式データ未取得｜補助データを確認",parent);
+  if(d)add("small","補助データ：配信元の更新時刻は未確認。最新値とは限りません。",parent);
+ }
  if(!d||d.date!==date||d.venue!==r.venue||d.race!==r.race||!Array.isArray(d.rows)||!["complete","partial"].includes(d.status)){
   add("p","展示データ未取得",parent);return;
  }
@@ -44,7 +54,7 @@ function renderExhibition(parent,r,date){
   const st=Number.isFinite(row.start_timing)?(row.start_timing<0?"F":"")+Math.abs(row.start_timing).toFixed(2).replace(/^0/,""):"—";
   for(const value of [row.exhibition_time>0?format(row.exhibition_time,2):"—",st,Number.isInteger(row.course)?String(row.course):"—",format(row.tilt,1)])add("td",value,tr);
  }
- add("small","太字：登みひ果｜—：未取得｜展示STは本番STとは別｜周回・直線タイムは取得元未確定｜出典：BoatraceOpenAPI（非公式）",parent);
+ add("small","太字：登みひ果｜—：未取得｜展示STは本番STとは別｜周回・直線タイムは取得元未確定｜出典："+(validOfficial?"BOAT RACE公式":"BoatraceOpenAPI（非公式）"),parent);
 }
 function render(){
  root.replaceChildren();
