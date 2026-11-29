@@ -1,0 +1,55 @@
+name: V2 Live Program Real Data Audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-live-program-real-v2.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check archived programs against verified history
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import json,os
+          from pathlib import Path
+          from urllib.request import Request,urlopen
+          from extract_analysis_targets_v2 import extract
+          from collect_live_schedule_v2 import entries_from_program
+          from build_live_schedule_v2 import build_live_schedule
+          targets=extract(Path('index.html').read_text(encoding='utf-8'))['races']
+          days=sorted(set(t['date'] for t in targets if str(t['finish']) in ('1','2','3','4','5','6')))
+          assert len(days)>=3
+          sampled=[days[0],days[len(days)//2],days[-1]]
+          checks=[]
+          for day in sampled:
+              compact=day.replace('-','')
+              url=f'https://boatraceopenapi.github.io/api/v1/{day[:4]}/{compact}.json'
+              with urlopen(Request(url,headers={'User-Agent':'MipikaLabScheduleAudit/1.0'}),timeout=45) as res:
+                  doc=json.load(res)
+              rows=entries_from_program(doc,day)
+              snapshot=build_live_schedule(day,rows,day+'T23:59:59+09:00')
+              expected={(t['venue'],t['race']) for t in targets if t['date']==day and str(t['finish']) in ('1','2','3','4','5','6')}
+              actual={(r['venue'],r['race']) for r in snapshot['races'] if r['status']=='finished'}
+              checks.append({'date':day,'expected':sorted(expected),'finished':sorted(actual),'missing':sorted(expected-actual),'snapshot':snapshot})
+          Path('live-program-real-review.json').write_text(json.dumps(checks,ensure_ascii=False,indent=2),encoding='utf-8')
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('### Archived program audit\n\n| Date | Expected | Finished | Missing |\n|---|---:|---:|---:|\n')
+              for r in checks:
+                  f.write(f'| {r["date"]} | {len(r["expected"])} | {len(r["finished"])} | {len(r["missing"])} |\n')
+          assert all(r['expected'] and not r['missing'] for r in checks), 'Missing verified target race'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-program-real-review
+          path: live-program-real-review.json
+          retention-days: 7
