@@ -42,7 +42,24 @@ def parse_multi(rows,page):
             verify('quinella_place',values,['-'.join(x) for x in combinations(boats,2)],'0.0-0.0')
         else:
             verify('exacta',values,['-'.join(x) for x in permutations(boats,2)],'0.0')
-    elif page in ('odds3t','odds3f'):
+    elif page=='odds3f':
+        values={}
+        plan=[(b,c,j==0) for b in boats[1:-1] for j,c in enumerate(x for x in boats if x>b)]
+        body=rows[start:start+len(plan)]
+        if len(body)!=len(plan): raise ValueError('Incomplete trio table')
+        for row,(b,c,first) in zip(body,plan):
+            width=3 if first else 2
+            if len(row)!=6*width: raise ValueError('Unexpected trio row width')
+            for i,a in enumerate(boats):
+                cells=row[i*width:(i+1)*width]
+                if a>=b:
+                    if any(cells): raise ValueError('Unexpected trio empty column')
+                    continue
+                if first and cells[0]!=b: raise ValueError('Invalid trio second key')
+                if cells[-2]!=c: raise ValueError('Invalid trio third key')
+                put(values,a+'-'+b+'-'+c,cells[-1])
+        verify('trio',values,['-'.join(x) for x in combinations(boats,3)],'0.0')
+    elif page=='odds3t':
         values={}
         if page=='odds3t':
             groups=[[(b,[c for c in boats if c not in (a,b)]) for b in boats if b!=a] for a in boats]
