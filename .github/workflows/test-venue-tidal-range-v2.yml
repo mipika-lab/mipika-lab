@@ -1,0 +1,24 @@
+name: V2 Venue Tidal Range Audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-venue-tidal-range-v2.yml'
+      - 'scripts/audit_venue_tidal_range_v2.py'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -o pipefail
+          python scripts/audit_venue_tidal_range_v2.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: venue-tidal-range-review
+          path: venue-tidal-range-review.json
