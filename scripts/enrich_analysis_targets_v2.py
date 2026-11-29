@@ -21,6 +21,11 @@ def reconcile(target,doc):
             return review('racer or course mismatch')
         out['source_finish']=own[0].get('place_number')
         out['source_racer']=own[0].get('number')
+        special={'F':14,'落水':10,'転覆':9}
+        if target['finish'] in special:
+            if type(out['source_finish']) is int and out['source_finish']==special[target['finish']]:
+                return {**out,'status':'matched_special','analysis_eligible':False}
+            return review('special finish code mismatch')
         if str(target['finish']) not in ('1','2','3','4','5','6') or str(own[0].get('place_number'))!=str(target['finish']):
             return review('finish mismatch or special finish')
         winners=[r for r in racers if r.get('place_number')==1]
