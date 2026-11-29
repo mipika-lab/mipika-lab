@@ -42,6 +42,7 @@ jobs:
             echo "Cycle elapsed: ${elapsed}s"
             report="data/odds_v2/${RACE_DATE//-/}/priority-5m-coverage.json"
             cp "$report" "${report%.json}-cycle-${cycle}.json"
+            echo "$elapsed" > "${report%.json}-cycle-${cycle}.seconds"
             if [ "$elapsed" -ge 30 ]; then echo "::warning::Priority cycle exceeded or reached 30 seconds"; fi
             if [ "$cycle" -lt 21 ] && [ "$elapsed" -lt 30 ]; then sleep "$((30-elapsed))"; fi
           done
@@ -60,6 +61,35 @@ jobs:
           lines=['### Odds refresh coverage',f"Targets: {d['targets']}",f"Failed: {d['failed']}"]+[f'{k}: {v}' for k,v in sorted(counts.items())]
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:
               out.write('\n\n'.join(lines)+'\n')
+          PY
+      - name: Summarize priority benchmark
+        if: always()
+        run: |
+          python - <<'PY'
+          import os,json
+          from pathlib import Path
+          from collections import Counter
+          root=Path('data/odds_v2')/os.environ['RACE_DATE'].replace('-','')
+          rows=[]; missing=Counter(); statuses=Counter()
+          targets=failed=0
+          for i in range(1,22):
+              p=root/f'priority-5m-coverage-cycle-{i}.json'
+              t=p.with_suffix('.seconds')
+              if not p.exists() or not t.exists():
+                  continue
+              d=json.loads(p.read_text()); elapsed=int(t.read_text())
+              targets+=d['targets']; failed+=d['failed']
+              for v in d['races'].values():
+                  statuses[v['status']]+=1
+                  missing.update({k:len(x) for k,x in v.get('missing',{}).items()})
+              rows.append((i,d['targets'],d['failed'],elapsed))
+          over=sum(x[3]>=30 for x in rows)
+          verdict='PASS (coarse timing only)' if len(rows)==21 and targets and not failed and not over else 'REVIEW'
+          lines=['### Priority benchmark',f'Verdict: {verdict}',f'Cycles: {len(rows)}/21; race attempts: {targets}; failed: {failed}; cycles >=30s: {over}',f'Statuses: {dict(statuses)}',f'Missing entries (repeated observations): {dict(missing)}','| Cycle | Targets | Failed | Seconds (integer) |','|---:|---:|---:|---:|']
+          lines += ['| '+' | '.join(map(str,x))+' |' for x in rows]
+          print('\n'.join(lines))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:
+              out.write('\n'+'\n'.join(lines)+'\n')
           PY
       - uses: actions/upload-artifact@v4
         if: always()
