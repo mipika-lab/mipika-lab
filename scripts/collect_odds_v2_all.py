@@ -1,5 +1,6 @@
 """Collect announced races only; run once per invocation."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import datetime as dt
 import json
 from pathlib import Path
@@ -41,10 +42,11 @@ def main():
     print(f"Targets: {len(targets)}", flush=True)
     failed = 0
     coverage = {}
-    for deadline, venue, race in targets:
+    def collect(target):
+        deadline, venue, race = target
+        key = f"{venue:02d}-{race:02d}"
+        validation = None
         print(f"{day} {venue:02d}-{race:02d}", flush=True)
-        if args.dry_run:
-            continue
         success = False
         reason = "unknown"
         attempts = 0
@@ -65,7 +67,6 @@ def main():
                     validation = check(snapshot)
                     if snapshot.get("is_fixed") is False and validation["status"] == "incomplete":
                         validation = {**validation, "status": "live_partial", "validation_status": "incomplete"}
-                    coverage[f"{venue:02d}-{race:02d}"] = validation
                     print("Coverage:", validation["status"], flush=True)
                     success = True
                     break
@@ -79,9 +80,17 @@ def main():
             if attempt < 3:
                 time.sleep(5 * attempt)
         if not success:
-            coverage[f"{venue:02d}-{race:02d}"] = {"status": reason, "attempts": attempts}
-        failed += int(not success)
+            validation = {"status": reason, "attempts": attempts}
         time.sleep(1)
+        return key, validation, success
+    if args.dry_run:
+        for deadline, venue, race in targets:
+            print(f"{day} {venue:02d}-{race:02d}", flush=True)
+    else:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            for key, validation, success in pool.map(collect, targets):
+                coverage[key] = validation
+                failed += int(not success)
     if not args.dry_run:
         report_path = ROOT / "data/odds_v2" / day.strftime("%Y%m%d") / "collection-coverage.json"
         report_path.parent.mkdir(parents=True, exist_ok=True)
