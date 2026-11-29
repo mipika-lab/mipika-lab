@@ -112,7 +112,7 @@ jobs:
         if: always()
         run: |
           PYTHONPATH=scripts python - <<'PY'
-          import os,json,time
+          import os,json,time,subprocess
           from pathlib import Path
           from official_zero_odds_v2 import fetch_zero
           from validate_odds_v2 import classify
@@ -124,11 +124,24 @@ jobs:
               missing={k:v for k,v in classify(s)['missing'].items() if v}
               kinds=set(missing)&{'win','place','quinella'}
               if not kinds: continue
-              row=dict(race=p.stem,checked_at=s.get('checked_at'),missing=missing)
+              row=dict(race=p.stem)
               try:
+                  # Preserve benchmark snapshots; refresh only for this isolated audit.
+                  original=p.read_bytes()
+                  try:
+                      subprocess.run(['php','scripts/collect_odds_v2.php',s['date'],str(s['venue']),str(s['race'])],check=True,timeout=45,capture_output=True)
+                      s=json.loads(p.read_text())
+                  finally:
+                      p.write_bytes(original)
+                  missing={k:v for k,v in classify(s)['missing'].items() if v}
+                  kinds=set(missing)&{'win','place','quinella'}
+                  row.update(checked_at=s.get('checked_at'),missing=missing,is_fixed=s.get('is_fixed'))
+                  began=time.monotonic()
                   evidence=fetch_zero(s['date'],int(s['venue']),int(s['race']),kinds)
                   row['official_zero_at_audit']={k:sorted(set(missing[k])&set(evidence['zero_odds'].get(k,[]))) for k in sorted(kinds)}
                   row['sources']=evidence['sources']
+                  row['audit_seconds']=round(time.monotonic()-began,3)
+                  row['unresolved']={k:sorted(set(v)-set(row['official_zero_at_audit'].get(k,[]))) for k,v in missing.items()}
               except Exception as e:
                   row['error']=str(e)
               rows.append(row)
@@ -136,11 +149,11 @@ jobs:
               time.sleep(1)
           (root/'live-zero-audit.json').write_text(json.dumps(rows,ensure_ascii=False))
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
-              f.write('\n### Live missing odds audit (later official observation)\n')
+              f.write('\n### Immediate missing odds audit (separate observations)\n')
               f.write(f'Sampled races: {len(rows)}; errors: {sum("error" in r for r in rows)}\n\n')
               for r in rows:
-                  f.write('- '+r['race']+': '+json.dumps(r.get('official_zero_at_audit',r.get('error')),ensure_ascii=False)+'\n')
-              f.write('\nLater zero observations are not proof of the original missing value. Other missing entries remain unresolved.\n')
+                  f.write('- '+r['race']+': '+json.dumps({k:r[k] for k in ('official_zero_at_audit','unresolved','audit_seconds','error') if k in r},ensure_ascii=False)+'\n')
+              f.write('\nSeparate requests may observe changing odds; zero matches are evidence, not proof of the original value. Other missing entries remain unresolved.\n')
           PY
       - uses: actions/upload-artifact@v4
         if: always()
