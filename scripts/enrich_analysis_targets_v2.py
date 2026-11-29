@@ -19,6 +19,8 @@ def reconcile(target,doc):
         own=[r for r in racers if r.get('number')==5264]
         if len(own)!=1 or own[0].get('course_number')!=target['course']:
             return review('racer or course mismatch')
+        out['source_finish']=own[0].get('place_number')
+        out['source_racer']=own[0].get('number')
         if str(target['finish']) not in ('1','2','3','4','5','6') or str(own[0].get('place_number'))!=str(target['finish']):
             return review('finish mismatch or special finish')
         winners=[r for r in racers if r.get('place_number')==1]
