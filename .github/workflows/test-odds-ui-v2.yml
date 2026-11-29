@@ -1,0 +1,24 @@
+name: V2 Odds UI Tests
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - 'odds.html'
+      - 'scripts/test_odds_ui_v2.cjs'
+      - '.github/workflows/test-odds-ui-v2.yml'
+permissions:
+  contents: read
+jobs:
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run mocked UI regression tests
+        run: |
+          set -o pipefail
+          node scripts/test_odds_ui_v2.cjs | tee -a "$GITHUB_STEP_SUMMARY"
