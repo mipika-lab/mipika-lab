@@ -56,6 +56,22 @@ function renderExhibition(parent,r,date){
  }
  add("small","太字：登みひ果｜—：未取得｜展示STは本番STとは別｜周回・直線タイムは取得元未確定｜出典："+(validOfficial?"BOAT RACE公式":"BoatraceOpenAPI（非公式）"),parent);
 }
+function renderWeather(parent,r,date){
+ const panel=add("div","",parent);panel.className="v2-water-weather";
+ add("h4","水面気象情報",panel);
+ const w=r.water_weather,age=Date.now()-Date.parse(w?.collected_at);
+ if(!w||w.source!=="boatrace.jp"||w.date!==date||w.venue!==r.venue||w.requested_race!==r.race||!Number.isInteger(w.observation_race)||w.observation_race<1||w.observation_race>r.race||!Number.isFinite(age)||age<0||age>120000||!Number.isFinite(w.wind_speed_mps)||w.wind_speed_mps<0||w.wind_speed_mps>60){
+  add("p","気象情報未取得・更新時刻未確認",panel);return;
+ }
+ add("p",w.observation_race+"R時点の公式掲載値"+(w.observation_race!==r.race?"（対象レースとは異なる観測時点）":""),panel);
+ const wind=w.wind_speed_mps===0?"無風":"風向未確認";
+ const metric=(value,unit)=>Number.isFinite(value)?value+unit:"未取得";
+ const dl=add("dl","",panel);dl.style.display="grid";dl.style.gridTemplateColumns="repeat(2,minmax(0,1fr))";
+ for(const [label,value] of [["風速",metric(w.wind_speed_mps," m/s")],["風向",wind],["波高",w.wave_height_cm>=0?metric(w.wave_height_cm," cm"):"未取得"],["気温",metric(w.air_temperature_c,"℃")],["水温",metric(w.water_temperature_c,"℃")]]){
+  add("dt",label,dl);add("dd",value,dl);
+ }
+ add("small","出典：BOAT RACE公式｜取得日時："+w.collected_at+"｜観測時刻そのものではありません。",panel);
+}
 function render(){
  root.replaceChildren();
  add("h2","みぴか観戦モード");
@@ -78,6 +94,7 @@ function render(){
   const exhibition=add("div","",card);exhibition.className="v2-exhibition-links";
   add("h4","展示研究",exhibition);
   renderExhibition(exhibition,r,date);
+  renderWeather(exhibition,r,date);
   const before=add("a","公式展示データ（外部）",exhibition);before.href="https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd="+ymd+"&jcd="+jo+"&rno="+r.race;before.target="_blank";before.rel="noopener noreferrer";
   const replay=add("a","展示リプレイを確認（外部）",exhibition);replay.href="https://race.boatcast.jp/replay?jo="+jo+"&md=T&race="+r.race+"&ymd="+ymd;replay.target="_blank";replay.rel="noopener noreferrer";
   add("small","展示映像の公開状況は公式ページで確認してください。",exhibition);
