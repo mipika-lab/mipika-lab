@@ -94,10 +94,10 @@ async function fetchPast(){const date=$("oddsDate").value,venueNo=venues.indexOf
 function tokyoDate(){const p=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const get=t=>p.find(x=>x.type===t).value;return `${get("year")}-${get("month")}-${get("day")}`;}
 async function fetchToday(){
  if(busyToday)return;
- const status=$("todayStatus"),btn=$("fetchToday"),date=tokyoDate(),venueNo=venues.indexOf($("venue").value)+1,race=Number($("race").value),type=$("type").value;
+ const status=$("todayStatus"),btn=$("fetchToday"),date=tokyoDate(),venueNo=venues.indexOf($("venue").value)+1,race=Number.parseInt($("race").value,10),type=$("type").value;
  const kind=["trifecta","trio","exacta","quinella","quinella_place","win","place"][types.indexOf(type)],selected=tickets.slice();
  if(!kind||!selected.length){status.textContent="先に買い目を生成してください";return;}
- const stillCurrent=()=>date===tokyoDate()&&venueNo===venues.indexOf($("venue").value)+1&&race===Number($("race").value)&&type===$("type").value&&JSON.stringify(selected)===JSON.stringify(tickets);
+ const stillCurrent=()=>date===tokyoDate()&&venueNo===venues.indexOf($("venue").value)+1&&race===Number.parseInt($("race").value,10)&&type===$("type").value&&JSON.stringify(selected)===JSON.stringify(tickets);
  busyToday=true;btn.disabled=true;status.textContent="V2保存データを確認中…";
  try{
   const url="./data/odds_v2/"+date.replaceAll("-","")+"/"+String(venueNo).padStart(2,"0")+"-"+String(race).padStart(2,"0")+".json";
