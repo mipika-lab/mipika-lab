@@ -12,9 +12,10 @@ from stage_odds_v2 import publish
 ROOT=Path(__file__).resolve().parents[1]
 JST=ZoneInfo('Asia/Tokyo')
 
-def cycle(day,destination):
+def cycle(day,destination,refresh_deadlines=True):
     started=time.monotonic()
-    subprocess.run([sys.executable,'scripts/collect_deadlines.py','--date',day,'--max-age-seconds','300'],cwd=ROOT,check=True,timeout=120)
+    if refresh_deadlines:
+        subprocess.run([sys.executable,'scripts/collect_deadlines.py','--date',day,'--max-age-seconds','300'],cwd=ROOT,check=True,timeout=120)
     deadline_done=time.monotonic()
     result=subprocess.run([sys.executable,'scripts/collect_odds_v2_all.py','--date',day,'--due-only','--supplement','--workers','5'],cwd=ROOT,timeout=180)
     if result.returncode:
