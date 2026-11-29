@@ -33,6 +33,11 @@ jobs:
               f.write(f'### Historical analysis audit\n\nTargets: {len(rows)}\n\nMatched: {matched}\n\nUnresolved identifiers: {len(d["unresolved_targets"])}\n\n')
               for reason,n in reasons.most_common():
                   f.write(f'- {reason}: {n}\n')
+              f.write('\n### Records requiring review\n\n| Date | Venue code | Race | Course | Log finish | API finish | Reason |\n|---|---|---|---|---|---|---|\n')
+              for row in rows:
+                  if row['status']!='matched':
+                      vals=[row.get(k,'unknown') for k in ('date','venue','race','course','finish','source_finish','reason')]
+                      f.write('| '+' | '.join(str(v).replace('|','/').replace('\n',' ') for v in vals)+' |\n')
               f.write('\nVerdict: '+('PASS (normal finishes matched)' if rows and matched and not d['unresolved_targets'] and all(r['status']=='matched' for r in rows if str(r['finish']) in '123456' and len(str(r['finish']))==1) else 'REVIEW')+'\n')
           if not rows or not matched or d['unresolved_targets'] or any(r['status']!='matched' for r in rows if str(r['finish']) in '123456' and len(str(r['finish']))==1): raise SystemExit(1)
           PY
