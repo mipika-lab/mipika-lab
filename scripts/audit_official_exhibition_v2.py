@@ -39,6 +39,10 @@ def main():
         try:
             html=fetch(url)
             Path(f'official-beforeinfo-{venue:02d}-{race}-{day}.html').write_text(html,encoding='utf-8')
+            from probe_official_exhibition_v2 import Tables
+            from extract_official_exhibition_v2 import parse_rows
+            p=Tables();p.feed(html)
+            item['table_rows']=[parse_rows(t['events'])[:12] for t in p.tables]
             actual=parse(html)
             item['candidates']=actual
             for r in actual:
@@ -49,14 +53,19 @@ def main():
                     if expected[field]!=value: item['differences'].append(dict(boat=r['boat'],field=field,official_candidate=value,archive=expected[field]))
             item['status']='match' if len(actual)==6 and not item['differences'] else 'mismatch'
         except Exception as e:
-            item['status']='error';item['error']=str(e)
+            item['status']='error';item['error']=f'{type(e).__name__}: {e}'
+            print(category,item['error'],flush=True)
         report.append(item)
         time.sleep(1)
     Path('official-exhibition-comparison.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
     with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
-        f.write('### Official exhibition comparison\n\n| Category | Date | Venue/Race | Status | Differences |\n|---|---|---|---|---:|\n')
+        f.write('### Official exhibition comparison\n\n| Category | Date | Venue/Race | Status | Differences | Error |\n|---|---|---|---|---:|---|\n')
         for item in report:
-            f.write(f'| {item["category"]} | {item["date"]} | {item["venue"]}/{item["race"]} | {item["status"]} | {len(item["differences"])} |\n')
+            f.write(f'| {item["category"]} | {item["date"]} | {item["venue"]}/{item["race"]} | {item["status"]} | {len(item["differences"])} | {item.get("error","").replace(chr(124),"/")} |\n')
+        for item in report:
+            if item['status']=='error':
+                f.write(f'\n### {item["category"]} diagnostic\n\n')
+                f.write('```text\n'+json.dumps(item.get('table_rows',[]),ensure_ascii=False)[:18000]+'\n```\n')
     assert set(selected)=={'nonframe','amagasaki','other'},'Missing required sample categories'
     assert all(i['status']=='match' for i in report),'Official extraction needs review'
 
