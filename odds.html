@@ -49,7 +49,7 @@ table{border-collapse:collapse;min-width:530px;width:100%;font-size:13px}th,td{p
 <div class="row"><button id="generate">買い目を生成</button><button class="secondary" id="reset">入力をクリア</button><strong id="count">0点</strong></div><p id="message" class="status" role="status"></p>
 </section>
 <section><h2>📚 過去3連単オッズ</h2><p class="note">保存済みBoatcast JSON → 保存済みCSV → 外部過去JSONの順に確認。過去データであり、リアルタイムオッズではありません。</p><div class="row"><label>日付<input type="date" id="oddsDate" value="2026-10-29"></label><button id="fetchOdds">保存オッズを取得</button></div><p id="oddsStatus" class="status" role="status">未取得</p></section>
-<section><h2>📡 当日オッズ（参考値）</h2><p class="note">公開CSVスナップショットを使用。未公開の日は「準備中」と表示します。リアルタイム・確定オッズではありません。</p><div class="row"><button id="fetchToday">当日データを確認</button><label class="inline"><input type="checkbox" id="autoToday">30秒ごとに確認</label></div><div id="oddsFreshness" class="note"><div id="oddsCaptured">データ取得日時：未取得</div><div id="oddsChecked">最終確認：未確認</div><div id="oddsNext">自動更新：停止中</div></div><p id="todayStatus" class="status" role="status">未取得</p></section>
+<section><h2>📡 当日オッズ（参考値）</h2><p class="note">全7券種のV2保存データを確認。公式補完は取得時刻が異なる参考値として表示し、計算には混ぜません。30秒ごとの確認はデータ公開頻度を保証するものではありません。</p><div class="row"><button id="fetchToday">当日データを確認</button><label class="inline"><input type="checkbox" id="autoToday">30秒ごとに確認</label></div><div id="oddsFreshness" class="note"><div id="oddsCaptured">データ取得日時：未取得</div><div id="oddsChecked">最終確認：未確認</div><div id="oddsNext">自動更新：停止中</div></div><p id="todayStatus" class="status" role="status">未取得</p></section>
 <section><h2>💰 資金分配</h2><div class="row"><label>予算（円）<input id="budget" type="number" min="0" step="100" value="3000"></label><label>分配方法<select id="mode"><option value="return">均等払戻</option><option value="equal">均等購入額</option><option value="odds">高オッズ重視</option></select></label></div><p class="note">100円単位で配分。オッズのない買い目は配分対象外です。表示する差引は、その買い目が的中した場合の払戻額から総投資額を引いた金額です。</p><div class="scroll"><table><thead><tr><th>買い目</th><th>区分</th><th>オッズ</th><th>前回比</th><th>購入額</th><th>差引</th></tr></thead><tbody id="results"></tbody></table></div><div id="syntheticOdds" class="note" style="padding:12px;background:#142236;color:#edf3fa;border-radius:10px"></div><p id="total">買い目未設定</p><button id="calculate">資金分配を計算</button> <button id="copyBets" type="button" class="secondary">買い目を一括コピー</button><p id="copyStatus" role="status" class="note"></p><textarea id="copyFallback" readonly hidden aria-label="コピー用テキスト"></textarea></section>
 <section><h2>🤎 データ管理</h2><div class="links"><a href="./index.html">🏠 HOME</a><a href="./odds-status.html">📊 収集状況</a><a href="./odds-verify.html">🔎 詳細検証</a></div></section>
 </main>
@@ -92,7 +92,46 @@ function fromCSV(csv,date,venueNo,race){const lines=csv.split(/\r?\n/).filter(Bo
 async function getJSON(url){const res=await fetch(url,{cache:"no-store"});if(!res.ok)throw Error("HTTP "+res.status);const data=await res.json();if(!Array.isArray(data.odds))throw Error("JSON形式が異なります");return data;}
 async function fetchPast(){const date=$("oddsDate").value,venueNo=venues.indexOf($("venue").value)+1,race=Number.parseInt($("race").value,10),status=$("oddsStatus"),btn=$("fetchOdds");if($("type").value!=="3連単"){status.textContent="保存オッズの自動取得は3連単のみ対応しています";return;}if(!date||!tickets.length){status.textContent="日付と買い目を設定してください";return;}const ymd=date.replaceAll("-","");btn.disabled=true;status.textContent="保存データを検索中…";try{const sources=[{name:"Boatcast保存JSON",url:`./data/boatcast_odds/${ymd}.json`,kind:"json"},{name:"保存済みCSV",url:`./data/csv_odds/${ymd}.csv`,kind:"csv"},{name:"外部過去JSON",url:`https://lamrongol.github.io/BoatraceOdds/v3/${ymd.slice(0,4)}/${ymd}.json`,kind:"json"}],errors=[];for(const source of sources){try{let found,captured="";if(source.kind==="json"){const data=await getJSON(source.url),record=data.odds.find(r=>r.date===date&&Number(r.stadium_number)===venueNo&&Number(r.number)===race);if(!record)throw Error("該当レースなし");found=fromRecord(record);}else{const res=await fetch(source.url,{cache:"no-store"});if(!res.ok)throw Error("HTTP "+res.status);const parsed=fromCSV(await res.text(),date,venueNo,race);found=parsed.found;captured=parsed.captured;}if(found.size!==tickets.length)throw Error(`有効オッズ ${found.size}/${tickets.length}点`);applyOdds(found,"past:"+date+":"+venueNo+":"+race+":"+source.name);status.textContent=`取得成功【${source.name}】 ${date} ${$("venue").value}${race}R／${found.size}点反映。`+(captured?`取得日時：${captured}。`:"")+"過去データです。";return;}catch(e){errors.push(`${source.name}: ${e.message}`);}}throw Error(errors.join(" / "));}catch(e){status.textContent="取得できません："+e.message;}finally{btn.disabled=false;}}
 function tokyoDate(){const p=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const get=t=>p.find(x=>x.type===t).value;return `${get("year")}-${get("month")}-${get("day")}`;}
-async function fetchToday(){if(busyToday)return;const status=$("todayStatus"),btn=$("fetchToday");if($("type").value!=="3連単"){status.textContent="当日オッズは3連単のみ対応しています";return;}if(!tickets.length){status.textContent="先に買い目を生成してください";return;}busyToday=true;btn.disabled=true;status.textContent="当日スナップショットを確認中…";try{const date=tokyoDate(),[year,month,day]=date.split("-"),venueNo=venues.indexOf($("venue").value)+1,race=Number.parseInt($("race").value,10);const url=`https://boatracecsv.github.io/data/previews/od3/${year}/${month}/${day}.csv`;const res=await fetch(url,{cache:"no-store"});if(res.status===404){status.textContent=`準備中：${date}の当日CSVはまだ公開されていません。`;return;}if(!res.ok)throw Error("HTTP "+res.status);let parsed;try{parsed=fromCSV(await res.text(),date,venueNo,race);}catch(e){if(e.message==="該当レースがありません"){status.textContent=`準備中：${$("venue").value}${race}Rのデータはまだありません。`;return;}throw e;}if(parsed.found.size!==tickets.length){status.textContent=`準備中：有効オッズ ${parsed.found.size}/${tickets.length}点。買い目の入力値は変更していません。`;return;}if(date!==tokyoDate()||venueNo!==venues.indexOf($("venue").value)+1||race!==parseInt($("race").value,10)||$("type").value!=="3連単")return;applyOdds(parsed.found,"today:"+date+":"+venueNo+":"+race);$("oddsCaptured").textContent="データ取得日時："+parsed.captured;status.textContent=`当日CSV参考値 ${date} ${$("venue").value}${race}R／${parsed.found.size}点反映。取得日時：${parsed.captured}。確定オッズではありません。`;}catch(e){status.textContent="取得エラー："+e.message;}finally{busyToday=false;btn.disabled=false;$("oddsChecked").textContent="最終確認："+clockJST()+" JST｜"+status.textContent;tickOdds();}}
+async function fetchToday(){
+ if(busyToday)return;
+ const status=$("todayStatus"),btn=$("fetchToday"),date=tokyoDate(),venueNo=venues.indexOf($("venue").value)+1,race=Number($("race").value),type=$("type").value;
+ const kind=["trifecta","trio","exacta","quinella","quinella_place","win","place"][types.indexOf(type)],selected=tickets.slice();
+ if(!kind||!selected.length){status.textContent="先に買い目を生成してください";return;}
+ const stillCurrent=()=>date===tokyoDate()&&venueNo===venues.indexOf($("venue").value)+1&&race===Number($("race").value)&&type===$("type").value&&JSON.stringify(selected)===JSON.stringify(tickets);
+ busyToday=true;btn.disabled=true;status.textContent="V2保存データを確認中…";
+ try{
+  const url="./data/odds_v2/"+date.replaceAll("-","")+"/"+String(venueNo).padStart(2,"0")+"-"+String(race).padStart(2,"0")+".json";
+  const res=await fetch(url,{cache:"no-store"});
+  if(!res.ok)throw Error(res.status===404?"当日のV2公開データは準備中です":"HTTP "+res.status);
+  const d=await res.json();
+  if(d.schema_version!==1||d.date!==date||d.venue!==venueNo||d.race!==race||!d.odds||!Number.isFinite(Date.parse(d.checked_at)))throw Error("データ形式・レース識別情報が不正です");
+  if(!stillCurrent())return;
+  const found=new Map(),details=[];
+  const valid=e=>e&&typeof e.lower==="number"&&typeof e.upper==="number"&&Number.isFinite(e.lower)&&Number.isFinite(e.upper)&&e.lower>0&&e.upper>=e.lower;
+  const format=e=>e.lower===e.upper?String(e.lower):e.lower+"〜"+e.upper;
+  for(const bet of selected){
+   const primary=d.odds[kind]?.[bet],extra=d.official_supplement?.[kind]?.[bet],raw=d.diagnostics?.[kind]?.rejected?.[bet];
+   if(valid(primary)){found.set(bet,primary.lower);details.push(bet+"｜"+format(primary)+"倍｜通常取得");}
+   else if(extra?.source==="boatrace.jp"&&Number.isFinite(Date.parse(extra.observed_at))){
+    const stamp=extra.observed_at;
+    if(extra.status==="numeric"&&valid(extra))details.push(bet+"｜"+format(extra)+"倍｜公式補完・参考｜"+stamp);
+    else if(extra.status==="withdrawn"&&extra.raw==="欠場")details.push(bet+"｜欠場（公式補完）｜"+stamp);
+    else if(extra.status==="zero_display"&&["0.0","0.0-0.0"].includes(extra.raw))details.push(bet+"｜公式ゼロ表示｜"+stamp);
+    else details.push(bet+"｜未取得");
+   }else if(raw==="欠場")details.push(bet+"｜欠場");
+   else if(raw==="0.0"||raw==="0.0-0.0")details.push(bet+"｜ゼロ表示");
+   else details.push(bet+"｜未取得");
+  }
+  const age=Date.now()-Date.parse(d.checked_at);
+  const usable=age>=0&&age<=30000&&found.size===selected.length&&d.is_fixed===false;
+  if(usable){applyOdds(found,"v2:"+date+":"+venueNo+":"+race+":"+kind);if(["place","quinella_place"].includes(kind))details.unshift("複勝・拡連複の計算には下限値を使用");}
+  else{document.querySelectorAll("#results tr input").forEach(x=>x.value="");resetOddsDelta();imported=true;calculate();}
+  $("oddsCaptured").textContent="データ取得日時："+d.checked_at;
+  status.textContent=(usable?"V2保存値を反映":"参考表示のみ（時刻差・欠損・確定状態を確認）")+"\n"+details.join("\n");
+ }catch(e){
+  if(stillCurrent()){document.querySelectorAll("#results tr input").forEach(x=>x.value="");resetOddsDelta();imported=true;calculate();status.textContent="取得できません："+e.message;}
+ }finally{busyToday=false;btn.disabled=false;if(stillCurrent())$("oddsChecked").textContent="最終確認："+clockJST()+" JST";tickOdds();}
+}
 $("generate").onclick=()=>{try{clearOdds();tickets=generate();render();$("message").textContent="買い目を生成しました";}catch(e){$("message").textContent=e.message;}};
 $("reset").onclick=()=>{resetOddsDelta();$("bets").value="";document.querySelectorAll(".pick input").forEach(x=>x.checked=false);tickets=[];imported=false;render();$("message").textContent="入力をクリアしました";$("oddsStatus").textContent="未取得";$("todayStatus").textContent="未取得";};
 $("method").onchange=changeMethod;$("type").onchange=()=>{resetOddsDelta();tickets=[];imported=false;setup();render();$("message").textContent="舟券種を変更しました。買い目を生成してください";};
