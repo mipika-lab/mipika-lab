@@ -180,7 +180,10 @@ jobs:
                   row['sources']=evidence['sources']
                   row['audit_seconds']=round(time.monotonic()-began,3)
                   row['unresolved']={k:sorted(set(v)-set(row['official_zero_at_audit'].get(k,[]))) for k,v in missing.items()}
+                  row['official_withdrawn_keys']={k:sorted(key for key in keys if evidence['observed'].get(k,{}).get(key)=='欠場') for k,keys in row['unresolved'].items()}
+                  row['unresolved']={k:sorted(set(keys)-set(row['official_withdrawn_keys'][k])) for k,keys in row['unresolved'].items()}
                   row['unresolved_official_values']={k:{key:evidence['observed'].get(k,{}).get(key) for key in keys} for k,keys in row['unresolved'].items() if keys}
+                  row['raw_diagnostics']={k:{key:s.get('diagnostics',{}).get(k,{}).get('rejected',{}).get(key) if isinstance(s.get('diagnostics',{}).get(k,{}).get('rejected',{}),dict) else None for key in keys} for k,keys in row['unresolved'].items() if keys}
                   if any(row['unresolved'].values()):
                       original=p.read_bytes()
                       try:
@@ -188,6 +191,7 @@ jobs:
                           retry=json.loads(p.read_text())
                           row['retry_values']={k:{key:retry.get('odds',{}).get(k,{}).get(key) for key in keys} for k,keys in row['unresolved'].items() if keys}
                           row['retry_checked_at']=retry.get('checked_at')
+                          row['retry_diagnostics']=retry.get('diagnostics',{})
                       finally:
                           p.write_bytes(original)
               except Exception as e:
@@ -200,14 +204,15 @@ jobs:
               f.write('\n### Immediate missing odds audit (separate observations)\n')
               f.write(f'Sampled races: {len(rows)}; errors: {sum("error" in r for r in rows)}\n\n')
               for r in rows:
-                  f.write('- '+r['race']+': '+json.dumps({k:r[k] for k in ('official_zero_at_audit','unresolved','audit_seconds','page_errors','unresolved_official_values','retry_values','retry_checked_at','error') if k in r},ensure_ascii=False)+'\n')
+                  f.write('- Confirmed withdrawal display keys '+r['race']+': '+str(sum(len(v) for v in r.get('official_withdrawn_keys',{}).values()))+'\n')
+                  f.write('- '+r['race']+': '+json.dumps({k:r[k] for k in ('official_zero_at_audit','unresolved','audit_seconds','page_errors','raw_diagnostics','unresolved_official_values','retry_values','retry_checked_at','error') if k in r},ensure_ascii=False)+'\n')
               f.write('\nSeparate requests may observe changing odds; zero matches are evidence, not proof of the original value. Other missing entries remain unresolved.\n')
           page_errors=sum(len(r.get('page_errors',{})) for r in rows)
           errors=sum('error' in r for r in rows)
           unresolved=sum(len(v) for r in rows for v in r.get('unresolved',{}).values())
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
               f.write(f'\nPage errors: {page_errors}; audit errors: {errors}; unresolved keys: {unresolved}\n')
-              f.write('Audit verdict: '+('PASS (sampled zero matches only)' if rows and not (page_errors or errors or unresolved) else 'REVIEW')+'\n')
+              f.write('Audit verdict: '+('PASS (sampled zero or withdrawal display matches only)' if rows and not (page_errors or errors or unresolved) else 'REVIEW')+'\n')
           if not rows or page_errors or errors or unresolved:
               raise SystemExit(1)
           PY
