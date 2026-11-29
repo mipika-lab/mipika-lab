@@ -56,20 +56,38 @@ jobs:
       - name: Benchmark five-minute priority odds
         run: time python scripts/collect_odds_v2_all.py --date "$RACE_DATE" --within-minutes 5
       - run: time python scripts/collect_odds_v2_all.py --date "$RACE_DATE"
-      - name: Benchmark ten-minute priority refresh cycles
+      - name: Benchmark all-window adaptive refresh
         run: |
-          for cycle in $(seq 1 21); do
-            echo "Priority cycle $cycle at $(date -u +%FT%TZ)"
-            start=$SECONDS
-            time python scripts/collect_odds_v2_all.py --date "$RACE_DATE" --within-minutes 5
-            elapsed=$((SECONDS-start))
-            echo "Cycle elapsed: ${elapsed}s"
-            report="data/odds_v2/${RACE_DATE//-/}/priority-5m-coverage.json"
-            cp "$report" "${report%.json}-cycle-${cycle}.json"
-            echo "$elapsed" > "${report%.json}-cycle-${cycle}.seconds"
-            if [ "$elapsed" -ge 30 ]; then echo "::warning::Priority cycle exceeded or reached 30 seconds"; fi
-            if [ "$cycle" -lt 21 ] && [ "$elapsed" -lt 30 ]; then sleep "$((30-elapsed))"; fi
-          done
+          python - <<'PY'
+          import os,time,subprocess,json
+          from pathlib import Path
+          root=Path('data/odds_v2')/os.environ['RACE_DATE'].replace('-','')
+          rows=[]
+          start=time.monotonic()
+          for i in range(21):
+              time.sleep(max(0,start+i*30-time.monotonic()))
+              began=time.monotonic()
+              result=subprocess.run(['python','scripts/collect_odds_v2_all.py','--date',os.environ['RACE_DATE'],'--due-only'])
+              elapsed=time.monotonic()-began
+              report=json.loads((root/'due-collection-coverage.json').read_text())
+              rows.append(dict(cycle=i+1,targets=report['targets'],failed=report['failed'],seconds=round(elapsed,3),start_delay=round(began-start-i*30,3),exit=result.returncode))
+              (root/'adaptive-cycles.json').write_text(json.dumps(rows))
+          PY
+      - name: Summarize adaptive refresh
+        if: always()
+        run: |
+          python - <<'PY'
+          import os,json
+          from pathlib import Path
+          p=Path('data/odds_v2')/os.environ['RACE_DATE'].replace('-','')/'adaptive-cycles.json'
+          rows=json.loads(p.read_text())
+          lines=['### All-window adaptive benchmark','| Cycle | Targets | Failed | Seconds | Start delay |','|---:|---:|---:|---:|---:|']
+          lines += ['| '+' | '.join(str(r[k]) for k in ('cycle','targets','failed','seconds','start_delay'))+' |' for r in rows]
+          passed=len(rows)==21 and sum(r['targets'] for r in rows)>0 and all(not r['exit'] and not r['failed'] and r['seconds']<30 and r['start_delay']<1 for r in rows)
+          lines += ['Verdict: '+('PASS (timing only)' if passed else 'REVIEW')]
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f: f.write('\n'.join(lines)+'\n')
+          if not passed: raise SystemExit(1)
+          PY
       - name: Summarize collection coverage
         if: always()
         run: |
@@ -85,35 +103,6 @@ jobs:
           lines=['### Odds refresh coverage',f"Targets: {d['targets']}",f"Failed: {d['failed']}"]+[f'{k}: {v}' for k,v in sorted(counts.items())]
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:
               out.write('\n\n'.join(lines)+'\n')
-          PY
-      - name: Summarize priority benchmark
-        if: always()
-        run: |
-          python - <<'PY'
-          import os,json
-          from pathlib import Path
-          from collections import Counter
-          root=Path('data/odds_v2')/os.environ['RACE_DATE'].replace('-','')
-          rows=[]; missing=Counter(); statuses=Counter()
-          targets=failed=0
-          for i in range(1,22):
-              p=root/f'priority-5m-coverage-cycle-{i}.json'
-              t=p.with_suffix('.seconds')
-              if not p.exists() or not t.exists():
-                  continue
-              d=json.loads(p.read_text()); elapsed=int(t.read_text())
-              targets+=d['targets']; failed+=d['failed']
-              for v in d['races'].values():
-                  statuses[v['status']]+=1
-                  missing.update({k:len(x) for k,x in v.get('missing',{}).items()})
-              rows.append((i,d['targets'],d['failed'],elapsed))
-          over=sum(x[3]>=30 for x in rows)
-          verdict='PASS (coarse timing only)' if len(rows)==21 and targets and not failed and not over else 'REVIEW'
-          lines=['### Priority benchmark',f'Verdict: {verdict}',f'Cycles: {len(rows)}/21; race attempts: {targets}; failed: {failed}; cycles >=30s: {over}',f'Statuses: {dict(statuses)}',f'Missing entries (repeated observations): {dict(missing)}','| Cycle | Targets | Failed | Seconds (integer) |','|---:|---:|---:|---:|']
-          lines += ['| '+' | '.join(map(str,x))+' |' for x in rows]
-          print('\n'.join(lines))
-          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:
-              out.write('\n'+'\n'.join(lines)+'\n')
           PY
       - uses: actions/upload-artifact@v4
         if: always()
