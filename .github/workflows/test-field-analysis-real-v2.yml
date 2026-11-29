@@ -1,0 +1,44 @@
+name: V2 Field Analysis Real Data Audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-field-analysis-real-v2.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install lhafile
+      - run: python scripts/fetch_racer_registry_v2.py
+      - run: python scripts/enrich_analysis_targets_v2.py
+      - run: python scripts/build_field_analysis_v2.py
+      - name: Audit classification coverage
+        run: |
+          python - <<'PY'
+          import json,os
+          d=json.load(open('field-analysis-v2.json'))
+          src=json.load(open('analysis-enrichment-review.json'))
+          assert d['all']['total']==len(src['races'])==179
+          assert sum(d[k]['total'] for k in ('women','mixed','unknown'))==179
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('### Field composition audit\n\n| Category | Races |\n|---|---:|\n')
+              for k in ('all','women','mixed','unknown'):
+                  f.write(f'| {k} | {d[k]["total"]} |\n')
+              f.write('\nUnknown records must be reviewed before full classification is accepted.\n')
+          assert d['women']['total']>0 and d['mixed']['total']>0
+          assert d['unknown']['total']==0, 'Unclassified races remain'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: field-analysis-review
+          path: field-analysis-v2.json
+          retention-days: 7
