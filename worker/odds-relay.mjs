@@ -1,3 +1,4 @@
+import {htmlRows,parseRows,parseDeadline} from "./official-odds-parser.mjs";
 // Experimental read-only relay. Deploy only after source permission and live tests.
 const ORIGIN="https://mipika-lab.github.io";
 const PAGES=["oddstf","odds2tf","oddsk","odds3f","odds3t","racelist"];
@@ -23,10 +24,15 @@ export default {async fetch(request,env,ctx){
   if(!type.includes("text/html"))throw Error("Unexpected content type");
   const html=await res.text();
   if(html.length>1500000)throw Error("Response too large");
-  return {page,html,observed_at:new Date().toISOString()};
+  const rows=await htmlRows(html);
+  const observed_at=new Date().toISOString();
+  return page==="racelist"?{page,deadline:parseDeadline(rows,Number(race)),observed_at}:{page,odds:parseRows(rows,page),observed_at};
  }));
  const data={date,venue:Number(venue),race:Number(race),observed_at:new Date(started).toISOString(),pages:pages.flatMap(x=>x.status==="fulfilled"?[x.value]:[]),errors:pages.flatMap((x,i)=>x.status==="rejected"?[{page:PAGES[i],error:String(x.reason)}]:[])};
- if(data.errors.length)return reply(data,502);
- ctx.waitUntil(cache.put(key,new Response(JSON.stringify(data),{headers:{"Content-Type":"application/json","Cache-Control":"public, max-age=30"}})));
- return reply(data);
+ if(data.errors.length)return reply({date,venue:Number(venue),race:Number(race),errors:data.errors},502);
+ const markets=Object.assign({},...data.pages.filter(p=>p.odds).map(p=>p.odds));
+ if(Object.keys(markets).length!==7)return reply({error:"Incomplete market coverage"},502);
+ const result={date,venue:Number(venue),race:Number(race),observed_at:data.observed_at,odds:markets,deadline:data.pages.find(p=>p.page==="racelist").deadline,source:"boatrace.jp",market_observed_at:Object.fromEntries(data.pages.flatMap(p=>Object.keys(p.odds||{}).map(k=>[k,p.observed_at])))};
+ ctx.waitUntil(cache.put(key,new Response(JSON.stringify(result),{headers:{"Content-Type":"application/json","Cache-Control":"public, max-age=30"}})));
+ return reply(result);
 }};
