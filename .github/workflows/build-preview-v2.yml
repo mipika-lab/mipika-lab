@@ -1,0 +1,36 @@
+name: V2 Preview Package
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/build-preview-v2.yml'
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build isolated static preview
+        run: |
+          mkdir preview
+          cp *.html *.css *.js *.png preview/
+          cp -r data gallery preview/
+          printf '%s\n' 'User-agent: *' 'Disallow: /' > preview/robots.txt
+          python - <<'PY'
+          from pathlib import Path
+          for p in Path('preview').glob('*.html'):
+              s=p.read_text(encoding='utf-8')
+              if '</head>' in s:
+                  s=s.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>',1)
+              p.write_text(s,encoding='utf-8')
+          for name in ('field-analysis','winner-course-analysis','weather-condition-analysis'):
+              assert Path('preview/data/'+name+'-v2.json').is_file()
+          assert Path('preview/index.html').is_file()
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mipika-v2-static-preview
+          path: preview/
+          retention-days: 7
