@@ -5,6 +5,7 @@ on:
     branches: [redesign-v2]
     paths:
       - '.github/workflows/test-rating-incremental-v2.yml'
+      - 'scripts/rating_points_v2.py'
 permissions:
   contents: read
 jobs:
@@ -28,6 +29,10 @@ jobs:
           try:compute([rows[0],rows[0]])
           except ValueError:pass
           else:raise AssertionError('duplicate accepted')
+          expected={(r['date'],r['venue'],r['race']) for r in rows}
+          partial=compute(rows[:-1],expected)[0]
+          assert partial['win_rate'] is None and partial['confirmed_accident_points'] is None
+          assert compute(rows,expected)[0]['win_rate']=='2.50'
           print('PASS: verified-input aggregation, period reset, F surcharge, unknown protection. Synthetic points, not official race evidence.')
           PY
   incremental:
