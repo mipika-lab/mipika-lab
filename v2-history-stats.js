@@ -45,7 +45,25 @@ async function loadRatingReference(doc,box,rows,start,end){
  const a=doc.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=' 出典：競艇DB';note.append(a);box.append(note);
  }catch(_){/* Missing or invalid evidence: never show reference values. */}
 }
+
+async function careerHistory(doc){
+ const log=doc.getElementById('log');if(!log||doc.getElementById('career-history'))return;
+ const section=doc.createElement('section');section.id='career-history';section.className='card';
+ const h=doc.createElement('h2');h.textContent='デビューからの年度別成績';section.append(h);
+ const note=doc.createElement('p');note.className='legend';note.textContent='過去データを読み込み中';section.append(note);log.before(section);
+ try{
+ const years=[2022,2023,2024,2025],datasets=await Promise.all(years.map(async y=>{const res=await fetch('./data/history-'+y+'-provisional.json');if(!res.ok)throw Error(y);return (await res.json()).records;}));
+ const past=datasets.flat().filter(r=>r.course>=1&&r.course<=6&&r.finish!=null&&r.finish!==''&&!['中止','欠場','不成立'].includes(r.finish)).map(r=>({...r,finish:String(r.finish),st:r.finish==='F'||!Number.isFinite(r.st)?null:r.st,method:r.winningMethod}));
+ const all=[...past,...records(doc)];const unique=[...new Map(all.map(r=>[r.date+'|'+r.venue+'|'+r.race,r])).values()];
+ const select=doc.createElement('select');select.setAttribute('aria-label','集計年度');for(const y of ['通算',...years,2026]){const o=doc.createElement('option');o.value=y;o.textContent=y==='通算'?y:y+'年';select.append(o);}section.append(select);
+ const wrap=doc.createElement('div');wrap.style.overflowX='auto';section.append(wrap);
+ function draw(){const rows=unique.filter(r=>select.value==='通算'||r.date.startsWith(select.value+'-'));const t=doc.createElement('table');t.className='v2-dynamic-stats';const head=t.createTHead().insertRow();for(const x of ['区分','出走','1着','1着率','2連対率','3連対率','平均ST','平均着順']){const th=doc.createElement('th');th.textContent=x;head.append(th);}const body=t.createTBody();for(const [label,a] of [['全体',rows],...[1,2,3,4,5,6].map(c=>[c+'コース',rows.filter(r=>r.course===c)])]){const m=stats(a),tr=body.insertRow();for(const x of [label,m.n,m.w,pct(m.w,m.n),pct(m.top2,m.n),pct(m.top3,m.n),fmt(m.st,3),fmt(m.finish,2)])tr.insertCell().textContent=x;}wrap.replaceChildren(t);}
+ select.addEventListener('change',draw);draw();note.textContent='登録済み '+unique.length+'走。2022〜2025年は提供データを採用（公式との全件照合なし）。結果空欄は出走集計から除外。FのST・特殊着順は各平均から除外。';
+ }catch(e){note.textContent='過去データの読み込みに失敗しました。既存の成績は変更していません。';}
+}
+
 function render(doc){
+ careerHistory(doc);
  const rows=records(doc);if(!rows.length)return;
  const n=rows.length,dates=rows.map(r=>r.date).sort(),latest=dates.at(-1);
  function table(id,key,sort){
