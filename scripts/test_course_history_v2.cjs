@@ -23,11 +23,7 @@ buttons.children[5].click();assert.match(out.children[0].textContent,/登録 1�
 for(let c=1;c<=6;c++){
   buttons.children[c-1].click();
   for(const row of out.children.slice(2)){
-    const nav=row.children[4];
-    assert.equal(nav.children[0].href,'https://boatcast.jp/');
-    assert.equal(nav.children[0].target,'_blank');
-    assert.equal(nav.children[0].rel,'noopener noreferrer');
-    assert.match(nav.children[1].textContent,/公開状況未確認/);
+    assert.equal(row.children.length,4);
   }
 }
 console.log('PASS: course history sorting, ten-start limit, finish counts, exclusions, course switching and empty state');
@@ -38,7 +34,7 @@ buttons.children[6].click();
 assert.match(out.children[0].textContent,/全期間13走/);
 assert.equal(out.children.length,15);
 assert.equal(out.children[1].textContent,recentSummary);
-assert.equal(out.children[14].children[4].children[0].href,'https://boatcast.jp/');
+assert.equal(out.children[14].children.length,4);
 buttons.children[0].click();
 assert.match(out.children[0].textContent,/全期間1走/);
 buttons.children[2].click();

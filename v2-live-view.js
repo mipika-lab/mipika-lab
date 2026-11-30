@@ -2,20 +2,7 @@
 const root=document.getElementById("v2-live-view");if(!root)return;
 const venues="桐生 戸田 江戸川 平和島 多摩川 浜名湖 蒲郡 常滑 津 三国 びわこ 住之江 尼崎 鳴門 丸亀 児島 宮島 徳山 下関 若松 芦屋 福岡 唐津 大村".split(" ");
 const day=()=>new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Tokyo"});
-let snapshot=null,busy=false,player=null,playerKey=null,playerRequested=false;
-const playerHost=document.createElement("div");playerHost.className="v2-live-player";root.parentNode.insertBefore(playerHost,root.nextSibling);
-function clearPlayer(){playerHost.replaceChildren();player=null;playerKey=null;playerRequested=false;}
-function syncPlayer(r,date){
- const v=r?.video;
- if(!v||v.provider!=="youtube"||v.embeddable!==true||v.verified_official!==true||v.date!==date||v.venue!==r.venue||typeof v.id!=="string"||! /^[A-Za-z0-9_-]{11}$/.test(v.id)){clearPlayer();return;}
- const key=date+":"+r.venue+":"+v.id;
- if(playerKey===key)return;
- clearPlayer();playerKey=key;
- const heading=add("h3",venues[r.venue-1]+"｜公式YouTube映像",playerHost);
- const b=add("button","研究所内で再生",playerHost);b.type="button";
- b.addEventListener("click",()=>{if(playerRequested)return;playerRequested=true;const frame=document.createElement("iframe");frame.title=venues[r.venue-1]+" 公式YouTube";frame.src="https://www.youtube-nocookie.com/embed/"+v.id;frame.setAttribute("allow","encrypted-media; picture-in-picture; fullscreen");frame.setAttribute("allowfullscreen","");frame.setAttribute("referrerpolicy","strict-origin-when-cross-origin");frame.setAttribute("style","width:100%;aspect-ratio:16/9;border:0");playerHost.append(frame);player=frame;b.disabled=true;});
- const link=add("a","再生できない場合はYouTubeで視聴",playerHost);link.href="https://www.youtube.com/watch?v="+v.id;link.target="_blank";link.rel="noopener noreferrer";
-}
+let snapshot=null,busy=false;
 function add(tag,text,parent=root){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e;}
 function renderExhibition(parent,r,date){
  const official=r.official_exhibition;
@@ -123,12 +110,9 @@ function render(){
  root.replaceChildren();
  add("h2","みぴか観戦モード");
  const now=Date.now(),date=day(),age=now-Date.parse(snapshot?.collected_at);
- if(!snapshot||snapshot.date!==date||!Number.isFinite(age)||age<0||age>300000){clearPlayer();add("p","本日の出走情報は未確認です。公式情報をご確認ください。");return;}
+ if(!snapshot||snapshot.date!==date||!Number.isFinite(age)||age<0||age>300000){add("p","本日の出走情報は未確認です。公式情報をご確認ください。");return;}
  const rows=snapshot.races;
- if(!rows.length){clearPlayer();add("p","取得済みデータに本日の出走予定はありません。");return;}
- const eligible=rows.filter(r=>r.status==="scheduled");
- const candidate=eligible.find(r=>r.video?.verified_official===true&&r.video?.embeddable===true);
- syncPlayer(candidate,date);
+ if(!rows.length){add("p","取得済みデータに本日の出走予定はありません。");return;}
  for(const r of rows){
   const card=add("div","");card.className="v2-live-race";
   add("h3",venues[r.venue-1]+" "+r.race+"R｜"+r.boat+"号艇",card);
@@ -145,19 +129,10 @@ function render(){
   renderWeather(exhibition,r,date);
   renderTide(exhibition,r,date);
   const before=add("a","公式展示データ（外部）",exhibition);before.href="https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd="+ymd+"&jcd="+jo+"&rno="+r.race;before.target="_blank";before.rel="noopener noreferrer";
-  const replay=add("a","公式展示映像（外部）",exhibition);replay.href="https://race.boatcast.jp/replay?jo="+jo+"&md=T&race="+r.race+"&ymd="+ymd;replay.target="_blank";replay.rel="noopener noreferrer";
-  add("small","展示映像の公開状況は公式ページで確認してください。",exhibition);
-  const main=add("div","",card);main.className="v2-main-race-links";
-  add("h4","本番研究",main);
-  const video=add("a",r.status==="finished"?"公式本番リプレイ（外部）":"開催場の公式ライブ（外部）",main);
-  video.href=r.status==="finished"?"https://race.boatcast.jp/replay?jo="+jo+"&race="+r.race+"&ymd="+ymd:"https://race.boatcast.jp/?jo="+jo;video.target="_blank";video.rel="noopener noreferrer";
-  const links=add("nav","",main);links.className="v2-video-navigation";links.setAttribute("aria-label","公式映像視聴");links.style.cssText="display:flex;flex-wrap:wrap;gap:12px;margin:8px 0";
-  const official=add("a","BOATCAST公式トップ",links);official.href="https://boatcast.jp/";official.target="_blank";official.rel="noopener noreferrer";
-  add("p",date+"｜"+venues[r.venue-1]+" "+r.race+"R｜公式サイトでライブ・展示"+(r.status==="finished"?"・本番リプレイ":"")+"を選択してください。",links);
-  add("small","サイト内再生は埋め込み可能な確認済み公式YouTube配信のみ。展示・本番の個別映像は公式外部リンクをご利用ください。",main);
+
   }
  }
- add("small","取得日時："+snapshot.collected_at+"｜映像配信状態は未確認");
+ add("small","取得日時："+snapshot.collected_at);
 }
 async function refresh(){
  if(busy)return;busy=true;const date=day();

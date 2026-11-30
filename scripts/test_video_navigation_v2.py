@@ -14,7 +14,7 @@ def main():
                 for status in ('scheduled','finished','cancelled'):
                     page=browser.new_page(viewport=dict(width=width,height=900),timezone_id='Asia/Tokyo')
                     page.clock.install(time=NOW)
-                    race=dict(venue=venue,race=8,boat=3,status=status,deadline='12:30')
+                    race=dict(venue=venue,race=8,boat=3,status=status,deadline='12:30',video=dict(provider='youtube',id='abcdefghijk',embeddable=True,verified_official=True,date=DAY,venue=venue))
                     snap=dict(schema_version=1,racer_id=5264,date=DAY,collected_at=NOW.isoformat(),races=[race])
                     errors=[]
                     page.on('pageerror',lambda e:errors.append(str(e)))
@@ -22,27 +22,15 @@ def main():
                     page.route('**/data/live_v2/*.json',lambda route:route.fulfill(json=snap))
                     page.goto('https://preview.invalid/')
                     page.locator('.v2-live-race').wait_for()
-                    nav=page.locator('.v2-video-navigation')
-                    if status=='cancelled':
-                        assert nav.count()==0
-                        assert page.locator('a[href*="boatcast.jp"]').count()==0
-                    else:
-                        assert nav.locator('a').count()==1
-                        jo=f'{venue:02d}'
-                        assert page.locator('.v2-exhibition-links a[href*="race.boatcast.jp"]').get_attribute('href')==f'https://race.boatcast.jp/replay?jo={jo}&md=T&race=8&ymd=20261130'
-                        expected=f'https://race.boatcast.jp/replay?jo={jo}&race=8&ymd=20261130' if status=='finished' else f'https://race.boatcast.jp/?jo={jo}'
-                        assert page.locator('.v2-main-race-links > a').get_attribute('href')==expected
-                        link=nav.locator('a')
-                        assert link.get_attribute('href')=='https://boatcast.jp/'
-                        assert link.get_attribute('target')=='_blank'
-                        assert {'noopener','noreferrer'}<=set(link.get_attribute('rel').split())
-                        assert DAY in nav.inner_text()
-                        assert '8R' in nav.inner_text()
-                        assert ('本番リプレイ' in nav.inner_text()) == (status=='finished')
+                    assert page.locator('iframe,video,.v2-video-navigation,.v2-live-player').count()==0
+                    assert page.locator('a[href*="boatcast.jp"],a[href*="youtube"]').count()==0
+                    if status!='cancelled':
+                        assert page.locator('a[href*="racelist"]').count()==1
+                        assert page.locator('a[href*="beforeinfo"]').count()==1
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                     assert not errors,errors
                     page.close()
                     print('PASS',width,venue,status,flush=True)
         browser.close()
-    print('27 navigation cases passed; external playback not tested')
+    print('27 cases: no race video, official numeric data links retained')
 if __name__=='__main__':main()
