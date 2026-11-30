@@ -56,6 +56,31 @@ function renderExhibition(parent,r,date){
  }
  add("small","太字：登みひ果｜—：未取得｜展示STは本番STとは別｜周回・直線タイムは取得元未確定｜出典："+(validOfficial?"BOAT RACE公式":"BoatraceOpenAPI（非公式）"),parent);
 }
+function renderOriginal(parent,r,date){
+ if(r.venue!==13)return;
+ const panel=add("div","",parent);panel.className="v2-original-exhibition";
+ add("h4","尼崎オリジナル展示",panel);
+ const d=r.original_exhibition_candidate,age=Date.now()-Date.parse(d?.collected_at);
+ if(!d||d.schema_version!==1||d.date!==date||d.venue!==13||d.race!==r.race||!Number.isFinite(age)||age<0||age>120000||!Array.isArray(d.rows)||d.rows.length!==6||!["complete","partial"].includes(d.status)){
+  add("p","独自展示データ未取得・更新時刻未確認",panel);return;
+ }
+ if(d.reviewed!==true){add("p","独自展示データ照合待ち（数値は未公開）",panel);return;}
+ const rows=d.rows;
+ if(new Set(rows.map(x=>x?.boat)).size!==6||!rows.every(x=>x&&Number.isInteger(x.boat)&&x.boat>=1&&x.boat<=6&&["lap_time","turn_time"].every(k=>x[k]===null||(Number.isFinite(x[k])&&x[k]>0)))){
+  add("p","独自展示データの整合性未確認",panel);return;
+ }
+ const table=add("table","",panel);table.style.width="100%";table.style.tableLayout="fixed";
+ const head=add("tr","",add("thead","",table));
+ for(const label of ["艇","1周（秒）","まわり足（秒）"])add("th",label,head).scope="col";
+ const body=add("tbody","",table);
+ const colors=["#ffffff","#171717","#ed292f","#2465dc","#ffdf00","#159447"];
+ for(const x of [...rows].sort((a,b)=>a.boat-b.boat)){
+  const tr=add("tr","",body),th=add("th",String(x.boat),tr);th.scope="row";th.style.backgroundColor=colors[x.boat-1];th.style.color=[1,5].includes(x.boat)?"#111":"#fff";
+  if(x.boat===r.boat)tr.style.fontWeight="bold";
+  for(const k of ["lap_time","turn_time"])add("td",x[k]===null?"—":x[k].toFixed(2),tr);
+ }
+ add("small","出典：尼崎公式｜取得日時："+d.collected_at+"｜—：未掲載",panel);
+}
 function renderWeather(parent,r,date){
  const panel=add("div","",parent);panel.className="v2-water-weather";
  add("h4","水面気象情報",panel);
@@ -116,6 +141,7 @@ function render(){
   const exhibition=add("div","",card);exhibition.className="v2-exhibition-links";
   add("h4","展示研究",exhibition);
   renderExhibition(exhibition,r,date);
+  renderOriginal(exhibition,r,date);
   renderWeather(exhibition,r,date);
   renderTide(exhibition,r,date);
   const before=add("a","公式展示データ（外部）",exhibition);before.href="https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd="+ymd+"&jcd="+jo+"&rno="+r.race;before.target="_blank";before.rel="noopener noreferrer";
