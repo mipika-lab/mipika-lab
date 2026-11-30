@@ -1,8 +1,6 @@
 name: BOATCAST odds contract inspection
 on:
-  push:
-    branches: [live-odds-browser-probe]
-    paths: ['.github/workflows/test-boatcast-contract.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
