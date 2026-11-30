@@ -1,0 +1,58 @@
+name: V2 Supervisor Safety
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-supervisor-v2.yml'
+      - 'scripts/supervise_odds_v2.py'
+      - 'scripts/run_supplement_batch_v2.py'
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          from supervise_odds_v2 import Supervisor,commands
+          from pathlib import Path
+          class Worker:
+              def __init__(self,cmd):
+                  self.cmd=cmd
+                  self.rc=None
+                  self.killed=False
+              def poll(self): return self.rc
+              def kill(self): self.killed=True; self.rc=-9
+              def wait(self): return self.rc
+          valid=False
+          cmds=commands('2026-11-30',Path('/tmp/preview'))
+          s=Supervisor(cmds,Worker,lambda:valid)
+          s.tick(0)
+          assert set(s.active)=={'deadline'}
+          valid=True
+          s.tick(1)
+          assert set(s.active)=={'deadline','priority','background'}
+          p=s.active['priority'][0]
+          b=s.active['background'][0]
+          s.tick(10)
+          assert s.active['priority'][0] is p
+          b.rc=0
+          s.tick(11)
+          assert 'supplement' in s.active and 'background' not in s.active
+          s.tick(31)
+          assert p.killed and s.active['priority'][0] is not p
+          valid=False
+          s.active['priority'][0].rc=0
+          s.tick(62)
+          assert 'priority' not in s.active
+          assert 'background' not in s.active
+          s.tick(151)
+          assert 'supplement' not in s.active
+          remaining=[p for p,_ in s.active.values()]
+          s.close()
+          assert not s.active and all(p.killed for p in remaining)
+          assert sum('run_odds_delivery_v2.py' in ' '.join(c) for c in cmds.values())==1
+          print('PASS: invalid cache, independent workers, mutual exclusion, timeout, single publisher, shutdown')
+          PY
+          python scripts/supervise_odds_v2.py --destination /tmp/mipika-preview
+          python -m py_compile scripts/run_supplement_batch_v2.py scripts/supervise_odds_v2.py
