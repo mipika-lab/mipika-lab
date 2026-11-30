@@ -22,7 +22,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python -m pip install beautifulsoup4
-      - run: |
+      - name: Audit historical exhibition candidates
+        env:
+          AMAGASAKI_AUDIT_DAY: '20261128'
+        run: |
           python scripts/audit_amagasaki_measurement_tables_v2.py
           PYTHONPATH=scripts python - <<'PY'
           import json,datetime
