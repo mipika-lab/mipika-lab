@@ -1,0 +1,39 @@
+name: V2 Missing Race Review and Rolling Discovery
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-missing-review-queue-v2.yml'
+permissions:
+  contents: read
+jobs:
+  historical-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install beautifulsoup4
+      - run: python scripts/backfill_missing_races_preview_v2.py
+      - run: python scripts/audit_missing_official_result_v2.py
+      - run: |
+          set -o pipefail
+          python scripts/build_missing_review_queue_v2.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: missing-review-queue
+          path: missing-review-queue.json
+  rolling-discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -o pipefail
+          python scripts/backfill_missing_races_preview_v2.py --daily-preview | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rolling-race-preview
+          path: missing-races-preview.json
