@@ -1,0 +1,39 @@
+name: V2 Dynamic Historical Summaries
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-dynamic-history-v2.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install playwright
+      - run: playwright install --with-deps chromium
+      - run: |
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+          import threading
+          server=ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler)
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          with sync_playwright() as p:
+              b=p.chromium.launch()
+              for width in (375,1280):
+                  page=b.new_page(viewport={'width':width,'height':900})
+                  page.goto(f'http://127.0.0.1:{server.server_port}/index.html')
+                  page.wait_for_selector('#monthly-race-stats .v2-dynamic-stats',state='attached')
+                  for name in ('venue-race-stats','monthly-race-stats','half-race-analysis','course-detail-2026','meeting-summary'):
+                      table=page.locator('#'+name+' table')
+                      assert sum(int(x) for x in table.locator('tbody tr td:nth-child(2)').all_text_contents())==189,name
+                  assert page.locator('#monthly-race-stats tbody tr').filter(has_text='2026-11').locator('td').nth(1).text_content()=='10'
+                  assert page.locator('.v2-period .v2-kpis').inner_text().find('10走')>=0
+                  page.close()
+              b.close()
+          server.shutdown()
+          print('PASS: five aggregate tables sum to 189 at mobile and desktop widths')
+          PY
