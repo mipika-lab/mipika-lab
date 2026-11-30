@@ -14,6 +14,11 @@ const pct=(a,b)=>b?(a/b*100).toFixed(1)+'%':'—';
 const fmt=(v,d)=>v===null?'—':v.toFixed(d);
 function group(rows,key){const out=new Map();for(const r of rows){const k=key(r);if(!out.has(k))out.set(k,[]);out.get(k).push(r);}return out;}
 function period(date){const y=Number(date.slice(0,4)),m=Number(date.slice(5,7));return m>=11?[y+'-11-01',(y+1)+'-04-30']:m>=5?[y+'-05-01',y+'-10-31']:[(y-1)+'-11-01',y+'-04-30'];}
+function stPhases(rows){
+ const sorted=rows.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.race-b.race),phases=[{label:'1回目F前',rows:[]}],events=[];
+ for(const r of sorted){if(r.finish==='F'){events.push(r);const n=events.length;phases.push({label:n+'回目F後',rows:[]});}else phases.at(-1).rows.push(r);}
+ return {events,phases:phases.map((p,i)=>({...p,label:i>0&&i<events.length?i+'回目F後〜'+(i+1)+'回目F前':p.label,stats:stats(p.rows)}))};
+}
 function render(doc){
  const rows=records(doc);if(!rows.length)return;
  const n=rows.length,dates=rows.map(r=>r.date).sort(),latest=dates.at(-1);
@@ -40,8 +45,10 @@ function render(doc){
  const condition=doc.querySelector('#cond-list')?.nextElementSibling;if(condition&&condition.textContent.includes('179走'))condition.textContent='登録済み出走を対象とした参考集計。サンプルが少ない条件に注意してください。';
  const km=doc.getElementById('kimarite-analysis');if(km){const wins=rows.filter(r=>r.finish==='1'),groups=group(wins,r=>r.method||'未確認'),list=doc.createElement('table');list.className='v2-dynamic-stats';const head=list.createTHead().insertRow();for(const x of ['決まり手','1着数','1着内割合']){const th=doc.createElement('th');th.textContent=x;head.append(th);}for(const [k,v] of groups){const tr=list.createTBody().insertRow();for(const x of [k,v.length,pct(v.length,wins.length)])tr.insertCell().textContent=x;}km.replaceChildren(list);const summary=km.closest('details')?.querySelector('summary');if(summary)summary.textContent='🏁 決まり手分析｜登録済み'+n+'走';}
  table('start-analysis',r=>r.course+'コース');
+ const startRoot=doc.getElementById('start-analysis');if(startRoot){const {events,phases}=stPhases(rows),section=doc.createElement('section');section.className='st-period-section';const heading=doc.createElement('h3');heading.textContent='F前後のスタート変化';section.append(heading);const grid=doc.createElement('div');grid.className='st-period-grid';const total=stats(rows);const overall=doc.createElement('p');overall.textContent='全体平均ST '+fmt(total.st,3)+'｜出走 '+total.n+'走・有効ST '+total.stCount+'走';section.append(overall);for(const p of phases){const card=doc.createElement('article');card.className='st-period-card';const h=doc.createElement('h4');h.textContent=p.label;const v=doc.createElement('strong');v.className='st-number';v.textContent=fmt(p.stats.st,3);const note=doc.createElement('small');note.textContent=p.stats.n+'走 / 有効ST '+p.stats.stCount+'走';card.append(h,v,note);grid.append(card);}section.append(grid);const changes=doc.createElement('p');changes.textContent=phases.slice(1).map((p,i)=>{const a=phases[i].stats.st,b=p.stats.st;return p.label+'：'+(a===null||b===null?'—':(b-a>=0?'+':'')+(b-a).toFixed(3));}).join(' ／ ');section.append(changes);const note=doc.createElement('p');note.className='legend';note.textContent='F発生：'+(events.map(r=>r.date+' '+r.venue+' '+r.race+'R').join('、')||'なし')+'。Fの走は区分の平均から除外。同日はレース番号順。変化量は因果関係を示しません。';section.append(note);startRoot.prepend(section);}
+
  const counter=doc.getElementById('race-count');if(counter)counter.textContent=n+'件の出走を収録';
 }
-if(typeof module!=='undefined')module.exports={stats,period,group,records};
+if(typeof module!=='undefined')module.exports={stats,period,group,records,stPhases};
 if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>render(document));else render(document);}
 })();
