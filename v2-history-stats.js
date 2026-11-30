@@ -35,7 +35,7 @@ function render(doc){
  table('course-detail-2026',r=>r.course+'コース');
  table('meeting-summary',r=>r.date.slice(0,7)+' '+r.venue,(a,b)=>b.localeCompare(a));
  const box=doc.querySelector('.v2-period');
- if(box){const [start,end]=period(new Date(Date.now()+9*3600000).toISOString().slice(0,10)),m=stats(rows.filter(r=>r.date>=start&&r.date<=end));box.querySelector('.v2-period-head small').textContent=start+'〜'+end;const k=box.querySelector('.v2-kpis');k.replaceChildren();for(const [label,value] of [['出走数',m.n+'走'],['平均ST',fmt(m.st,3)],['2連対率',pct(m.top2,m.n)],['今期F',m.fCount+'件']]){const div=doc.createElement('div'),strong=doc.createElement('strong');div.textContent=label;strong.textContent=value;div.append(strong);k.append(div);}box.lastElementChild.textContent='登録済み結果から集計。公式勝率・事故点は別途照合。';}
+ if(box){const [start,end]=period(new Date(Date.now()+9*3600000).toISOString().slice(0,10)),m=stats(rows.filter(r=>r.date>=start&&r.date<=end));box.querySelector('.v2-period-head small').textContent=start+'〜'+end;const k=box.querySelector('.v2-kpis');k.replaceChildren();for(const [label,value] of [['出走数',m.n+'走'],['平均ST',fmt(m.st,3)],['2連対率',pct(m.top2,m.n)],['今期F',m.fCount+'件'],['勝率','確認中'],['事故点','確認中'],['事故率','確認中']]){const div=doc.createElement('div'),strong=doc.createElement('strong');div.textContent=label;strong.textContent=value;div.append(strong);k.append(div);}box.lastElementChild.textContent='登録済み結果から集計。今期Fは審査期内の発生件数で、現在のF持ち数とは異なります。勝率・事故点・事故率は公式情報の照合完了後に表示します。';}
  const counter=doc.getElementById('race-count');if(counter)counter.textContent=n+'件の出走を収録';
 }
 if(typeof module!=='undefined')module.exports={stats,period,group,records};
