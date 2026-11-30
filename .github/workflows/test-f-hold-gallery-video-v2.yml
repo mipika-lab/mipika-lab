@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/test-f-hold-gallery-video-v2.yml'
       - 'scripts/read_official_f_hold_v2.py'
+      - 'gallery-admin.html'
 permissions:
   contents: read
 jobs:
@@ -68,6 +69,8 @@ jobs:
               assert video.evaluate('(v)=>v.controls && v.playsInline && v.src.startsWith("blob:")')
               page.wait_for_function('document.querySelector("#preview video").readyState >= 1')
               assert video.evaluate('(v)=>v.videoWidth')==320
+              assert '320×240' in page.locator('#preview small').inner_text()
+              assert '容量上限内' in page.locator('#preview small').inner_text()
               assert page.locator('#preview button').count()==0
               assert page.get_by_role('link',name='GitHubで写真・動画を追加').count()==1
               page.locator('#files').set_input_files([])
