@@ -40,9 +40,9 @@ async function loadRatingReference(doc,box,rows,start,end){
  const e=await response.json(),today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
  if(e.official_verified!==false||e.period_start!==start||e.period_end!==end||e.as_of>today||e.as_of<e.last_race||e.starts!==rows.length||!rows.length||rows.map(r=>r.date).sort().at(-1)!==e.last_race)return;
  if(!Number.isFinite(e.accident_rate)||e.accident_rate<0||!Number.isInteger(e.accident_points_inferred)||e.accident_points_inferred<0||Math.abs(e.accident_points_inferred/e.starts-e.accident_rate)>0.005||!Number.isFinite(e.win_rate)||e.win_rate<0)return;
- const url=new URL(e.source_url);if(url.protocol!=='https:'||url.hostname!=='www.kyoteibiyori.com'||url.pathname!=='/shinsa/kyubetsu/')return;
+ const url=new URL(e.source_url);if(url.protocol!=='https:'||url.hostname!=='kyoteidb.com'||url.pathname!=='/racer/rank/next/border')return;
  const note=doc.createElement('p');note.className='legend';note.textContent='外部参考値（'+e.as_of+'時点）：勝率 '+e.win_rate.toFixed(2)+'／事故率 '+e.accident_rate.toFixed(2)+'／事故点 '+e.accident_points_inferred+'点（逆算）。公式確定値ではありません。';
- const a=doc.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=' 出典：競艇日和';note.append(a);box.append(note);
+ const a=doc.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=' 出典：競艇DB';note.append(a);box.append(note);
  }catch(_){/* Missing or invalid evidence: never show reference values. */}
 }
 function render(doc){
