@@ -31,6 +31,15 @@ jobs:
               await page.waitForFunction(()=>document.querySelector('#v2-course-history .v2-course-output')?.textContent.trim());
               await page.waitForFunction(()=>document.querySelector('#recent-metrics')?.textContent.trim());
               await page.waitForFunction(()=>!document.querySelector('#v2-winner-analysis')?.textContent.includes('照合済み分析データを確認中'));
+              await page.waitForFunction(()=>document.querySelector('#career-history select'));
+              const career=page.locator('#career-history');
+              await career.locator('select').selectOption('2022');
+              assert.match(await career.locator('summary').last().textContent(),/22走/);
+              assert.match(await career.locator('details').last().textContent(),/2022-11-24/);
+              await career.locator('select').selectOption('2026');
+              assert.match(await career.locator('details').last().textContent(),/2026-/);
+              await career.locator('select').selectOption('通算');
+              assert.ok(await career.locator('button').count());
               const winner=await page.locator('#v2-winner-analysis').innerText();
               console.log('Winner analysis:',winner.slice(0,500));
               if(/読み込め|取得失敗|集計エラー|データが不正/.test(winner))failures.push(winner);
