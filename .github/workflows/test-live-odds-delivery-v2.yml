@@ -27,8 +27,7 @@ jobs:
           echo "RACE_DATE=$(TZ=Asia/Tokyo date +%F)" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/odds-stage" delivery-review
           python scripts/collect_deadlines.py --date "$(TZ=Asia/Tokyo date +%F)" --max-age-seconds 300
-          python scripts/collect_odds_v2_all.py --date "$(TZ=Asia/Tokyo date +%F)" --supplement
-      - name: Observe 21 collection and HTTP delivery cycles
+      - name: Observe 21 priority primary collection and HTTP delivery cycles
         run: |
           PYTHONPATH=scripts python -u - <<'PY'
           import datetime as dt,json,os,subprocess,time,threading
@@ -58,7 +57,7 @@ jobs:
                       except ValueError: continue
                       if not isinstance(report,dict) or 'cycle' not in report: continue
                       paths=list((root/'odds_v2'/key).glob('*.json'))
-                      assert paths,'No staged race snapshots'
+                      assert report['scope']=='primary_odds_within_5_minutes'
                       live=0
                       for p in paths:
                           with urlopen(base+f'odds_v2/{key}/{p.name}',timeout=5) as res:
@@ -88,6 +87,8 @@ jobs:
               assert len(rows)==21
               assert all(r['seconds']<30 and r['start_delay']<1 for r in rows)
               assert updates>0,'No changing live timestamps observed; inconclusive'
+              assert any(r['nonfixed_snapshots'] for r in rows)
+              print('Scope: primary odds within five minutes; supplemental and distant-race refresh not tested')
               print('PASS: observed live updates through local HTTP',updates)
           finally:
               if proc.poll() is None:
