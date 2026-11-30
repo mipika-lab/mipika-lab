@@ -1,0 +1,110 @@
+name: V2 Live Odds Delivery Integration
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-live-odds-delivery-v2.yml'
+permissions:
+  contents: read
+jobs:
+  live-delivery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+      - run: composer require boatrace/scraper-boatcast --no-interaction --no-progress
+      - name: Seed current-day collection
+        run: |
+          echo "RACE_DATE=$(TZ=Asia/Tokyo date +%F)" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/odds-stage" delivery-review
+          python scripts/collect_deadlines.py --date "$(TZ=Asia/Tokyo date +%F)" --max-age-seconds 300
+          python scripts/collect_odds_v2_all.py --date "$(TZ=Asia/Tokyo date +%F)" --supplement
+      - name: Observe 21 collection and HTTP delivery cycles
+        run: |
+          PYTHONPATH=scripts python -u - <<'PY'
+          import datetime as dt,json,os,subprocess,time,threading
+          from pathlib import Path
+          from urllib.request import urlopen
+          from http.server import ThreadingHTTPServer
+          from serve_odds_v2_dev import handler
+          day=os.environ['RACE_DATE']
+          key=day.replace('-','')
+          root=Path(os.environ['RUNNER_TEMP'])/'odds-stage'
+          out=Path('delivery-review')
+          server=ThreadingHTTPServer(('127.0.0.1',0),handler(root))
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          base=f'http://127.0.0.1:{server.server_port}/data/'
+          proc=subprocess.Popen(['python','scripts/run_odds_delivery_v2.py','--date',day,'--cycles','21','--destination',str(root)],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,bufsize=1)
+          rows=[]
+          stamps={}
+          updates=0
+          markets={'win','place','exacta','quinella','quinella_place','trio','trifecta'}
+          try:
+              with (out/'runner.log').open('w') as log:
+                  for line in proc.stdout:
+                      log.write(line)
+                      log.flush()
+                      print(line,end='',flush=True)
+                      try: report=json.loads(line)
+                      except ValueError: continue
+                      if not isinstance(report,dict) or 'cycle' not in report: continue
+                      paths=list((root/'odds_v2'/key).glob('*.json'))
+                      assert paths,'No staged race snapshots'
+                      live=0
+                      for p in paths:
+                          with urlopen(base+f'odds_v2/{key}/{p.name}',timeout=5) as res:
+                              assert res.headers['Cache-Control']=='no-store'
+                              assert res.headers['X-Content-Type-Options']=='nosniff'
+                              d=json.load(res)
+                          assert d==json.loads(p.read_text())
+                          assert d['date']==day
+                          assert (d['venue'],d['race'])==tuple(map(int,p.stem.split('-')))
+                          stamp=dt.datetime.fromisoformat(d['checked_at'])
+                          assert stamp.utcoffset() is not None
+                          assert stamp<=dt.datetime.now(dt.timezone.utc)+dt.timedelta(seconds=5)
+                          if p.name in stamps:
+                              assert stamp>=stamps[p.name]
+                              if stamp>stamps[p.name] and d.get('is_fixed') is False: updates+=1
+                          stamps[p.name]=stamp
+                          if d.get('is_fixed') is False:
+                              live+=1
+                              assert markets<=set(d['odds']),p.name
+                      with urlopen(base+f'deadlines/{key}.json',timeout=5) as res:
+                          assert res.headers['Cache-Control']=='no-store'
+                          assert json.load(res)['date']==day
+                      report.update(http_snapshots=len(paths),nonfixed_snapshots=live,observed_live_updates=updates)
+                      rows.append(report)
+                      (out/'cycles.json').write_text(json.dumps(rows,indent=2))
+              assert proc.wait()==0,'Collection or staging failed'
+              assert len(rows)==21
+              assert all(r['seconds']<30 and r['start_delay']<1 for r in rows)
+              assert updates>0,'No changing live timestamps observed; inconclusive'
+              print('PASS: observed live updates through local HTTP',updates)
+          finally:
+              if proc.poll() is None:
+                  proc.terminate()
+                  proc.wait(timeout=10)
+              server.shutdown()
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-odds-delivery-review
+          path: delivery-review/
+  failure-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python -m unittest discover -s scripts -p test_run_odds_delivery_v2.py -v
+          python -m unittest discover -s scripts -p test_stage_odds_v2.py -v
+          python -m unittest discover -s scripts -p test_serve_odds_v2_dev.py -v
