@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+from collect_odds_supplement_v2 import compose
 
 def publish(source, destination, day):
     date=dt.date.fromisoformat(day)
@@ -42,6 +43,7 @@ def publish(source, destination, day):
         old=destination/relative
         if old.exists() and dt.datetime.fromisoformat(json.loads(old.read_text())['checked_at'])>stamp:
             continue
+        d=compose(d,source/'odds_supplement_v2'/key/p.name)
         write(relative,{k:d[k] for k in ('schema_version','date','venue','race','checked_at','is_fixed','odds','diagnostics','official_supplement','supplement_errors') if k in d})
         count+=1
     deadline=source/'deadlines'/(key+'.json')
