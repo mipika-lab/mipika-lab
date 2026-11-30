@@ -1,0 +1,47 @@
+name: V2 Wind Pairs and Tide Station Evidence
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-wind-pairs-tide-stations-v2.yml'
+      - 'scripts/audit_wind_pairs_v2.py'
+permissions:
+  contents: read
+jobs:
+  wind-pairs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -o pipefail
+          python scripts/audit_wind_pairs_v2.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wind-pair-review
+          path: wind-pair-review.json
+  tide-stations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from urllib.request import urlopen
+          from html.parser import HTMLParser
+          url='https://www.data.jma.go.jp/kaiyou/db/tide/suisan/station.php'
+          with urlopen(url,timeout=30) as r:
+              html=r.read().decode('utf-8',errors='replace')
+          Path('jma-station-review.html').write_text(html,encoding='utf-8')
+          assert '徳山' in html and '広島' in html
+          print('Official reference station list retrieved; additional venue suitability not established.')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jma-station-review
+          path: jma-station-review.html
