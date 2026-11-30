@@ -5,6 +5,8 @@ on:
     branches: [redesign-v2]
     paths:
       - '.github/workflows/test-fukuoka-tide-preview-v2.yml'
+      - 'data/venue-tide-registry-v2.json'
+      - 'scripts/test_fukuoka_tide_preview_v2.py'
 permissions:
   contents: read
 jobs:
