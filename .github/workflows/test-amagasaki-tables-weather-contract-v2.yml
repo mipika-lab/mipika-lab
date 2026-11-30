@@ -1,0 +1,30 @@
+name: V2 Amagasaki Measurement Tables and Weather Contract
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-amagasaki-tables-weather-contract-v2.yml'
+      - 'scripts/audit_amagasaki_measurement_tables_v2.py'
+      - 'scripts/test_weather_preview_contract_v2.py'
+permissions:
+  contents: read
+jobs:
+  measurement-tables:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: python scripts/audit_amagasaki_measurement_tables_v2.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: amagasaki-measurement-review
+          path: |
+            amagasaki-measurement-review.json
+            amagasaki-measurement-*.html
+  weather-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest discover -s scripts -p test_weather_preview_contract_v2.py -v
