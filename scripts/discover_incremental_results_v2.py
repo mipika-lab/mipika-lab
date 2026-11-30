@@ -20,6 +20,7 @@ def discover(doc,day,known):
 def main():
     p=argparse.ArgumentParser()
     p.add_argument('--date',default=datetime.now(ZoneInfo('Asia/Tokyo')).date().isoformat())
+    p.add_argument('--include-previous-day',action='store_true')
     p.add_argument('--output',type=Path,default=Path('incremental-results-review.json'))
     args=p.parse_args()
     today=datetime.now(ZoneInfo('Asia/Tokyo')).date()
@@ -28,10 +29,16 @@ def main():
     base=extract(Path('index.html').read_text(encoding='utf-8'))
     if base['unresolved']:raise ValueError('Unresolved historical identity')
     known={(r['date'],r['venue'],r['race']) for r in base['races']}
-    url=f'{BASE}/{day.year}/{day:%Y%m%d}.json'
-    with urlopen(Request(url,headers={'User-Agent':'MipikaLabHistory/1.0'}),timeout=30) as res:
-        doc=json.load(res)
-    result=discover(doc,day.isoformat(),known)
+    days=[day-timedelta(days=1),day] if args.include_previous_day else [day]
+    result=dict(date=day.isoformat(),dates=[d.isoformat() for d in days],ready=[],pending=[])
+    for d in days:
+        url=f'{BASE}/{d.year}/{d:%Y%m%d}.json'
+        with urlopen(Request(url,headers={'User-Agent':'MipikaLabHistory/1.0'}),timeout=30) as res:
+            doc=json.load(res)
+        batch=discover(doc,d.isoformat(),known)
+        for k in ('ready','pending'):result[k].extend(batch[k])
+    keys=[(r['date'],r['venue'],r['race']) for k in ('ready','pending') for r in result[k]]
+    if len(set(keys))!=len(keys):raise ValueError('Duplicate discovery identity')
     tmp=args.output.with_suffix('.tmp')
     tmp.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
     tmp.replace(args.output)
