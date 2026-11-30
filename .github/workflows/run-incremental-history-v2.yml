@@ -13,6 +13,11 @@ on:
     branches: [main, redesign-v2]
     paths:
       - '.github/workflows/run-incremental-history-v2.yml'
+      - 'scripts/collect_assignment_preview_v2.py'
+      - 'scripts/collect_live_schedule_v2.py'
+      - 'scripts/build_live_schedule_v2.py'
+      - 'scripts/commit_incremental_bundle_v2.py'
+      - 'scripts/validate_incremental_bundle_v2.py'
 permissions:
   contents: read
 concurrency:
@@ -108,7 +113,9 @@ jobs:
         with:
           name: assignment-preview
           path: assignment-preview.json
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: verified-live-schedule-preview
           path: isolated-preview/data/live_v2/
+          if-no-files-found: error
