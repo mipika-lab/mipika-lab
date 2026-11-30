@@ -42,4 +42,4 @@ def compute(rows, expected_keys=None):
             g=groups.setdefault((start,end),dict(starts=0,rating_starts=0,rating_points=0,accident_starts=0,accident_points=0,f_count=0,pending_rating=0,pending_accident=0))
             g['pending_rating']+=1
             g['pending_accident']+=1
-    return [dict(start=str(s),end=str(e),**g,win_rate=rounded(g['rating_points'],g['rating_starts']) if not g['pending_rating'] else None,accident_rate=rounded(g['accident_points'],g['accident_starts']) if not g['pending_accident'] else None,confirmed_accident_points=g['accident_points'] if not g['pending_accident'] else None) for (s,e),g in sorted(groups.items(),reverse=True)]
+    return [dict(start=str(s),end=str(e),**g,win_rate=rounded(g['rating_points'],g['rating_starts']) if coverage is not None and not g['pending_rating'] else None,accident_rate=rounded(g['accident_points'],g['accident_starts']) if coverage is not None and not g['pending_accident'] else None,confirmed_accident_points=g['accident_points'] if coverage is not None and not g['pending_accident'] else None) for (s,e),g in sorted(groups.items(),reverse=True)]

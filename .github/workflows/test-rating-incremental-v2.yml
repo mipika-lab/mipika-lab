@@ -19,7 +19,10 @@ jobs:
           def row(day,race,finish='1',base=0,final=False):
               return dict(date=day,venue=13,race=race,finish=finish,rating_verified=True,rating_eligible=True,rating_points=10 if finish=='1' else 0,accident_verified=True,accident_eligible=True,accident_base_points=base,is_final=final)
           rows=[row('2026-10-31',1,'F',20),row('2026-11-01',1,'F',20),row('2026-11-02',1,'F',20),row('2026-11-03',12,'F',30,True),row('2026-11-04',1)]
-          current,previous=compute(rows)
+          expected={(r['date'],r['venue'],r['race']) for r in rows}
+          current,previous=compute(rows,expected)
+          assert compute(rows)[0]['win_rate'] is None
+          assert compute(rows)[0]['confirmed_accident_points'] is None
           assert current['starts']==4 and current['accident_points']==100 and current['f_count']==3
           assert current['win_rate']=='2.50' and current['accident_rate']=='25.00'
           assert previous['accident_points']==20 and previous['f_count']==1
