@@ -1,0 +1,51 @@
+name: V2 Production Config Rehearsal
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-production-config-v2.yml'
+      - 'deploy/v2/nginx-preview.conf'
+permissions:
+  contents: read
+jobs:
+  local-proxy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y nginx
+          sudo mkdir -p /srv/mipika-v2-stage/odds_v2/20261130 /srv/mipika-v2-stage/deadlines
+          echo '{"date":"2026-11-30","venue":13,"race":8}' | sudo tee /srv/mipika-v2-stage/odds_v2/20261130/13-08.json
+          echo '{"date":"2026-11-30"}' | sudo tee /srv/mipika-v2-stage/deadlines/20261130.json
+          sudo ln -s /etc/passwd /srv/mipika-v2-stage/odds_v2/20261130/13-09.json
+          sudo nginx -t -c "$PWD/deploy/v2/nginx-preview.conf"
+          sudo nginx -c "$PWD/deploy/v2/nginx-preview.conf"
+      - name: Verify route and method restrictions
+        run: |
+          python - <<'PY'
+          import urllib.request as u
+          import urllib.error as e
+          import json
+          base='http://127.0.0.1:8766'
+          for path in ('/data/odds_v2/20261130/13-08.json','/data/deadlines/20261130.json'):
+              with u.urlopen(base+path) as res:
+                  assert res.status==200
+                  assert res.headers['Cache-Control']=='no-store'
+                  assert res.headers['X-Content-Type-Options']=='nosniff'
+                  assert res.headers['Access-Control-Allow-Origin']=='https://mipika-lab.github.io'
+                  assert json.load(res)['date']=='2026-11-30'
+              with u.urlopen(u.Request(base+path,method='HEAD')) as res:
+                  assert res.read()==b''
+          for path,method in (('/','GET'),('/data/odds_v2/20261130/13-09.json','GET'),('/data/odds_v2/20261130/25-08.json','GET'),('/data/odds_v2/20261130/13-08.json','POST'),('/data/odds_supplement_v2/20261130/13-08.json','GET'),('/data/deadlines/20261129.json','GET'),('/data/../etc/passwd','GET')):
+              try:
+                  u.urlopen(u.Request(base+path,method=method))
+              except e.HTTPError as err:
+                  assert err.code in (403,404,405), (path,err.code)
+              else:
+                  raise AssertionError((path,method))
+          print('PASS: read-only allowlist, missing files, symlink blocking, headers and methods')
+          PY
+      - if: always()
+        run: sudo nginx -c "$PWD/deploy/v2/nginx-preview.conf" -s stop || true
