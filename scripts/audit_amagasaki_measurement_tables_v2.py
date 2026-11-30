@@ -25,7 +25,11 @@ class Tables(HTMLParser):
 
 def main():
     html,base=get(BASE)
-    candidates=[r for r in discover(html,base) if r['label'].strip() in ('直前情報','展示情報') and '/modules/news/' not in r['url']]
+    import re
+    from urllib.parse import urlencode,urljoin
+    day=re.search(r'init_day\s*=\s*"(\d{8})"',html)
+    if not day or 'group-cyokuzen' not in html or '/modules/yosou/' not in html:raise ValueError('Official iframe navigation contract missing')
+    candidates=[dict(label='直前情報',url=urljoin(base,'/modules/yosou/group-cyokuzen.php?'+urlencode(dict(day=day[1],race=n,**{'if':1})))) for n in (1,6,12)]
     report=[]
     Path('amagasaki-home.html').write_text(html,encoding='utf-8')
     # The homepage can use buttons or JavaScript rather than ordinary links.
@@ -40,6 +44,7 @@ def main():
             p=Tables();p.feed(html)
             Path(f'amagasaki-measurement-{i}.html').write_text(html,encoding='utf-8')
             matches=[]
+            print('Fetched iframe:',url,'tables:',len(p.tables),flush=True)
             for table in p.tables:
                 s=' '.join(c['text'] for row in table for c in row)
                 if any(k in s for k in ('1周','１周','一周','まわり足')):
