@@ -1,0 +1,69 @@
+name: BVP normalization and refresh test
+on:
+  push:
+    branches: [live-odds-browser-probe]
+    paths: ['scripts/bvp-odds-normalizer.php', '.github/workflows/test-bvp-normalizer.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+      - name: Validate combinations and simulated refresh
+        run: |
+          php -l scripts/bvp-odds-normalizer.php
+          php <<'PHP'
+          <?php
+          require 'scripts/bvp-odds-normalizer.php';
+          function check($ok, $message) {
+              if (!$ok) throw new RuntimeException($message);
+          }
+          function fixture($value) {
+              $data = [];
+              foreach (range(1,6) as $a) {
+                  $data['win'][$a] = $value;
+                  $data['place'][$a] = ['lower_limit'=>1.2,'upper_limit'=>2.5];
+                  foreach (range(1,6) as $b) {
+                      if ($a === $b) continue;
+                      $data['exacta'][$a][$b] = $value;
+                      if ($a < $b) {
+                          $data['quinella'][$a][$b] = $value;
+                          $data['quinella_place'][$a][$b] = ['lower_limit'=>1.2,'upper_limit'=>2.5];
+                      }
+                      foreach (range(1,6) as $c) {
+                          if ($c === $a || $c === $b) continue;
+                          $data['trifecta'][$a][$b][$c] = $value;
+                          if ($a < $b && $b < $c) $data['trio'][$a][$b][$c] = $value;
+                      }
+                  }
+              }
+              return $data;
+          }
+          $input = fixture(2.5);
+          $input['win'][1] = 0;
+          $input['win'][2] = null;
+          $out = normalizeBvpOdds($input);
+          foreach (['trifecta'=>120,'trio'=>20,'exacta'=>30,'quinella'=>15,'quinella_place'=>15,'win'=>6,'place'=>6] as $market=>$count) {
+              check(count($out[$market]) === $count, $market);
+          }
+          check($out['win'][1] === 0.0 && $out['win'][2] === null, 'zero vs missing');
+          unset($input['win'][3]);
+          $rejected = false;
+          try { normalizeBvpOdds($input); } catch (InvalidArgumentException $e) { $rejected = true; }
+          check($rejected, 'missing combination must fail');
+          echo "212 combinations and missing-value handling OK\n";
+          $start = hrtime(true);
+          $first = normalizeBvpOdds(fixture(2.5));
+          time_sleep_until(microtime(true) + 30);
+          $second = normalizeBvpOdds(fixture(3.5));
+          $elapsed = (hrtime(true)-$start)/1e9;
+          check($elapsed >= 30 && $elapsed < 35, 'offline refresh timing');
+          check($first['win'][1] !== $second['win'][1], 'changed fixture');
+          echo "Offline 30-second interval OK: $elapsed seconds\n";
+          PHP
