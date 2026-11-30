@@ -1,0 +1,65 @@
+name: V2 F Holding and Gallery Video
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-f-hold-gallery-video-v2.yml'
+      - 'scripts/read_official_f_hold_v2.py'
+permissions:
+  contents: read
+jobs:
+  official-f-hold:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install beautifulsoup4
+      - run: |
+          PYTHONPATH=scripts python -u - <<'PY'
+          import json
+          from pathlib import Path
+          from read_official_f_hold_v2 import fetch
+          result=fetch('2026-11-17',13,10)
+          print(result)
+          assert result['f_hold']==2
+          assert result['current_verified'] is False
+          Path('f-hold-evidence.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dated-f-hold-evidence
+          path: f-hold-evidence.json
+  gallery-video:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - run: |
+          ffmpeg -hide_banner -loglevel error -f lavfi -i color=c=brown:s=320x240:d=1 -c:v libx264 -pix_fmt yuv420p -movflags +faststart /tmp/gallery-test.mp4
+          BROWSER=${{ matrix.browser }} python - <<'PY'
+          import os
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+              browser=getattr(p,os.environ['BROWSER']).launch()
+              page=browser.new_page(viewport={'width':393,'height':852},is_mobile=True,has_touch=True)
+              page.goto(Path('gallery-admin.html').resolve().as_uri())
+              page.locator('#files').set_input_files('/tmp/gallery-test.mp4')
+              video=page.locator('#preview video')
+              assert video.count()==1
+              assert video.evaluate('(v)=>v.controls && v.playsInline && v.src.startsWith("blob:")')
+              page.wait_for_function('document.querySelector("#preview video").readyState >= 1')
+              assert video.evaluate('(v)=>v.videoWidth')==320
+              assert page.locator('#preview button').count()==0
+              assert page.get_by_role('link',name='GitHubで写真・動画を追加').count()==1
+              page.locator('#files').set_input_files([])
+              assert page.locator('#preview video').count()==0
+              browser.close()
+          print('PASS: local MP4 preview, metadata load, clearing selection, upload navigation; no actual upload')
+          PY
