@@ -1,0 +1,102 @@
+name: V2 Delivery Recovery and Release Rehearsal
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-delivery-recovery-v2.yml'
+permissions:
+  contents: read
+jobs:
+  atomic-recovery:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Simulate interrupted writes, stale replay and concurrent readers
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import json,tempfile,threading
+          from pathlib import Path
+          from unittest.mock import patch
+          from stage_odds_v2 import publish
+          from serve_odds_v2_dev import handler
+          from http.server import ThreadingHTTPServer
+          from urllib.request import urlopen
+          from urllib.error import HTTPError
+          day='2026-11-29'
+          rel='odds_v2/20261129/13-08.json'
+          with tempfile.TemporaryDirectory() as tmp:
+              src=Path(tmp)/'source'
+              dst=Path(tmp)/'stage'
+              p=src/rel
+              p.parent.mkdir(parents=True)
+              def put(second):
+                  d=dict(schema_version=1,date=day,venue=13,race=8,checked_at=f'{day}T12:00:{second:02d}+09:00',is_fixed=False,odds={'win':{'1':{'lower':2+second,'upper':2+second}}})
+                  p.write_text(json.dumps(d))
+                  return d
+              initial=put(0)
+              publish(src,dst,day)
+              server=ThreadingHTTPServer(('127.0.0.1',0),handler(dst))
+              threading.Thread(target=server.serve_forever,daemon=True).start()
+              url=f'http://127.0.0.1:{server.server_port}/data/{rel}'
+              def read():
+                  with urlopen(url,timeout=5) as res:
+                      assert res.headers['Cache-Control']=='no-store'
+                      return json.load(res)
+              try:
+                  assert read()==initial
+                  next_value=put(30)
+                  with patch('stage_odds_v2.os.replace',side_effect=OSError('simulated interrupted replace')):
+                      try: publish(src,dst,day)
+                      except OSError: pass
+                      else: raise AssertionError('write failure hidden')
+                  assert read()==initial
+                  assert len(list((dst/rel).parent.iterdir()))==1
+                  publish(src,dst,day)
+                  assert read()==next_value
+                  put(10)
+                  assert publish(src,dst,day)==0
+                  assert read()==next_value
+                  errors=[]
+                  def reader():
+                      try:
+                          last=''
+                          for _ in range(30):
+                              d=read()
+                              assert d['checked_at']>=last
+                              last=d['checked_at']
+                      except Exception as e: errors.append(repr(e))
+                  readers=[threading.Thread(target=reader) for _ in range(4)]
+                  for t in readers:t.start()
+                  for s in range(31,51):
+                      put(s)
+                      publish(src,dst,day)
+                  for t in readers:t.join()
+                  assert not errors,errors
+                  (dst/rel).unlink()
+                  try: read()
+                  except HTTPError as e: assert e.code==404
+                  else: raise AssertionError('missing file returned success')
+                  latest=put(51)
+                  publish(src,dst,day)
+                  assert read()==latest
+                  print('PASS: interrupted write, stale replay, 120 concurrent reads, missing snapshot and recovery')
+              finally: server.shutdown()
+          PY
+  release-rehearsal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Rehearse backup and restoration without publishing
+        run: |
+          set -eu
+          git archive --format=tar HEAD > "$RUNNER_TEMP/release.tar"
+          mkdir "$RUNNER_TEMP/restore"
+          tar -xf "$RUNNER_TEMP/release.tar" -C "$RUNNER_TEMP/restore"
+          for file in index.html odds.html odds-status.html odds-verify.html redesign-v2.css data/field-analysis-v2.json data/winner-course-analysis-v2.json data/weather-condition-analysis-v2.json; do
+            cmp "$file" "$RUNNER_TEMP/restore/$file"
+          done
+          sha256sum "$RUNNER_TEMP/release.tar"
+          echo "PASS: local archive restoration; no production change"
