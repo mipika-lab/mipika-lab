@@ -1,8 +1,5 @@
 name: BVP normalization and refresh test
 on:
-  push:
-    branches: [live-odds-browser-probe]
-    paths: ['scripts/bvp-odds-normalizer.php', '.github/workflows/test-bvp-normalizer.yml']
   workflow_dispatch:
 permissions:
   contents: read
