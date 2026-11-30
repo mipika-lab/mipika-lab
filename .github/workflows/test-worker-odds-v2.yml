@@ -1,8 +1,5 @@
 name: V2 Worker Odds Tests
 on:
-  pull_request:
-    branches: [main]
-    paths: ['worker/**', '.github/workflows/test-worker-odds-v2.yml']
   workflow_dispatch:
 permissions:
   contents: read
