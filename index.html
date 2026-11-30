@@ -488,7 +488,7 @@ body :focus-visible{outline-color:#15599b}
 <div aria-live="polite" class="tiny" id="cond-count">読み込み中…</div>
 <div class="condition-metrics" id="cond-metrics"></div>
 <div class="condition-list" id="cond-list"></div>
-<p>※対象はRACE LOG登録済みの179走。1着率・連対率は出走数を分母に計算。平均ST・平均着順はFを除外。F区分は2026/10/3を基準にした日付分類です。サンプルが少ない条件は参考値として見てね。 日付は開始日・終了日を含む期間で集計。片方だけ指定もできます。</p></div><div id="analysis-current-period" class="v2-period"><div class="v2-period-head"><strong>今期成績</strong><small>集計中</small></div><div class="v2-kpis"></div><small>登録済み結果から集計中</small></div><div aria-label="分析メニュー" class="race-data-groups">
+<p>※対象はRACE LOG登録済みの179走。1着率・連対率は出走数を分母に計算。平均ST・平均着順はFを除外。F区分は2026/10/3を基準にした日付分類です。サンプルが少ない条件は参考値として見てね。 日付は開始日・終了日を含む期間で集計。片方だけ指定もできます。</p></div><div aria-label="分析メニュー" class="race-data-groups">
 <details class="data-category"><summary><span class="data-category-title">🏆 基本成績</span><small>年間・月別・開催場別などの基本的な成績データ</small></summary><div class="data-category-items">
 <details class="analysis-fold"><summary>🏆 2026年｜年間優出記録</summary><div class="course-panel" id="finals-2026" style="margin:22px 0;padding:18px;border:1px solid #d9c6af;border-radius:14px;background:#fffaf3;color:#443022;">
 <p style="margin:0 0 12px;font-size:13px;">対象：2026年1月1日〜10月25日（期別成績とは集計期間が異なります）</p>
@@ -951,5 +951,4 @@ $('tl-copy').addEventListener('click',async()=>{const unit=Number($('tl-unit').v
 render();
 })();
 </script><script src="./v2-course-history.js" defer></script><script src="./v2-live-view.js" defer></script><script src="./v2-winner-analysis.js?v=e3d9838" defer></script>
-<section id="v2-weather-analysis" aria-label="気象・潮汐別成績分析"></section>
-<script src="v2-weather-analysis.js"></script><script src="./v2-history-stats.js?v=20261201-current-period" defer></script></body></html>
+<script src="./v2-history-stats.js?v=20261201-current-period" defer></script></body></html>
