@@ -7,6 +7,8 @@ on:
       - '.github/workflows/test-history-gallery-v2.yml'
       - 'scripts/append_verified_history_v2.py'
       - 'gallery-admin.html'
+      - 'gallery/**'
+      - 'index.html'
 permissions:
   contents: read
 jobs:
@@ -23,14 +25,15 @@ jobs:
           html=Path('index.html').read_text()
           records=json.load(open('data/amagasaki-november-reviewed-v2.json'))['records']
           rows=[dict(r,official_verified=True) for r in records]
-          assert len(extract(html)['races'])==189
+          baseline=len(extract(html)['races'])
+          assert baseline>=189
           assert append_verified(html,rows)==(html,[])
           def synthetic(day,race):
               return dict(rows[0],date=day,race=race,official_url=f'https://www.boatrace.jp/owpc/pc/race/raceresult?hd={day.replace("-","")}&jcd=13&rno={race}')
           a=synthetic('2026-11-30',12)
           b=synthetic('2026-12-01',1)
           out,added=append_verified(html,[a,b])
-          assert len(added)==2 and len(extract(out)['races'])==191
+          assert len(added)==2 and len(extract(out)['races'])==baseline+2
           assert append_verified(out,[a,b])==(out,[])
           assert out.index('data-group="2026-12 尼崎"')<out.index('data-group="2026-11 尼崎"')
           assert out.index('2026-11-30')<out.index('2026-11-17',out.index('data-group="2026-11 尼崎"'))
@@ -78,4 +81,38 @@ jobs:
               assert page.get_by_role('link',name='GitHubで写真・動画を追加').get_attribute('href').endswith('/upload/redesign-v2/gallery')
               browser.close()
           print('PASS: mobile viewport, multiple photos, JPEG resize, metadata removal, authenticated upload link')
+          PY
+
+  gallery-post-display:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install playwright pillow
+      - run: python -m playwright install --with-deps chromium
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          from PIL import Image
+          import re
+          photos=sorted(p for p in Path('gallery').iterdir() if p.suffix.lower() in ('.jpg','.jpeg','.png','.webp'))
+          assert photos
+          for f in photos:
+              with Image.open(f) as im: im.verify()
+          html=Path('index.html').read_text()
+          script=re.search(r'<script id="gallery-script">([\\s\\S]*?)</script>',html).group(1)
+          shell='<button class="gallery-filter" data-kind="all">all</button><button class="gallery-filter" data-kind="photo">photo</button><span id="gallery-count"></span><div id="gallery-grid"></div><dialog id="gallery-viewer"><button id="gallery-close">close</button><div id="gallery-viewer-body"></div></dialog><script>'+script+'</script>'
+          with sync_playwright() as p:
+              browser=p.chromium.launch()
+              page=browser.new_page(viewport={'width':390,'height':844})
+              page.route('https://preview.invalid/',lambda r:r.fulfill(content_type='text/html',body=shell))
+              page.route('https://api.github.com/repos/**',lambda r:r.fulfill(json=[dict(type='file',name=f.name,download_url='https://preview.invalid/gallery/'+f.name) for f in photos]) if 'ref=redesign-v2' in r.request.url else r.abort())
+              page.route('https://preview.invalid/gallery/**',lambda r:r.fulfill(path=str(Path('gallery')/r.request.url.rsplit('/',1)[-1])))
+              page.goto('https://preview.invalid/')
+              page.locator('.gallery-card').first.wait_for()
+              assert page.locator('.gallery-card').count()==len(photos)
+              page.locator('.gallery-card button').first.click()
+              page.wait_for_function("document.querySelector('#gallery-viewer-body img').naturalWidth>0")
+              browser.close()
+          print('PASS: uploaded repository images decode and gallery listing/viewer work with development branch fixture')
           PY
