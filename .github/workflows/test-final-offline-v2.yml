@@ -1,0 +1,93 @@
+name: V2 Final Offline Checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-final-offline-v2.yml'
+permissions:
+  contents: read
+jobs:
+  schedule-transition:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import datetime as dt,json,tempfile
+          from pathlib import Path
+          from collect_odds_v2_all import current_deadline,JST
+          from odds_lanes_v2 import lane
+          now=dt.datetime(2026,11,30,12,tzinfo=JST)
+          day=now.date()
+          with tempfile.TemporaryDirectory() as tmp:
+              root=Path(tmp)
+              p=root/'data/deadlines/20261130.json'
+              p.parent.mkdir(parents=True)
+              def set_schedule(value,cancelled=(),status='parsed'):
+                  p.write_text(json.dumps({'date':str(day),'venues':{'13':{'status':status,'races':{'8':value},'cancelled_races':list(cancelled)}}}))
+              def check(): return current_deadline(root,day,13,8,now)
+              set_schedule('12:03')
+              assert lane(now,check())=='priority'
+              set_schedule('12:20')
+              assert lane(now,check())=='background'
+              set_schedule('12:01')
+              assert lane(now,check())=='priority'
+              set_schedule('11:59')
+              assert lane(now,check())=='closed'
+              set_schedule('12:01',[8])
+              assert check() is None
+              set_schedule(None)
+              assert check() is None
+              set_schedule('12:01',status='unverified')
+              assert check() is None
+              set_schedule('12:01')
+              assert current_deadline(root,day,13,8,now+dt.timedelta(days=1)) is None
+              p.write_text('{broken')
+              assert check() is None
+          print('PASS: postponed, advanced, closed, cancelled, unverified, midnight, corrupt schedule')
+          PY
+          node scripts/test_deadline_ui_v2.cjs
+  video-fallback:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install playwright
+          python -m playwright install --with-deps webkit
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          from datetime import datetime
+          from playwright.sync_api import sync_playwright,expect
+          js=Path('v2-live-view.js').read_text()
+          html='<html><meta charset="utf-8"><section id="v2-live-view"></section><script>'+js+'</script></html>'
+          day='2026-11-30'
+          with sync_playwright() as pw:
+              b=pw.webkit.launch()
+              p=b.new_page(viewport={'width':375,'height':900},timezone_id='Asia/Tokyo')
+              p.clock.install(time=datetime.fromisoformat(day+'T12:00:00+09:00'))
+              state={'mode':'verified'}
+              def data(route):
+                  if state['mode']=='offline': return route.abort()
+                  race=dict(venue=13,race=8,boat=3,status='cancelled' if state['mode']=='cancelled' else 'scheduled',deadline='12:30',video=dict(provider='youtube',embeddable=True,verified_official=state['mode']!='unverified',date=day,venue=13,id='abcdefghijk'))
+                  route.fulfill(json=dict(schema_version=1,racer_id=5264,date=day,collected_at=p.evaluate('new Date().toISOString()'),races=[race]))
+              p.route('https://preview.invalid/',lambda r:r.fulfill(content_type='text/html',body=html))
+              p.route('**/data/live_v2/*.json',data)
+              p.route('https://www.youtube-nocookie.com/**',lambda r:r.abort())
+              p.goto('https://preview.invalid/')
+              expect(p.get_by_text('研究所内で再生')).to_be_visible()
+              p.get_by_text('研究所内で再生').click()
+              expect(p.locator('iframe')).to_have_count(1)
+              expect(p.get_by_text('再生できない場合はYouTubeで視聴')).to_have_attribute('href','https://www.youtube.com/watch?v=abcdefghijk')
+              for mode in ('unverified','cancelled','offline'):
+                  state['mode']=mode
+                  p.clock.fast_forward(30000)
+                  expect(p.locator('iframe')).to_have_count(0)
+                  expect(p.get_by_text('研究所内で再生')).to_have_count(0)
+                  if mode=='unverified': expect(p.locator('.v2-video-navigation a')).to_be_visible()
+                  if mode=='cancelled': expect(p.get_by_text('レース中止')).to_be_visible()
+                  if mode=='offline': expect(p.get_by_text('本日の出走情報は未確認です。公式情報をご確認ください。')).to_be_visible()
+              b.close()
+          print('PASS: simulated embed failure, unverified video, cancellation, missing data')
+          PY
