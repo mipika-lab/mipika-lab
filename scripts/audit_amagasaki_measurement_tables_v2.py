@@ -29,7 +29,12 @@ def main():
     from urllib.parse import urlencode,urljoin
     day=re.search(r'init_day\s*=\s*"(\d{8})"',html)
     if not day or 'group-cyokuzen' not in html or '/modules/yosou/' not in html:raise ValueError('Official iframe navigation contract missing')
-    candidates=[dict(label='オリジナル展示データ',url=urljoin(base,'/modules/yosou/group-cyokuzen.php?'+urlencode(dict(day=day[1],race=n,kind=2,**{'if':1})))) for n in (1,6,12)]
+    import os,datetime
+    override=os.environ.get('AMAGASAKI_AUDIT_DAY')
+    selected_day=day[1]
+    if override:
+        selected_day=datetime.datetime.strptime(override,'%Y%m%d').strftime('%Y%m%d')
+    candidates=[dict(label='オリジナル展示データ',url=urljoin(base,'/modules/yosou/group-cyokuzen.php?'+urlencode(dict(day=selected_day,race=n,kind=2,**{'if':1})))) for n in (1,6,12)]
     report=[]
     Path('amagasaki-home.html').write_text(html,encoding='utf-8')
     # The homepage can use buttons or JavaScript rather than ordinary links.
@@ -44,7 +49,7 @@ def main():
             page=BeautifulSoup(html,'html.parser')
             tabs=page.select('.js-sub_tabs a[data-kind="2"]')
             expected=str((1,6,12)[i])
-            if len(tabs)!=1 or tabs[0].get('data-day')!=day[1] or tabs[0].get('data-race')!=expected:
+            if len(tabs)!=1 or tabs[0].get('data-day')!=selected_day or tabs[0].get('data-race')!=expected:
                 raise ValueError('Original exhibition tab identity mismatch')
             p=Tables();p.feed(html)
             Path(f'amagasaki-measurement-{i}.html').write_text(html,encoding='utf-8')
