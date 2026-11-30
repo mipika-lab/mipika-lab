@@ -1,0 +1,112 @@
+name: V2 Course Field Browser Integration
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-course-field-browser-v2.yml'
+      - 'v2-course-history.js'
+      - 'data/field-analysis-v2.json'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check published dataset
+        id: dataset
+        run: |
+          if test -f data/field-analysis-v2.json; then
+            echo 'published=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'published=false' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v4
+        if: steps.dataset.outputs.published == 'false'
+        with:
+          name: field-analysis-review
+          run-id: 46344933364
+          github-token: ${{ github.token }}
+          path: data
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Verify real race classifications in all courses and viewport widths
+        run: |
+          python - <<'PY'
+          import json, re, threading
+          from pathlib import Path
+          from collections import Counter
+          from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+          from functools import partial
+          from playwright.sync_api import sync_playwright
+          import sys
+          sys.path.insert(0,'scripts')
+          from extract_analysis_targets_v2 import extract, VENUES
+          html=Path('index.html').read_text(encoding='utf-8')
+          rows=extract(html)['races']
+          data=json.loads(Path('data/field-analysis-v2.json').read_text())
+          fields=data['race_fields']
+          assert len(rows)==179 and len(fields)==179
+          assert set(fields)=={f"{r['date']}:{r['venue']}:{r['race']}" for r in rows}
+          assert set(fields.values())=={'women','mixed'}
+          p=Path('course-field-preview')
+          (p/'data').mkdir(parents=True,exist_ok=True)
+          (p/'data/field-analysis-v2.json').write_text(json.dumps(data))
+          (p/'v2-course-history.js').write_bytes(Path('v2-course-history.js').read_bytes())
+          styles=''.join(re.findall(r'<style[^>]*>.*?</style>',html,re.S))
+          entries=''.join(re.findall(r'<article\b[^>]*class="entry"[^>]*>.*?</article>',html,re.S))
+          assert entries
+          (p/'index.html').write_text('<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+styles+'</head><body><main><div id="v2-course-history"><div class="v2-course-buttons"></div><div class="v2-course-output"></div></div><div id="log" hidden>'+entries+'</div></main><script src="./v2-course-history.js"></script></body></html>',encoding='utf-8')
+          server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=str(p)))
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          checked=0
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch()
+              for width in (375,768,1280):
+                  page=browser.new_page(viewport={'width':width,'height':900})
+                  errors=[]
+                  page.on('pageerror',lambda e:errors.append(str(e)))
+                  page.goto(f'http://127.0.0.1:{server.server_port}/')
+                  page.get_by_text('出走メンバー分類：取得済み（開催節の区分とは別）',exact=True).wait_for()
+                  root=page.locator('#v2-course-history')
+                  root.locator('button[data-scope="all"]').click()
+                  for c in range(1,7):
+                      root.locator(f'button[data-course="{c}"]').click()
+                      course=[r for r in rows if r['course']==c]
+                      for category in ('','women','mixed','unknown'):
+                          root.get_by_label('出走メンバー',exact=True).select_option(category)
+                          expected=[r for r in course if not category or fields.get(f"{r['date']}:{r['venue']}:{r['race']}",'unknown')==category]
+                          actual=root.locator('.v2-history-row')
+                          assert actual.count()==len(expected),(width,c,category,actual.count(),len(expected))
+                          expected_keys=Counter((r['date'],VENUES[r['venue']-1]+' '+str(r['race'])+'R') for r in expected)
+                          actual_keys=Counter((x.locator('span').nth(0).inner_text(),x.locator('span').nth(1).inner_text()) for x in actual.all())
+                          assert actual_keys==expected_keys
+                          assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),(width,c,category)
+                          checked+=1
+                      root.get_by_label('出走メンバー',exact=True).select_option('women')
+                      root.get_by_label('着順',exact=True).select_option('1')
+                      expected=[r for r in course if str(r['finish'])=='1' and fields[f"{r['date']}:{r['venue']}:{r['race']}"]=='women']
+                      assert root.locator('.v2-history-row').count()==len(expected)
+                      root.get_by_label('着順',exact=True).select_option('')
+                  assert not errors,errors
+                  page.screenshot(path=str(p/f'course-field-{width}.png'),full_page=True)
+                  page.close()
+              browser.close()
+          server.shutdown()
+          assert checked==72
+          print('Real data course/category/viewport checks:',checked)
+          print('Field counts:',dict(Counter(fields.values())))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: course-field-browser-review
+          path: course-field-preview/
+          retention-days: 7
