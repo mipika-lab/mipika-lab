@@ -1,0 +1,41 @@
+name: BVP single race live probe
+on:
+  push:
+    branches: [live-odds-browser-probe]
+    paths: ['.github/workflows/test-bvp-live-once.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer
+      - name: Install library
+        run: |
+          git clone --depth 1 https://github.com/boatracevibeproject/scraper.git upstream
+          cd upstream
+          git rev-parse HEAD
+          composer install --no-interaction --no-plugins --no-scripts --prefer-dist
+      - name: Single race probe with ordinary HTTP and no retry
+        run: |
+          php <<'PHP'
+          <?php
+          require 'upstream/vendor/autoload.php';
+          require 'scripts/bvp-odds-adapter.php';
+          $client = Symfony\Component\HttpClient\HttpClient::create(['timeout'=>12,'max_duration'=>15,'max_redirects'=>0]);
+          $browser = new Symfony\Component\BrowserKit\HttpBrowser($client);
+          $date = '2026-11-30';
+          $limiter = new BVP\Scraper\RateLimiting\ThrottleRateLimiter(3.0);
+          $odds = new BVP\Scraper\Scrapers\OddsScraper($browser, $limiter);
+          $result = collectBvpOdds(
+              static fn($d,$v,$r) => $odds->scrape(Carbon\CarbonImmutable::parse($d),$v,$r),
+              $date, 13, 1
+          );
+          echo json_encode(['counts'=>$result['available_counts'],'elapsed_ms'=>$result['elapsed_ms']], JSON_THROW_ON_ERROR), PHP_EOL;
+          if (!$result['all_markets_available']) throw new RuntimeException('One or more markets unavailable');
+          PHP
