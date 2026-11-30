@@ -55,7 +55,7 @@ jobs:
                 gallery:!!document.querySelector('#gallery-grid'),
                 galleryImages:[...document.querySelectorAll('#gallery-grid img')].length,
                 countdown:!!document.querySelector('#v2-countdown-home'),
-                analysis:['v2-course-history','v2-winner-analysis','v2-weather-analysis'].every(id=>!!document.getElementById(id))
+                analysis:['v2-course-history','v2-winner-analysis'].every(id=>!!document.getElementById(id))&&!document.getElementById('v2-weather-analysis')&&document.querySelectorAll('.v2-period').length===1
               }));
               console.log(viewport,result);
               if(result.odds||result.broken.length||result.overflow||!result.gallery||!result.countdown||!result.analysis)failures.push(JSON.stringify(result));
