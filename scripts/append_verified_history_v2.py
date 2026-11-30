@@ -42,7 +42,7 @@ def append_verified(html,rows):
             heading=f'{day[:4]}年{day[5:7]}月｜{place}　{len(items)}走'
             html=html[:match.start()]+match[1]+heading+match[3]+''.join(items)+match[5]+html[match.end():]
         else:
-            marker='<div class="race-groups">'
+            marker='<div id="race-groups">'
             if html.count(marker)!=1:raise ValueError('Missing unique group container')
             # Keep late-arriving records in month order, not always at the top.
             pos=html.index(marker)+len(marker)
