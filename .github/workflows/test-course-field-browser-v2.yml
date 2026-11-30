@@ -14,6 +14,12 @@ jobs:
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    env:
+      BROWSER_ENGINE: ${{ matrix.engine }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -36,11 +42,11 @@ jobs:
           path: data
       - run: |
           python -m pip install playwright
-          python -m playwright install --with-deps chromium
+          python -m playwright install --with-deps "$BROWSER_ENGINE"
       - name: Verify real race classifications in all courses and viewport widths
         run: |
           python - <<'PY'
-          import json, re, threading
+          import json, re, threading, os
           from pathlib import Path
           from collections import Counter
           from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -68,7 +74,7 @@ jobs:
           threading.Thread(target=server.serve_forever,daemon=True).start()
           checked=0
           with sync_playwright() as pw:
-              browser=pw.chromium.launch()
+              browser=getattr(pw,os.environ['BROWSER_ENGINE']).launch()
               for width in (375,768,1280):
                   page=browser.new_page(viewport={'width':width,'height':900})
                   errors=[]
@@ -107,6 +113,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: course-field-browser-review
+          name: course-field-browser-review-${{ matrix.engine }}
           path: course-field-preview/
           retention-days: 7
