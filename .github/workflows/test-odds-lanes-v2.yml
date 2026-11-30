@@ -1,0 +1,54 @@
+name: V2 Independent Odds Lane Contracts
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-odds-lanes-v2.yml'
+permissions:
+  contents: read
+jobs:
+  scheduling:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          from datetime import datetime,timedelta,timezone
+          from odds_lanes_v2 import partition
+          now=datetime.now(timezone.utc)
+          targets=[(now+timedelta(seconds=s),1,i+1) for i,s in enumerate([-1,0,1,299,300,301,900,1800])]
+          p=partition(now,targets)
+          assert [x[2] for x in p['closed']]==[1,2]
+          assert [x[2] for x in p['priority']]==[3,4,5]
+          assert [x[2] for x in p['background']]==[6,7,8]
+          assert len(set(sum(p.values(),[])))==len(targets)
+          print('PASS: disjoint deadlines and five-minute boundary')
+          PY
+  supplement:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          from odds_lanes_v2 import merge_observation
+          from copy import deepcopy
+          from unittest.mock import patch
+          original=dict(schema_version=1,date='2026-11-30',venue=13,race=8,checked_at='2026-11-30T12:00:00+09:00',is_fixed=False,odds={'win':{'1':{'lower':2,'upper':2}}})
+          evidence={'observed':{'win':{'1':'3.0','2':'4.0','3':'0.0','4':'欠場'}},'observed_at':{'win':'2026-11-30T12:00:05+09:00'}}
+          with patch('validate_odds_v2.classify',return_value={'missing':{'win':['2','3','4']}}):
+              merged=merge_observation(original,original,evidence)
+              assert merged['odds']==original['odds']
+              assert 'official_supplement' not in original
+              assert set(merged['official_supplement']['win'])=={'2','3','4'}
+              assert merged['official_supplement']['win']['3']['status']=='zero_display'
+              assert merged['official_supplement']['win']['4']['status']=='withdrawn'
+              for field,value in [('checked_at','2026-11-30T12:00:30+09:00'),('race',9),('is_fixed',True)]:
+                  changed=dict(original,**{field:value})
+                  assert merge_observation(changed,original,evidence) is None
+              old=deepcopy(evidence)
+              old['observed_at']['win']='2026-11-30T11:59:59+09:00'
+              assert not merge_observation(original,original,old)['official_supplement']
+              assert merge_observation(merged,original,old)==merged
+          print('PASS: primary preservation, generation conflict, zero, withdrawal, stale evidence')
+          PY
