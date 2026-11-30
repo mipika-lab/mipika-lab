@@ -4,6 +4,10 @@ const vm=require('node:vm');
 const html=fs.readFileSync('odds.html','utf8');
 for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(match[1]);
 const code=html.slice(html.indexOf('async function fetchToday(){'),html.indexOf('$("generate").onclick='));
+const originStart=html.indexOf('const V2_DELIVERY_ORIGIN=');
+const originEnd=html.indexOf('\n}',originStart)+2;
+assert.ok(originStart>=0&&originEnd>originStart);
+const originCode=html.slice(originStart,originEnd);
 const types=["3連単","3連複","2連単","2連複","拡連複","単勝","複勝"];
 const kinds=["trifecta","trio","exacta","quinella","quinella_place","win","place"];
 const bets=["1-2-3","1-2-3","1-2","1-2","1-2","1","1"];
@@ -23,7 +27,7 @@ async function run(i,scenario){
  }
  let applied=null;
  const context=vm.createContext({$:id=>elements[id],types,venues:[...Array(12).fill('other'),'尼崎'],tickets:[bet],busyToday:false,imported:false,tokyoDate:()=>date,clockJST:()=>'',tickOdds:()=>{},resetOddsDelta:()=>{},calculate:()=>{},applyOdds:found=>{applied=found.get(bet);input.value=String(applied)},document:{querySelectorAll:()=>[input]},Date:class extends Date{static now(){return now}},fetch:async url=>{assert.equal(url,'./data/odds_v2/20261129/13-08.json');if(scenario==='switch')elements.race.value='9R';return {ok:true,json:async()=>snapshot}}});
- await vm.runInContext(code+'\nfetchToday()',context);
+ await vm.runInContext(originCode+'\n'+code+'\nfetchToday()',context);
  if(scenario==='normal'){assert.equal(applied,12.5);assert.match(elements.todayStatus.textContent,/通常取得/);}
  else {assert.equal(applied,null);assert.equal(input.value,scenario==='switch'?'old':'');}
  if(scenario==='supplement')assert.match(elements.todayStatus.textContent,/公式補完・参考/);
