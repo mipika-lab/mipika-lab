@@ -3,7 +3,6 @@ import argparse
 import datetime as dt
 import json
 import os
-from resolve_live_video_v2 import resolve
 from extract_exhibition_v2 import extract_exhibition
 from collect_official_exhibition_v2 import attach
 from collect_venue_tide_v2 import attach_tides
@@ -81,21 +80,6 @@ def main():
     if os.environ.get('MIPIKA_ORIGINAL_EXHIBITION_PREVIEW')=='1':
         from collect_original_exhibition_preview_v2 import attach_original_preview
         attach_original_preview(snapshot)
-    api_key=os.environ.get('YOUTUBE_API_KEY')
-    videos={}
-    for race in snapshot['races']:
-        if race['status']!='scheduled' or not api_key:
-            continue
-        venue=race['venue']
-        if venue not in videos:
-            try:
-                videos[venue]=resolve(venue,day,api_key)
-            except Exception as error:
-                # Never log request URLs containing credentials.
-                print('Video lookup unavailable:',type(error).__name__)
-                videos[venue]=None
-        if videos[venue]:
-            race['video']=videos[venue]
     dest=args.output/'data'/'live_v2'/f'{compact}.json'
     dest.parent.mkdir(parents=True,exist_ok=True)
     tmp=dest.with_suffix('.tmp')

@@ -11,6 +11,9 @@ on:
       - 'v2-history-stats.js'
       - 'data/f-hold-evidence-v2.json'
       - 'index.html'
+      - 'v2-live-view.js'
+      - 'v2-course-history.js'
+      - 'scripts/collect_live_schedule_v2.py'
 permissions:
   contents: read
 jobs:
@@ -100,16 +103,20 @@ jobs:
           python -m unittest discover -s scripts -p test_stage_odds_v2.py -v
           python -m unittest discover -s scripts -p test_run_odds_delivery_v2.py -v
           python -m unittest discover -s scripts -p test_serve_odds_v2_dev.py -v
-  video-contract:
+  media-scope:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
       - run: |
-          python -m unittest discover -s scripts -p test_extract_video_chapters_v2.py -v
-          python -m unittest discover -s scripts -p test_video_segments_v2.py -v
+          python - <<'PY'
+          from pathlib import Path
+          for name in ('v2-live-view.js','v2-course-history.js','scripts/collect_live_schedule_v2.py'):
+              s=Path(name).read_text()
+              assert not any(x in s for x in ('boatcast.jp','youtube-nocookie','YOUTUBE_API_KEY','resolve_live_video_v2')),name
+          assert 'GalleryCompressV2' in Path('gallery-admin.html').read_text()
+          PY
+          node scripts/test_course_history_v2.cjs
+          node --test scripts/test_live_view_v2.cjs
 
   full-site-browser:
     runs-on: ubuntu-latest
