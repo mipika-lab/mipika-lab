@@ -1,0 +1,40 @@
+name: V2 Race Writer Collision Safety
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-race-lock-v2.yml'
+permissions:
+  contents: read
+jobs:
+  collision:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import datetime as dt,fcntl,json,tempfile,sys
+          from pathlib import Path
+          from unittest.mock import patch
+          import collect_odds_v2_all as c
+          now=dt.datetime(2026,11,30,12,0,tzinfo=c.JST)
+          class Clock(dt.datetime):
+              @classmethod
+              def now(cls,tz=None): return now
+          with tempfile.TemporaryDirectory() as tmp:
+              root=Path(tmp)
+              p=root/'data/deadlines/20261130.json'
+              p.parent.mkdir(parents=True)
+              p.write_text(json.dumps(dict(date='2026-11-30',venues={'1':dict(status='parsed',races={'2':'12:05'})})))
+              lock=root/'data/odds_locks_v2/20261130/01-02.lock'
+              lock.parent.mkdir(parents=True)
+              with lock.open('a') as f:
+                  fcntl.flock(f,fcntl.LOCK_EX)
+                  argv=['collector','--date','2026-11-30','--lane','priority','--due-only']
+                  with patch.object(c,'ROOT',root),patch.object(c.dt,'datetime',Clock),patch.object(sys,'argv',argv),patch.object(c.subprocess,'run',side_effect=AssertionError('duplicate network call')):
+                      assert c.main()==0
+                  report=root/'data/odds_v2/20261130/priority-due-collection-coverage.json'
+                  assert json.loads(report.read_text())['races']['01-02']['status']=='busy_deferred'
+              print('PASS: locked race deferred without secondary collection')
+          PY
