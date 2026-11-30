@@ -24,6 +24,8 @@ jobs:
       - run: composer require boatrace/scraper-boatcast --no-interaction --no-progress
       - name: Select test date
         run: echo "TEST_DATE=2026-11-28" >> "$GITHUB_ENV"
+      - name: Check validation scripts before collection
+        run: python -m py_compile scripts/check_odds_v2.py scripts/collect_odds_v2_all.py scripts/official_zero_odds_v2.py
       - name: Collect and verify requested date
         run: |
           python scripts/collect_deadlines.py --date "$TEST_DATE"
@@ -67,6 +69,8 @@ jobs:
           print('Partial (including possible scratches):',partial)
           Path('data/odds_v2/coverage-report.json').write_text(json.dumps({'date':day,'missing':missing,'races':report},ensure_ascii=False,indent=2))
           assert targets and not missing and not partial
+          assert complete == 126
+          print('All 126 races passed coverage and missing-entry classification')
           PY
       - uses: actions/upload-artifact@v4
         if: always()
