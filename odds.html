@@ -50,7 +50,7 @@ table{border-collapse:collapse;min-width:530px;width:100%;font-size:13px}th,td{p
 </section>
 <section><h2>📚 過去3連単オッズ</h2><p class="note">保存済みBoatcast JSON → 保存済みCSV → 外部過去JSONの順に確認。過去データであり、リアルタイムオッズではありません。</p><div class="row"><label>日付<input type="date" id="oddsDate" value="2026-10-29"></label><button id="fetchOdds">保存オッズを取得</button></div><p id="oddsStatus" class="status" role="status">未取得</p></section>
 <section><h2>📡 当日オッズ（参考値）</h2><p class="note">全7券種のV2保存データを確認。公式補完は取得時刻が異なる参考値として表示し、計算には混ぜません。現在は専用配信サーバー未接続のため、当日オッズの自動配信は未提供です。30秒ごとの確認は保存データの確認であり、リアルタイム更新ではありません。取得できない場合は公式オッズを確認して手入力してください。</p><div class="row"><button id="fetchToday" disabled>当日データを確認</button><label class="inline"><input type="checkbox" id="autoToday" disabled>30秒ごとに確認</label></div><div id="oddsFreshness" class="note"><div id="oddsCaptured">データ取得日時：未取得</div><div id="oddsChecked">最終確認：未確認</div><div id="oddsNext">自動更新：停止中</div></div><p id="todayStatus" class="status" role="status">未取得</p></section>
-<section><h2>オッズ一括貼り付け</h2><p class="note">選択したレース・券種の買い目とオッズを1行ずつ貼り付けてください（例：1-2-3 12.5）。端末内のみで処理します。最新値は再入力してください。</p><a id="officialOdds" target="_blank" rel="noopener noreferrer">公式オッズを開く</a><textarea id="pasteOdds" placeholder="1-2-3 12.5"></textarea><button id="applyPaste" type="button">貼り付けたオッズを反映</button><p id="pasteStatus" role="status" class="status"></p></section><section><h2>💰 資金分配</h2><div class="row"><label>予算（円）<input id="budget" type="number" min="0" step="100" value="3000"></label><label>分配方法<select id="mode"><option value="return">均等払戻</option><option value="equal">均等購入額</option><option value="odds">高オッズ重視</option></select></label></div><p class="note">全買い目に最低100円を確保し、残額を選択した方式で配分します。未取得オッズがある場合は計算を停止します。表示する差引は、その買い目が的中した場合の払戻額から総投資額を引いた金額です。</p><div class="scroll"><table><thead><tr><th>買い目</th><th>区分</th><th>オッズ</th><th>前回比</th><th>購入額</th><th>差引</th></tr></thead><tbody id="results"></tbody></table></div><div id="syntheticOdds" class="note" style="padding:12px;background:#142236;color:#edf3fa;border-radius:10px"></div><p id="total">買い目未設定</p><button id="calculate">資金分配を計算</button> <button id="copyBets" type="button" class="secondary">買い目を一括コピー</button><p id="copyStatus" role="status" class="note"></p><textarea id="copyFallback" readonly hidden aria-label="コピー用テキスト"></textarea></section>
+<section><h2>オッズ一括貼り付け</h2><p class="note">BOATCASTの3連単表をそのまま貼り付けるか、買い目とオッズを1行ずつ入力してください（例：1-2-3 12.5）。端末内のみで処理します。最新値は再入力してください。</p><a id="officialOdds" target="_blank" rel="noopener noreferrer">公式オッズを開く</a><textarea id="pasteOdds" placeholder="1-2-3 12.5"></textarea><button id="applyPaste" type="button">貼り付けたオッズを反映</button><p id="pasteStatus" role="status" class="status"></p></section><section><h2>💰 資金分配</h2><div class="row"><label>予算（円）<input id="budget" type="number" min="0" step="100" value="3000"></label><label>分配方法<select id="mode"><option value="return">均等払戻</option><option value="equal">均等購入額</option><option value="odds">高オッズ重視</option></select></label></div><p class="note">全買い目に最低100円を確保し、残額を選択した方式で配分します。未取得オッズがある場合は計算を停止します。表示する差引は、その買い目が的中した場合の払戻額から総投資額を引いた金額です。</p><div class="scroll"><table><thead><tr><th>買い目</th><th>区分</th><th>オッズ</th><th>前回比</th><th>購入額</th><th>差引</th></tr></thead><tbody id="results"></tbody></table></div><div id="syntheticOdds" class="note" style="padding:12px;background:#142236;color:#edf3fa;border-radius:10px"></div><p id="total">買い目未設定</p><button id="calculate">資金分配を計算</button> <button id="copyBets" type="button" class="secondary">買い目を一括コピー</button><p id="copyStatus" role="status" class="note"></p><textarea id="copyFallback" readonly hidden aria-label="コピー用テキスト"></textarea></section>
 <section><h2>買い目保存</h2><p class="note">このブラウザに最大20件保存します。オッズは保存しません。端末間の同期はありません。</p><div class="row"><button id="saveTicket" type="button">現在の買い目を保存</button><label>保存済み<select id="savedTicket"></select></label><button id="loadTicket" type="button">呼び出し</button><button id="deleteTicket" type="button" class="secondary">削除</button></div><p id="savedStatus" role="status" class="note"></p></section><section><h2>🤎 データ管理</h2><div class="links"><a href="./index.html">🏠 HOME</a><a href="./odds-status.html">📊 収集状況</a><a href="./odds-verify.html">🔎 詳細検証</a></div></section>
 </main>
 <script>
@@ -218,13 +218,28 @@ for(const id of ["venue","race","type"])$(id).addEventListener("change",()=>{$("
 $("applyPaste").onclick=()=>{try{
 if(!tickets.length)throw Error("先に買い目を生成してください");
 const {n,ordered}=config(), map=new Map();
-for(const line of $("pasteOdds").value.normalize("NFKC").split(/\r?\n/).filter(x=>x.trim())){
+const lines=$("pasteOdds").value.normalize("NFKC").split(/\r?\n/).filter(x=>x.trim());
+let first=null,second=null;
+const boatcast=n===3&&ordered&&lines.some(line=>/^[1-6]\s+[^\d\s]/.test(line.trim()));
+if(boatcast){
+for(const line of lines){
+const t=line.trim();
+const header=t.match(/^([1-6])\s+[^\d\s].*$/);
+if(header){first=header[1];second=null;continue;}
+const parts=t.split(/\s+/);
+if(parts.length===3)second=parts.shift();
+if(parts.length!==2||!first||!second||![first,second,parts[0]].every(x=>/^[1-6]$/.test(x))||new Set([first,second,parts[0]]).size!==3||!/^\d+(?:\.\d+)?$/.test(parts[1]))throw Error("BOATCAST表の形式を確認："+t);
+const key=[first,second,parts[0]].join("-"),v=Number(parts[1]);
+if(!Number.isFinite(v)||v<=0||map.has(key))throw Error("無効または重複："+key);
+map.set(key,v);
+}
+}else for(const line of lines){
 const m=line.trim().match(/^([1-6](?:\s*[-=]\s*[1-6])*)[\s,\t:]+(\d+(?:\.\d+)?)(?:\s*倍)?$/);
 if(!m)throw Error("読み取れない行があります："+line.slice(0,60));
 const a=m[1].split(/\s*[-=]\s*/);const v=Number(m[2]);if(a.length!==n||new Set(a).size!==n||!Number.isFinite(v)||v<=0)throw Error("買い目またはオッズが不正です");
 const k=(ordered?a:a.sort()).join("-");if(map.has(k)&&map.get(k)!==v)throw Error("重複するオッズが一致しません："+k);map.set(k,v);
 }
-const found=new Map(tickets.filter(k=>map.has(k)).map(k=>[k,map.get(k)]));applyOdds(found,"paste:"+tokyoDate()+":"+$("venue").value+":"+$("race").value+":"+$("type").value);$("pasteStatus").textContent=found.size+"点反映｜貼り付け時刻 "+clockJST()+"（取得時刻ではありません）";
+const found=new Map(tickets.filter(k=>map.has(k)).map(k=>[k,map.get(k)]));applyOdds(found,"paste:"+tokyoDate()+":"+$("venue").value+":"+$("race").value+":"+$("type").value);$("pasteStatus").textContent=found.size+"点反映"+(boatcast?"｜表 "+map.size+"/120通り"+(map.size<120?"（一部欠落）":""):"")+"｜貼り付け時刻 "+clockJST()+"（取得時刻ではありません）";
 }catch(e){$("pasteStatus").textContent=e.message;}};
 })();
 </script>
