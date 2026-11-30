@@ -27,7 +27,13 @@ def tokuyama():
             row['date_label_found']=date in compact
             row['measurement_label_found']='徳山独自計測値' in compact
             row['blocks']=[str(e) for e in s.find_all(['tr','div','li']) if 'まわり足' in e.get_text() and '一周' in e.get_text() and len(e.get_text())<450]
-            if row['final_url']!=url:raise ValueError('Unexpected redirect')
+            # Known same-origin HTTPS-to-HTTP downgrade: evidence only.
+            if row['final_url'] not in (url,url.replace('https://','http://',1)):
+                raise ValueError('Unexpected redirect')
+            row['transport_secure']=row['final_url'].startswith('https://')
+            from extract_tokuyama_original_preview_v2 import extract
+            row['measurements']=extract(raw,day,n)
+            row['publication_allowed']=False
             if not row['date_label_found']:raise ValueError('Expected date label absent')
             if not row['measurement_label_found']:raise ValueError('Expected measurement label absent')
             if not row['blocks']:raise ValueError('No measurement blocks')
