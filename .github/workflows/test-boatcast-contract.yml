@@ -1,0 +1,23 @@
+name: BOATCAST odds contract inspection
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer
+      - name: Inspect package without contacting odds service
+        run: |
+          git clone --depth 1 https://github.com/shimomo/boatrace-scraper-boatcast.git upstream
+          cd upstream
+          git rev-parse HEAD
+          composer install --no-interaction --no-plugins --no-scripts --prefer-dist
+          php -r 'require "vendor/autoload.php"; echo "Autoload OK\n";'
+          grep -RnE 'public function .*([Oo]dds|__construct)|https://' src | head -100
+          find . -maxdepth 2 -iname 'license*' -print

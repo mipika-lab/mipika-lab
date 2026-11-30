@@ -1,0 +1,30 @@
+name: Alternative PHP runtime validation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        repository: [shimomo/boatrace-scraper-boatcast, boatracevibeproject/scraper]
+    steps:
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer
+      - name: Inspect upstream package and validate dependencies
+        env:
+          REPOSITORY: ${{ matrix.repository }}
+        run: |
+          git clone --depth 1 "https://github.com/$REPOSITORY.git" upstream
+          cd upstream
+          git rev-parse HEAD
+          test -f composer.json
+          composer validate --no-check-publish
+          composer install --no-interaction --no-plugins --no-scripts --prefer-dist
+          php -r 'require "vendor/autoload.php"; echo "Autoload OK\n";'
+          find . -maxdepth 2 -iname 'license*' -print

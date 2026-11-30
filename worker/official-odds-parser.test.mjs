@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {keys,classify,parseRows,parseDeadline} from './official-odds-parser.mjs';
+const B=['1','2','3','4','5','6'];
+const header=B.flatMap(b=>[b,'name']);
+const pair=(ordered,range=false)=>Array.from({length:5},(_,j)=>B.flatMap((a,i)=>!ordered&&i>j?['','']:[ordered?B.filter(b=>b!==a)[j]:B[j+1],range?'2.0-3.0':'12.3']));
+const single=label=>[[ '艇','選手',label],...B.map(b=>[b,'選手',label==='複勝オッズ'?'2.0-3.0':'12.3'])];
+const trio=B.slice(1,-1).flatMap(b=>B.filter(c=>c>b).map((c,j)=>B.flatMap(a=>a>=b?Array(j===0?3:2).fill(''):j===0?[b,c,'12.3']:[c,'12.3'])));
+const plans=B.map(a=>B.filter(b=>b!==a).flatMap(b=>B.filter(c=>c!==a&&c!==b).map((c,j)=>j===0?[b,c,'12.3']:[c,'12.3'])));
+const triple=Array.from({length:20},(_,j)=>plans.flatMap(p=>p[j]));
+const fixtures=[['oddstf',[...single('単勝オッズ'),...single('複勝オッズ')]],['odds2tf',[header,...pair(true),header,...pair(false)]],['oddsk',[header,...pair(false,true)]],['odds3f',[header,...trio]],['odds3t',[header,...triple]]];
+const markets=Object.assign({},...fixtures.map(([page,rows])=>parseRows(rows,page)));
+const counts={trifecta:120,trio:20,exacta:30,quinella:15,quinella_place:15,win:6,place:6};
+for(const [k,n] of Object.entries(counts)){assert.equal(Object.keys(markets[k]).length,n,k);assert.ok(Object.values(markets[k]).every(v=>v.status==='numeric'));console.log(k,n,'PASS');}
+assert.equal(Object.values(counts).reduce((a,b)=>a+b),212);
+assert.equal(classify('欠場').status,'withdrawn');
+assert.equal(classify('0.0').status,'zero_display');
+assert.equal(classify('0.0-0.0',true).status,'zero_display');
+assert.equal(classify('9.0-2.0',true).status,'unavailable');
+assert.equal(classify('').status,'unavailable');
+assert.deepEqual(classify('2.0-3.0',true),{status:'numeric',raw:'2.0-3.0',lower:2,upper:3});
+assert.throws(()=>parseRows([header,...triple.slice(0,-1)],'odds3t'));
+assert.deepEqual(parseDeadline([['締切予定時刻',...Array(12).fill('12:34')]],12),{status:'scheduled',time:'12:34'});
+console.log('212 combinations, invalid input and deadline fixtures PASS');

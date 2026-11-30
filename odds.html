@@ -49,8 +49,8 @@ table{border-collapse:collapse;min-width:530px;width:100%;font-size:13px}th,td{p
 <div class="row"><button id="generate">買い目を生成</button><button class="secondary" id="reset">入力をクリア</button><strong id="count">0点</strong></div><p id="message" class="status" role="status"></p>
 </section>
 <section><h2>📚 過去3連単オッズ</h2><p class="note">保存済みBoatcast JSON → 保存済みCSV → 外部過去JSONの順に確認。過去データであり、リアルタイムオッズではありません。</p><div class="row"><label>日付<input type="date" id="oddsDate" value="2026-10-29"></label><button id="fetchOdds">保存オッズを取得</button></div><p id="oddsStatus" class="status" role="status">未取得</p></section>
-<section><h2>📡 当日オッズ（参考値）</h2><p class="note">全7券種のV2保存データを確認。公式補完は取得時刻が異なる参考値として表示し、計算には混ぜません。現在は専用配信サーバー未接続のため、当日オッズの自動配信は未提供です。30秒ごとの確認は保存データの確認であり、リアルタイム更新ではありません。取得できない場合は公式オッズを確認して手入力してください。</p><div class="row"><button id="fetchToday">当日データを確認</button><label class="inline"><input type="checkbox" id="autoToday">30秒ごとに確認</label></div><div id="oddsFreshness" class="note"><div id="oddsCaptured">データ取得日時：未取得</div><div id="oddsChecked">最終確認：未確認</div><div id="oddsNext">自動更新：停止中</div></div><p id="todayStatus" class="status" role="status">未取得</p></section>
-<section><h2>💰 資金分配</h2><div class="row"><label>予算（円）<input id="budget" type="number" min="0" step="100" value="3000"></label><label>分配方法<select id="mode"><option value="return">均等払戻</option><option value="equal">均等購入額</option><option value="odds">高オッズ重視</option></select></label></div><p class="note">全買い目に最低100円を確保し、残額を選択した方式で配分します。未取得オッズがある場合は計算を停止します。表示する差引は、その買い目が的中した場合の払戻額から総投資額を引いた金額です。</p><div class="scroll"><table><thead><tr><th>買い目</th><th>区分</th><th>オッズ</th><th>前回比</th><th>購入額</th><th>差引</th></tr></thead><tbody id="results"></tbody></table></div><div id="syntheticOdds" class="note" style="padding:12px;background:#142236;color:#edf3fa;border-radius:10px"></div><p id="total">買い目未設定</p><button id="calculate">資金分配を計算</button> <button id="copyBets" type="button" class="secondary">買い目を一括コピー</button><p id="copyStatus" role="status" class="note"></p><textarea id="copyFallback" readonly hidden aria-label="コピー用テキスト"></textarea></section>
+<section><h2>📡 当日オッズ（参考値）</h2><p class="note">全7券種のV2保存データを確認。公式補完は取得時刻が異なる参考値として表示し、計算には混ぜません。現在は専用配信サーバー未接続のため、当日オッズの自動配信は未提供です。30秒ごとの確認は保存データの確認であり、リアルタイム更新ではありません。取得できない場合は公式オッズを確認して手入力してください。</p><div class="row"><button id="fetchToday" disabled>当日データを確認</button><label class="inline"><input type="checkbox" id="autoToday" disabled>30秒ごとに確認</label></div><div id="oddsFreshness" class="note"><div id="oddsCaptured">データ取得日時：未取得</div><div id="oddsChecked">最終確認：未確認</div><div id="oddsNext">自動更新：停止中</div></div><p id="todayStatus" class="status" role="status">未取得</p></section>
+<section><h2>オッズ一括貼り付け</h2><p class="note">BOATCASTの全7券種の表をそのまま貼り付けるか、買い目とオッズを1行ずつ入力してください（例：1-2-3 12.5）。端末内のみで処理します。最新値は再入力してください。</p><a id="officialOdds" target="_blank" rel="noopener noreferrer">公式オッズを開く</a><textarea id="pasteOdds" placeholder="1-2-3 12.5"></textarea><button id="applyPaste" type="button">貼り付けたオッズを反映</button><p id="pasteStatus" role="status" class="status"></p></section><section><h2>💰 資金分配</h2><div class="row"><label>予算（円）<input id="budget" type="number" min="0" step="100" value="3000"></label><label>分配方法<select id="mode"><option value="return">均等払戻</option><option value="equal">均等購入額</option><option value="odds">高オッズ重視</option></select></label></div><p class="note">全買い目に最低100円を確保し、残額を選択した方式で配分します。未取得オッズがある場合は計算を停止します。表示する差引は、その買い目が的中した場合の払戻額から総投資額を引いた金額です。</p><div class="scroll"><table><thead><tr><th>買い目</th><th>区分</th><th>オッズ</th><th>前回比</th><th>購入額</th><th>差引</th></tr></thead><tbody id="results"></tbody></table></div><div id="syntheticOdds" class="note" style="padding:12px;background:#142236;color:#edf3fa;border-radius:10px"></div><p id="total">買い目未設定</p><button id="calculate">資金分配を計算</button> <button id="copyBets" type="button" class="secondary">買い目を一括コピー</button><p id="copyStatus" role="status" class="note"></p><textarea id="copyFallback" readonly hidden aria-label="コピー用テキスト"></textarea></section>
 <section><h2>買い目保存</h2><p class="note">このブラウザに最大20件保存します。オッズは保存しません。端末間の同期はありません。</p><div class="row"><button id="saveTicket" type="button">現在の買い目を保存</button><label>保存済み<select id="savedTicket"></select></label><button id="loadTicket" type="button">呼び出し</button><button id="deleteTicket" type="button" class="secondary">削除</button></div><p id="savedStatus" role="status" class="note"></p></section><section><h2>🤎 データ管理</h2><div class="links"><a href="./index.html">🏠 HOME</a><a href="./odds-status.html">📊 収集状況</a><a href="./odds-verify.html">🔎 詳細検証</a></div></section>
 </main>
 <script>
@@ -71,7 +71,7 @@ const types=["3連単","3連複","2連単","2連複","拡連複","単勝","複�
 $("venue").innerHTML=venues.map(v=>`<option>${v}</option>`).join("");$("venue").value="尼崎";
 $("race").innerHTML=Array.from({length:12},(_,i)=>`<option>${i+1}R</option>`).join("");
 $("type").innerHTML=types.map(t=>`<option>${t}</option>`).join("");
-let tickets=[],imported=false,timer=null,busyToday=false,nextOddsCheck=0;const clockJST=()=>new Date().toLocaleTimeString("ja-JP",{timeZone:"Asia/Tokyo",hour12:false});function freshnessReset(){$("oddsCaptured").textContent="データ取得日時：未取得";$("oddsChecked").textContent="最終確認：未確認";}function tickOdds(){const auto=$("autoToday").checked;$("oddsNext").textContent=!auto?"自動更新：停止中":document.hidden?"自動更新：画面非表示中は停止":busyToday?"自動更新：確認中":"次回確認まで "+Math.max(0,Math.ceil((nextOddsCheck-Date.now())/1000))+"秒";}
+let tickets=[],imported=false,timer=null,busyToday=false,nextOddsCheck=0,pendingToday=false;const clockJST=()=>new Date().toLocaleTimeString("ja-JP",{timeZone:"Asia/Tokyo",hour12:false});function freshnessReset(){$("oddsCaptured").textContent="データ取得日時：未取得";$("oddsChecked").textContent="最終確認：未確認";}function tickOdds(){const auto=$("autoToday").checked;$("oddsNext").textContent=!auto?"自動更新：停止中":document.hidden?"自動更新：画面非表示中は停止":busyToday?"自動更新：確認中":"次回確認まで "+Math.max(0,Math.ceil((nextOddsCheck-Date.now())/1000))+"秒";}
 function config(){const t=$("type").value;return {n:t.startsWith("3")?3:(["単勝","複勝"].includes(t)?1:2),ordered:["3連単","2連単"].includes(t)};}
 function pick(id){$(id).innerHTML=Array.from({length:6},(_,i)=>`<label><input type="checkbox" value="${i+1}"><span>${i+1}</span></label>`).join("");}
 function selected(id){return [...$(id).querySelectorAll("input:checked")].map(x=>Number(x.value));}
@@ -103,7 +103,7 @@ async function getJSON(url){const res=await fetch(url,{cache:"no-store"});if(!re
 async function fetchPast(){const date=$("oddsDate").value,venueNo=venues.indexOf($("venue").value)+1,race=Number.parseInt($("race").value,10),status=$("oddsStatus"),btn=$("fetchOdds");if($("type").value!=="3連単"){status.textContent="保存オッズの自動取得は3連単のみ対応しています";return;}if(!date||!tickets.length){status.textContent="日付と買い目を設定してください";return;}const ymd=date.replaceAll("-","");btn.disabled=true;status.textContent="保存データを検索中…";try{const sources=[{name:"Boatcast保存JSON",url:`./data/boatcast_odds/${ymd}.json`,kind:"json"},{name:"保存済みCSV",url:`./data/csv_odds/${ymd}.csv`,kind:"csv"},{name:"外部過去JSON",url:`https://lamrongol.github.io/BoatraceOdds/v3/${ymd.slice(0,4)}/${ymd}.json`,kind:"json"}],errors=[];for(const source of sources){try{let found,captured="";if(source.kind==="json"){const data=await getJSON(source.url),record=data.odds.find(r=>r.date===date&&Number(r.stadium_number)===venueNo&&Number(r.number)===race);if(!record)throw Error("該当レースなし");found=fromRecord(record);}else{const res=await fetch(source.url,{cache:"no-store"});if(!res.ok)throw Error("HTTP "+res.status);const parsed=fromCSV(await res.text(),date,venueNo,race);found=parsed.found;captured=parsed.captured;}if(found.size!==tickets.length)throw Error(`有効オッズ ${found.size}/${tickets.length}点`);applyOdds(found,"past:"+date+":"+venueNo+":"+race+":"+source.name);status.textContent=`取得成功【${source.name}】 ${date} ${$("venue").value}${race}R／${found.size}点反映。`+(captured?`取得日時：${captured}。`:"")+"過去データです。";return;}catch(e){errors.push(`${source.name}: ${e.message}`);}}throw Error(errors.join(" / "));}catch(e){status.textContent="取得できません："+e.message;}finally{btn.disabled=false;}}
 function tokyoDate(){const p=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const get=t=>p.find(x=>x.type===t).value;return `${get("year")}-${get("month")}-${get("day")}`;}
 async function fetchToday(){
- if(busyToday)return;
+ if(busyToday){pendingToday=true;return;}
  const status=$("todayStatus"),btn=$("fetchToday"),date=tokyoDate(),venueNo=venues.indexOf($("venue").value)+1,race=Number.parseInt($("race").value,10),type=$("type").value;
  const kind=["trifecta","trio","exacta","quinella","quinella_place","win","place"][types.indexOf(type)],selected=tickets.slice();
  if(!kind||!selected.length){status.textContent="先に買い目を生成してください";return;}
@@ -140,15 +140,15 @@ async function fetchToday(){
   status.textContent=(usable?"V2保存値を反映":"参考表示のみ（時刻差・欠損・確定状態を確認）")+"\n"+details.join("\n");
  }catch(e){
   if(stillCurrent()){document.querySelectorAll("#results tr input").forEach(x=>x.value="");resetOddsDelta();imported=true;calculate();status.textContent="取得できません："+e.message;}
- }finally{busyToday=false;btn.disabled=false;if(stillCurrent())$("oddsChecked").textContent="最終確認："+clockJST()+" JST";tickOdds();}
+ }finally{busyToday=false;btn.disabled=false;if(stillCurrent())$("oddsChecked").textContent="最終確認："+clockJST()+" JST";tickOdds();if(pendingToday){pendingToday=false;if(!document.hidden&&$("autoToday").checked&&tickets.length)queueMicrotask(fetchToday);}}
 }
-$("generate").onclick=()=>{try{clearOdds();tickets=generate();render();$("message").textContent="買い目を生成しました";}catch(e){$("message").textContent=e.message;}};
+$("generate").onclick=()=>{try{clearOdds();tickets=generate();render();$("message").textContent="買い目を生成しました";if($("autoToday").checked)scheduleOdds();}catch(e){$("message").textContent=e.message;}};
 $("reset").onclick=()=>{resetOddsDelta();$("bets").value="";document.querySelectorAll(".pick input").forEach(x=>x.checked=false);tickets=[];imported=false;render();$("message").textContent="入力をクリアしました";$("oddsStatus").textContent="未取得";$("todayStatus").textContent="未取得";};
 $("method").onchange=changeMethod;$("type").onchange=()=>{resetOddsDelta();tickets=[];imported=false;setup();render();$("message").textContent="舟券種を変更しました。買い目を生成してください";};
-$("venue").onchange=clearOdds;$("race").onchange=clearOdds;$("oddsDate").onchange=clearOdds;
+function raceChanged(){clearOdds();if($("autoToday").checked)scheduleOdds();}$("venue").onchange=raceChanged;$("race").onchange=raceChanged;$("oddsDate").onchange=clearOdds;
 $("budget").oninput=calculate;$("mode").onchange=calculate;$("calculate").onclick=calculate;$("fetchOdds").onclick=fetchPast;$("fetchToday").onclick=fetchToday;
-function scheduleOdds(){nextOddsCheck=Date.now()+30000;if(!document.hidden)fetchToday();tickOdds();}$("autoToday").onchange=()=>{if(timer){clearInterval(timer);timer=null;}if($("autoToday").checked){scheduleOdds();timer=setInterval(scheduleOdds,30000);}else{nextOddsCheck=0;tickOdds();}};setInterval(tickOdds,1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden&&$("autoToday").checked){clearInterval(timer);scheduleOdds();timer=setInterval(scheduleOdds,30000);}tickOdds();});
-setup();changeMethod();render();
+function scheduleOdds(){nextOddsCheck=Date.now()+30000;if(!document.hidden&&tickets.length)fetchToday();tickOdds();}$("autoToday").onchange=()=>{if(timer){clearInterval(timer);timer=null;}if($("autoToday").checked){scheduleOdds();timer=setInterval(scheduleOdds,30000);}else{nextOddsCheck=0;tickOdds();}};setInterval(tickOdds,1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden&&$("autoToday").checked){clearInterval(timer);scheduleOdds();timer=setInterval(scheduleOdds,30000);}tickOdds();});
+setup();changeMethod();render();$("autoToday").onchange();
 
 const savedKey="mipika.odds.saved.v1";
 function validSaved(x){
@@ -178,7 +178,7 @@ $("loadTicket").onclick=()=>saveAction(()=>{
  $("venue").value=x.venue;$("race").value=x.race;$("type").value=x.type;$("oddsDate").value=x.date;$("budget").value=String(x.budget);$("mode").value=x.mode;$("method").value="manual";$("bets").value=x.bets.map(b=>b.bet).join(",");setup();changeMethod();$("results").replaceChildren();resetOddsDelta();imported=false;tickets=generate();render();
  const groups=new Map(x.bets.map(b=>[b.bet,b.group]));document.querySelectorAll("#results tr").forEach(r=>r.querySelector("select").value=groups.get(r.dataset.bet));calculate();
  $("oddsStatus").textContent="未取得";$("todayStatus").textContent="未取得";$("savedStatus").textContent="呼び出しました。オッズは再取得してください";
- if(x.date===tokyoDate())fetchToday();else if(x.type==="3連単")fetchPast();
+ 
 });
 $("deleteTicket").onclick=()=>saveAction(()=>{const id=$("savedTicket").value;if(!id)return;localStorage.setItem(savedKey,JSON.stringify(readSaved().filter(x=>x.id!==id)));listSaved();$("savedStatus").textContent="削除しました";});
 saveAction(listSaved);
@@ -211,5 +211,81 @@ for(const id of ["venue","race"])el(id).addEventListener("change",renderDeadline
 setInterval(renderDeadline,1000);setInterval(refresh,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});refresh();
 })();</script>
 <script>(()=>{const el=id=>document.getElementById(id);el("copyBets").addEventListener("click",async()=>{const rows=[...document.querySelectorAll("#results tr")];const status=el("copyStatus"),fallback=el("copyFallback");fallback.hidden=true;if(!rows.length){status.textContent="買い目を生成してください";return;}const lines=[el("venue").value+" "+el("race").value+"｜"+el("type").value];for(const [label,key] of [["本線","main"],["押さえ","cover"]]){const group=rows.filter(r=>r.querySelector("select")?.value===key);if(group.length)lines.push("", "【"+label+"】",group.map(r=>r.dataset.bet).join("、"));}lines.push("",...Array.from(el("syntheticOdds").children,x=>x.textContent));const value=lines.join("\n");try{await navigator.clipboard.writeText(value);status.textContent="コピーしました";}catch(e){fallback.value=value;fallback.hidden=false;fallback.focus();fallback.select();status.textContent="自動コピーできません。表示された文章を手動でコピーしてください。";}});})();</script>
+<script>
+(()=>{
+const updateLink=()=>{const paths=["odds3t","odds3f","odds2tf","odds2tf","oddsk","oddstf","oddstf"];$("officialOdds").href="https://www.boatrace.jp/owpc/pc/race/"+paths[$("type").selectedIndex]+"?hd="+tokyoDate().replaceAll("-","")+"&jcd="+String($("venue").selectedIndex+1).padStart(2,"0")+"&rno="+parseInt($("race").value,10);};
+for(const id of ["venue","race","type"])$(id).addEventListener("change",()=>{$("pasteOdds").value="";$("pasteStatus").textContent="";document.querySelectorAll("#results tr input").forEach(x=>x.value="");calculate();updateLink();});updateLink();
+$("applyPaste").onclick=()=>{try{
+if(!tickets.length)throw Error("先に買い目を生成してください");
+const {n,ordered}=config(), map=new Map();
+const lines=$("pasteOdds").value.normalize("NFKC").split(/\r?\n/).filter(x=>x.trim());
+let first=null,second=null;
+const boatcast=n===3&&ordered&&lines.some(line=>/^[1-6]\s+[^\d\s]/.test(line.trim()));
+const pairTable=["2連単","2連複"].includes($("type").value)&&lines.some(line=>/^[1-6]\s+[^\d\s]/.test(line.trim()));
+const otherTable=["3連複","拡連複","単勝","複勝"].includes($("type").value)&&lines.some(line=>/^[1-6]\s+[^\d\s]/.test(line.trim()));
+let zeroCount=0;
+if(otherTable){
+let market="3連複",head=null,second=null;
+const seen=new Set();
+for(const line of lines){
+const t=line.trim();
+if(t.startsWith("#"))continue;
+if(["3連複","拡連複","単勝","複勝"].includes(t)){market=t;head=null;second=null;continue;}
+const h=t.match(/^([1-6])\s+[^\d\s].*$/);
+if(h){head=h[1];second=null;continue;}
+if(market!==$("type").value)continue;
+const p=t.split(/\s+/);
+if(n===3&&p.length===3)second=p.shift();
+if(p.length!==(n===1?1:2)||!head)throw Error("表の形式を確認："+t);
+const boats=n===1?[head]:n===2?[head,p[0]]:[head,second,p[0]];
+if(!boats.every(x=>/^[1-6]$/.test(x))||new Set(boats).size!==n)throw Error("艇番が不正："+t);
+const key=boats.sort().join("-");
+const range=["拡連複","複勝"].includes(market);
+const raw=p[p.length-1];
+const m=raw.match(range?/^(\d+(?:\.\d+)?)\s*[~〜～]\s*(\d+(?:\.\d+)?)$/:/^(\d+(?:\.\d+)?)$/);
+if(!m||seen.has(key))throw Error("無効または重複："+key);
+seen.add(key);
+const low=Number(m[1]),high=Number(m[2]??m[1]);
+if(!Number.isFinite(low)||!Number.isFinite(high)||high<low)throw Error("オッズ範囲が不正："+key);
+if(low===0){zeroCount++;continue;}
+map.set(key,low);
+}
+}else if(pairTable){
+let market="2連単",head=null;
+for(const line of lines){
+const t=line.trim();
+if(t.startsWith("#"))continue;
+if(t==="2連単"||t==="2連複"){market=t;head=null;continue;}
+const h=t.match(/^([1-6])\s+[^\d\s].*$/);
+if(h){head=h[1];continue;}
+if(market!==$("type").value)continue;
+const m=t.match(/^([1-6])\s+(\d+(?:\.\d+)?)$/);
+if(!m||!head||head===m[1])throw Error("2連表の形式を確認："+t);
+const key=(ordered?[head,m[1]]:[head,m[1]].sort()).join("-"),v=Number(m[2]);
+if(!Number.isFinite(v)||v<=0||map.has(key))throw Error("無効または重複："+key);
+map.set(key,v);
+}
+}else if(boatcast){
+for(const line of lines){
+const t=line.trim();
+const header=t.match(/^([1-6])\s+[^\d\s].*$/);
+if(header){first=header[1];second=null;continue;}
+const parts=t.split(/\s+/);
+if(parts.length===3)second=parts.shift();
+if(parts.length!==2||!first||!second||![first,second,parts[0]].every(x=>/^[1-6]$/.test(x))||new Set([first,second,parts[0]]).size!==3||!/^\d+(?:\.\d+)?$/.test(parts[1]))throw Error("BOATCAST表の形式を確認："+t);
+const key=[first,second,parts[0]].join("-"),v=Number(parts[1]);
+if(!Number.isFinite(v)||v<=0||map.has(key))throw Error("無効または重複："+key);
+map.set(key,v);
+}
+}else for(const line of lines){
+const m=line.trim().match(/^([1-6](?:\s*[-=]\s*[1-6])*)[\s,\t:]+(\d+(?:\.\d+)?)(?:\s*倍)?$/);
+if(!m)throw Error("読み取れない行があります："+line.slice(0,60));
+const a=m[1].split(/\s*[-=]\s*/);const v=Number(m[2]);if(a.length!==n||new Set(a).size!==n||!Number.isFinite(v)||v<=0)throw Error("買い目またはオッズが不正です");
+const k=(ordered?a:a.sort()).join("-");if(map.has(k)&&map.get(k)!==v)throw Error("重複するオッズが一致しません："+k);map.set(k,v);
+}
+const found=new Map(tickets.filter(k=>map.has(k)).map(k=>[k,map.get(k)]));applyOdds(found,"paste:"+tokyoDate()+":"+$("venue").value+":"+$("race").value+":"+$("type").value);$("pasteStatus").textContent=found.size+"点反映"+(boatcast?"｜表 "+map.size+"/120通り"+(map.size<120?"（一部欠落）":""):"")+(pairTable?"｜表 "+map.size+"/"+(ordered?30:15)+"通り":"")+(otherTable?"｜表 "+(map.size+zeroCount)+"/"+(n===3?20:n===2?15:6)+"通り｜ゼロ表示 "+zeroCount+"件"+(["拡連複","複勝"].includes($("type").value)?"｜下限値で計算":""):"")+"｜貼り付け時刻 "+clockJST()+"（取得時刻ではありません）";
+}catch(e){$("pasteStatus").textContent=e.message;}};
+})();
+</script>
 </body>
 </html>
