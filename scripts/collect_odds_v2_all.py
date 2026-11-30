@@ -9,6 +9,7 @@ import time
 from check_odds_v2 import check
 from official_zero_odds_v2 import fetch_zero, build_supplement
 from zoneinfo import ZoneInfo
+from odds_lanes_v2 import lane
 
 ROOT = Path(__file__).resolve().parents[1]
 JST = ZoneInfo("Asia/Tokyo")
@@ -42,8 +43,12 @@ def main():
     p.add_argument("--include-closed", action="store_true")
     p.add_argument("--within-minutes", type=int, default=None)
     p.add_argument("--due-only", action="store_true")
+    p.add_argument("--lane", choices=("priority","background"), default=None)
+    p.add_argument("--max-targets", type=int, choices=range(1,289), default=None)
     p.add_argument('--supplement', action='store_true', help='Experimental separate official observations')
     args = p.parse_args()
+    if args.lane and args.include_closed:
+        p.error("--lane excludes closed races")
     if args.due_only and args.include_closed:
         p.error("--due-only excludes closed races")
     if args.within_minutes is not None and (args.within_minutes <= 0 or args.include_closed):
@@ -66,6 +71,8 @@ def main():
                 deadline = dt.datetime.combine(day, dt.time.fromisoformat(value), JST)
             except ValueError:
                 continue
+            if args.lane and lane(now,deadline)!=args.lane:
+                continue
             if args.within_minutes is not None and deadline > now + dt.timedelta(minutes=args.within_minutes):
                 continue
             if args.include_closed or deadline > now:
@@ -73,6 +80,8 @@ def main():
                 if not args.due_only or is_due(path, now, deadline, day, venue, race, stagger=True):
                     targets.append((deadline, venue, race))
     targets.sort()
+    if args.max_targets is not None:
+        targets=targets[:args.max_targets]
     print(f"Targets: {len(targets)}", flush=True)
     failed = 0
     coverage = {}
@@ -85,6 +94,8 @@ def main():
         reason = "unknown"
         attempts = 0
         for attempt in range(1, 4):
+            if args.lane and lane(dt.datetime.now(JST),deadline)!=args.lane:
+                return key, {"status":"lane_changed","attempts":attempts}, True
             if not args.include_closed and deadline <= dt.datetime.now(JST):
                 reason = "deadline_passed"
                 print("Deadline passed; skipping remaining attempts", flush=True)
@@ -149,7 +160,7 @@ def main():
                 coverage[key] = validation
                 failed += int(not success)
     if not args.dry_run:
-        report_path = ROOT / "data/odds_v2" / day.strftime("%Y%m%d") / (("due-" if args.due_only else "") + ("collection-coverage.json" if args.within_minutes is None else f"priority-{args.within_minutes}m-coverage.json"))
+        report_path = ROOT / "data/odds_v2" / day.strftime("%Y%m%d") / ((args.lane+"-" if args.lane else "") + ("due-" if args.due_only else "") + ("collection-coverage.json" if args.within_minutes is None else f"priority-{args.within_minutes}m-coverage.json"))
         report_path.parent.mkdir(parents=True, exist_ok=True)
         temp = report_path.with_suffix(".tmp")
         temp.write_text(json.dumps({"date":day.isoformat(),"targets":len(targets),"failed":failed,"races":coverage},ensure_ascii=False))
