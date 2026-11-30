@@ -1,5 +1,7 @@
 name: V2 Verified History Update
 on:
+  schedule:
+    - cron: '17 * * * *'
   workflow_dispatch:
     inputs:
       publish:
@@ -17,6 +19,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   prepare:
+    if: github.event_name != 'schedule' || github.ref == 'refs/heads/redesign-v2'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
