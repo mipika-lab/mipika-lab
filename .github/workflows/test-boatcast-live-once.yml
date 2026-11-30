@@ -1,0 +1,46 @@
+name: BOATCAST single race validation
+on:
+  workflow_dispatch:
+    inputs:
+      authorized:
+        description: Permission for automated access confirmed
+        type: boolean
+        required: true
+        default: false
+      date:
+        description: Race date YYYY-MM-DD
+        required: true
+        type: string
+      venue:
+        description: Venue number
+        required: true
+        type: string
+      race:
+        description: Race number
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: inputs.authorized == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer
+      - name: Install pinned package
+        run: |
+          mkdir -p /tmp/boatcast-check
+          cd /tmp/boatcast-check
+          composer require boatrace/scraper-boatcast:0.3.0 --no-interaction --no-plugins --no-scripts
+      - name: Validate one race
+        env:
+          RACE_DATE: ${{ inputs.date }}
+          VENUE: ${{ inputs.venue }}
+          RACE: ${{ inputs.race }}
+        run: |
+          php -r 'require "/tmp/boatcast-check/vendor/autoload.php"; require "scripts/boatcast-odds-adapter.php"; $result=collectBoatcastOdds(fn($d,$v,$r)=>Boatrace\BoatcastScraper\BoatcastScraper::scrapeOdds($d,$v,$r),getenv("RACE_DATE"),(int)getenv("VENUE"),(int)getenv("RACE")); echo json_encode(["counts"=>$result["available_counts"],"elapsed_ms"=>$result["elapsed_ms"],"is_fixed"=>$result["is_fixed"]]),PHP_EOL; exit($result["all_markets_available"]?0:1);'
