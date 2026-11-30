@@ -1,0 +1,43 @@
+(function(){
+'use strict';
+function records(doc){
+return Array.from(doc.querySelectorAll('#log article.entry')).map(el=>{
+ const d=el.dataset,detail=el.querySelector('.muted')?.textContent||'',m=(d.search||'').match(/(\d{4}-\d{2}-\d{2}).*?(\d{1,2})R/),st=detail.match(/ST\s*(\.\d{2})/),method=detail.match(/決まり手\s*([^／\s（]+)/);
+ return {date:m?.[1],race:Number(m?.[2]),venue:d.place,course:Number(d.course),finish:d.finish,st:d.finish!=='F'&&st?Number(st[1]):null,method:d.finish==='1'&&method?method[1]:null};
+}).filter(r=>r.date&&r.course>=1&&r.course<=6&&!['中止','欠場','不成立'].includes(r.finish));
+}
+function stats(rows){
+ const n=rows.length,w=rows.filter(r=>r.finish==='1').length,top2=rows.filter(r=>['1','2'].includes(r.finish)).length,top3=rows.filter(r=>['1','2','3'].includes(r.finish)).length,s=rows.filter(r=>r.st!==null),f=rows.filter(r=>/^[1-6]$/.test(r.finish));
+ return {n,w,top2,top3,st:s.length?s.reduce((a,r)=>a+r.st,0)/s.length:null,stCount:s.length,finish:f.length?f.reduce((a,r)=>a+Number(r.finish),0)/f.length:null,fCount:rows.filter(r=>r.finish==='F').length};
+}
+const pct=(a,b)=>b?(a/b*100).toFixed(1)+'%':'—';
+const fmt=(v,d)=>v===null?'—':v.toFixed(d);
+function group(rows,key){const out=new Map();for(const r of rows){const k=key(r);if(!out.has(k))out.set(k,[]);out.get(k).push(r);}return out;}
+function period(date){const y=Number(date.slice(0,4)),m=Number(date.slice(5,7));return m>=11?[y+'-11-01',(y+1)+'-04-30']:m>=5?[y+'-05-01',y+'-10-31']:[(y-1)+'-11-01',y+'-04-30'];}
+function render(doc){
+ const rows=records(doc);if(!rows.length)return;
+ const n=rows.length,dates=rows.map(r=>r.date).sort(),latest=dates.at(-1);
+ function table(id,key,sort){
+ const root=doc.getElementById(id);if(!root)return;
+ const g=group(rows,key),keys=Array.from(g.keys()).sort(sort);
+ const table=doc.createElement('table');table.className='v2-dynamic-stats';
+ const head=table.createTHead().insertRow();
+ for(const v of ['区分','出走','1着','1着率','2連対率','3連対率','平均ST','平均着順']){const th=doc.createElement('th');th.textContent=v;head.append(th);}
+ const body=table.createTBody();
+ for(const k of keys){const m=stats(g.get(k)),tr=body.insertRow();for(const v of [k,m.n,m.w,pct(m.w,m.n),pct(m.top2,m.n),pct(m.top3,m.n),fmt(m.st,3),fmt(m.finish,2)])tr.insertCell().textContent=v;}
+ const note=doc.createElement('p');note.className='legend';note.textContent='登録済み '+n+'走から自動集計。FのSTと特殊着順の平均着順は除外。';
+ const wrap=doc.createElement('div');wrap.style.overflowX='auto';wrap.append(table);root.replaceChildren(note,wrap);
+ const summary=root.closest('details')?.querySelector('summary');if(summary)summary.textContent=summary.textContent.split('｜')[0]+'｜登録済み'+n+'走';
+ }
+ table('venue-race-stats',r=>r.venue);
+ table('monthly-race-stats',r=>r.date.slice(0,7));
+ table('half-race-analysis',r=>r.race<=6?'前半（1〜6R）':'後半（7〜12R）');
+ table('course-detail-2026',r=>r.course+'コース');
+ table('meeting-summary',r=>r.date.slice(0,7)+' '+r.venue,(a,b)=>b.localeCompare(a));
+ const box=doc.querySelector('.v2-period');
+ if(box){const [start,end]=period(new Date(Date.now()+9*3600000).toISOString().slice(0,10)),m=stats(rows.filter(r=>r.date>=start&&r.date<=end));box.querySelector('.v2-period-head small').textContent=start+'〜'+end;const k=box.querySelector('.v2-kpis');k.replaceChildren();for(const [label,value] of [['出走数',m.n+'走'],['平均ST',fmt(m.st,3)],['2連対率',pct(m.top2,m.n)],['今期F',m.fCount+'件']]){const div=doc.createElement('div'),strong=doc.createElement('strong');div.textContent=label;strong.textContent=value;div.append(strong);k.append(div);}box.lastElementChild.textContent='登録済み結果から集計。公式勝率・事故点は別途照合。';}
+ const counter=doc.getElementById('race-count');if(counter)counter.textContent=n+'件の出走を収録';
+}
+if(typeof module!=='undefined')module.exports={stats,period,group,records};
+if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>render(document));else render(document);}
+})();
