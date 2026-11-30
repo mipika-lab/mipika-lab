@@ -1,0 +1,71 @@
+name: V2 Operations Offline Checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-operations-v2.yml'
+permissions:
+  contents: read
+jobs:
+  health-capacity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import datetime as dt,json,tempfile
+          from pathlib import Path
+          from inspect_delivery_health_v2 import inspect,JST
+          now=dt.datetime(2026,11,30,12,tzinfo=JST)
+          with tempfile.TemporaryDirectory() as tmp:
+              root=Path(tmp)
+              p=root/'deadlines/20261130.json'
+              p.parent.mkdir()
+              p.write_text(json.dumps(dict(date='2026-11-30',collected_at=now.isoformat(),venues={'13':{'status':'parsed'}})))
+              folder=root/'odds_v2/20261130'
+              folder.mkdir(parents=True)
+              for race,age,fixed in [(1,10,False),(2,31,False),(3,500,True),(4,-1,False)]:
+                  (folder/f'13-{race:02d}.json').write_text(json.dumps(dict(date='2026-11-30',venue=13,race=race,checked_at=(now-dt.timedelta(seconds=age)).isoformat(),is_fixed=fixed)))
+              (folder/'13-05.json').write_text('{broken')
+              a=inspect(root,now)
+              assert a['schedule']=='fresh'
+              assert (a['fresh'],a['stale'],a['fixed'],a['invalid'])==(1,1,1,2)
+              assert a['files']==6 and a['bytes']>0
+              assert inspect(root,now+dt.timedelta(seconds=481))['schedule']=='invalid_or_stale'
+              assert inspect(root,now+dt.timedelta(days=1))['schedule']=='missing'
+          print('PASS: health state, stale data, invalid timestamps, day rollover and capacity reporting')
+          PY
+  restart-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import configparser
+          c=configparser.ConfigParser(interpolation=None)
+          c.read('deploy/v2/mipika-supervisor-rehearsal.service')
+          s=c['Service']
+          assert s['Restart']=='always' and int(s['RestartSec'])>=10
+          assert s['KillMode']=='control-group'
+          assert s['User']!='root'
+          assert s['ProtectSystem']=='strict' and s['NoNewPrivileges']=='true'
+          assert '--seconds 600' in s['ExecStart']
+          print('PASS: template contract only; actual systemd restart not exercised')
+          PY
+          python -m unittest discover -s scripts -p test_stage_odds_v2.py -v
+  publication-inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json
+          allowed={'index.html','odds.html','odds-status.html','odds-verify.html','nobori-mihika-data.html','redesign-v2.css','mipika-redesign.js','v2-course-history.js','v2-live-view.js','v2-weather-analysis.js','v2-winner-analysis.js','apple-touch-icon.png','icon-512.png','data/field-analysis-v2.json','data/winner-course-analysis-v2.json','data/weather-condition-analysis-v2.json'}
+          missing=[p for p in sorted(allowed) if not Path(p).is_file()]
+          assert not missing,missing
+          excluded=['scripts','deploy','.github','docs','data/odds_locks_v2','data/odds_supplement_v2']
+          print(json.dumps({'verified_core_files':sorted(allowed),'exclude_from_public_delivery':excluded},indent=2))
+          print('PASS: core inventory; not a complete publish manifest')
+          PY
