@@ -1,0 +1,30 @@
+"""Attach separately identified, unreviewed original exhibition candidates in development previews."""
+import datetime as dt
+from urllib.request import Request,urlopen
+from build_live_schedule_v2 import JST
+from extract_amagasaki_original_v2 import extract_candidates
+
+def collect(day,race):
+    day=dt.date.fromisoformat(day).isoformat()
+    if type(race) is not int or not 1<=race<=12:raise ValueError('Invalid race')
+    url=f'https://www.boatrace-amagasaki.jp/modules/yosou/group-cyokuzen.php?day={day.replace("-","")}&race={race}&kind=2&if=1'
+    with urlopen(Request(url,headers={'User-Agent':'MipikaLabExhibitionPreview/1.0'}),timeout=20) as res:
+        if res.geturl()!=url:raise ValueError('Unexpected redirect')
+        html=res.read().decode('utf-8',errors='strict')
+    return extract_candidates(html,day,race,url,dt.datetime.now(JST).isoformat())
+
+def attach_original_preview(snapshot,collector=collect):
+    for race in snapshot['races']:
+        race.pop('original_exhibition_candidate',None)
+        race.pop('original_exhibition_status',None)
+        if race['venue']!=13 or race['status']!='scheduled':continue
+        try:
+            d=collector(snapshot['date'],race['race'])
+            if (d['date'],d['venue'],d['race'])!=(snapshot['date'],13,race['race']):raise ValueError('Identity mismatch')
+            if d.get('reviewed') is not False or d.get('status') not in ('complete','partial'):raise ValueError('Invalid candidate status')
+            race['original_exhibition_candidate']=d
+            race['original_exhibition_status']='candidate_'+d['status']
+        except Exception as e:
+            race['original_exhibition_status']='unavailable'
+            print('Original exhibition preview unavailable:',type(e).__name__)
+    return snapshot
