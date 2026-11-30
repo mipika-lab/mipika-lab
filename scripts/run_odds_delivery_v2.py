@@ -12,10 +12,20 @@ from stage_odds_v2 import publish
 ROOT=Path(__file__).resolve().parents[1]
 JST=ZoneInfo('Asia/Tokyo')
 
+def validate_deadline_cache(day,max_age=480):
+    p=ROOT/'data/deadlines'/(day.replace('-','')+'.json')
+    d=json.loads(p.read_text())
+    age=(dt.datetime.now(JST)-dt.datetime.fromisoformat(d['collected_at'])).total_seconds()
+    if d['date']!=day or not 0<=age<max_age or not any(v.get('status')=='parsed' for v in d['venues'].values()):
+        raise RuntimeError('Deadline cache invalid or expired; no new collection')
+    return age
+
 def cycle(day,destination,refresh_deadlines=True):
     started=time.monotonic()
     if refresh_deadlines:
         subprocess.run([sys.executable,'scripts/collect_deadlines.py','--date',day,'--max-age-seconds','300'],cwd=ROOT,check=True,timeout=120)
+    else:
+        validate_deadline_cache(day)
     deadline_done=time.monotonic()
     result=subprocess.run([sys.executable,'scripts/collect_odds_v2_all.py','--date',day,'--due-only','--within-minutes','5','--workers','5'],cwd=ROOT,timeout=180)
     if result.returncode:
@@ -29,6 +39,7 @@ def main():
     p.add_argument('--destination',required=True)
     p.add_argument('--cycles',type=int,default=1,choices=range(1,22))
     p.add_argument('--date',default=dt.datetime.now(JST).date().isoformat())
+    p.add_argument('--independent-deadlines',action='store_true')
     a=p.parse_args()
     destination=Path(a.destination).resolve()
     if destination==ROOT or ROOT in destination.parents:
@@ -38,7 +49,7 @@ def main():
         time.sleep(max(0,started+i*30-time.monotonic()))
         if dt.datetime.now(JST).date().isoformat()!=a.date:
             raise RuntimeError('Date changed or is not today')
-        report=cycle(a.date,destination)
+        report=cycle(a.date,destination,refresh_deadlines=not a.independent_deadlines)
         report['cycle']=i+1
         report['start_delay']=round(max(0,time.monotonic()-started-i*30-report['seconds']),3)
         print(json.dumps(report),flush=True)
