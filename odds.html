@@ -54,6 +54,16 @@ table{border-collapse:collapse;min-width:530px;width:100%;font-size:13px}th,td{p
 <section><h2>買い目保存</h2><p class="note">このブラウザに最大20件保存します。オッズは保存しません。端末間の同期はありません。</p><div class="row"><button id="saveTicket" type="button">現在の買い目を保存</button><label>保存済み<select id="savedTicket"></select></label><button id="loadTicket" type="button">呼び出し</button><button id="deleteTicket" type="button" class="secondary">削除</button></div><p id="savedStatus" role="status" class="note"></p></section><section><h2>🤎 データ管理</h2><div class="links"><a href="./index.html">🏠 HOME</a><a href="./odds-status.html">📊 収集状況</a><a href="./odds-verify.html">🔎 詳細検証</a></div></section>
 </main>
 <script>
+// Empty means same-origin development/static data. Set only after HTTPS endpoint approval.
+const V2_DELIVERY_ORIGIN="";
+function v2DeliveryURL(path){
+ if(!/^data\/(?:odds_v2\/\d{8}\/(?:0[1-9]|1[0-9]|2[0-4])-(?:0[1-9]|1[0-2])\.json|deadlines\/\d{8}\.json)$/.test(path))throw Error("Invalid V2 delivery route");
+ if(!V2_DELIVERY_ORIGIN)return "./"+path;
+ const origin=new URL(V2_DELIVERY_ORIGIN);
+ if(origin.protocol!=="https:"||origin.username||origin.password||origin.pathname!=="/"||origin.search||origin.hash)throw Error("Invalid V2 HTTPS origin");
+ return origin.origin+"/"+path;
+}
+
 "use strict";
 const $=id=>document.getElementById(id);
 const venues=["桐生","戸田","江戸川","平和島","多摩川","浜名湖","蒲郡","常滑","津","三国","びわこ","住之江","尼崎","鳴門","丸亀","児島","宮島","徳山","下関","若松","芦屋","福岡","唐津","大村"];
@@ -100,7 +110,7 @@ async function fetchToday(){
  const stillCurrent=()=>date===tokyoDate()&&venueNo===venues.indexOf($("venue").value)+1&&race===Number.parseInt($("race").value,10)&&type===$("type").value&&JSON.stringify(selected)===JSON.stringify(tickets);
  busyToday=true;btn.disabled=true;status.textContent="V2保存データを確認中…";
  try{
-  const url="./data/odds_v2/"+date.replaceAll("-","")+"/"+String(venueNo).padStart(2,"0")+"-"+String(race).padStart(2,"0")+".json";
+  const url=v2DeliveryURL("data/odds_v2/"+date.replaceAll("-","")+"/"+String(venueNo).padStart(2,"0")+"-"+String(race).padStart(2,"0")+".json");
   const res=await fetch(url,{cache:"no-store"});
   if(!res.ok)throw Error(res.status===404?"当日のV2公開データは準備中です":"HTTP "+res.status);
   const d=await res.json();
@@ -195,7 +205,7 @@ function renderDeadline(){
 async function refresh(){
  if(loading)return;loading=true;error=false;renderDeadline();
  const date=day();
- try{const r=await fetch("./data/deadlines/"+date.replaceAll("-","")+".json",{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);const data=await r.json();if(data.date!==date||!data.venues||typeof data.collected_at!=="string")throw Error("invalid data");snapshot=data;}catch(e){snapshot=null;error=true;}finally{loading=false;renderDeadline();}
+ try{const r=await fetch(v2DeliveryURL("data/deadlines/"+date.replaceAll("-","")+".json"),{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);const data=await r.json();if(data.date!==date||!data.venues||typeof data.collected_at!=="string")throw Error("invalid data");snapshot=data;}catch(e){snapshot=null;error=true;}finally{loading=false;renderDeadline();}
 }
 for(const id of ["venue","race"])el(id).addEventListener("change",renderDeadline);
 setInterval(renderDeadline,1000);setInterval(refresh,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});refresh();
