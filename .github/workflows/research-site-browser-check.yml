@@ -1,0 +1,45 @@
+name: Research site browser checks
+on:
+  push:
+    branches: [live-odds-browser-probe]
+  workflow_dispatch:
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 > /tmp/site.log 2>&1 &
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch();
+            const failures=[];
+            for(const viewport of [{width:393,height:852},{width:1280,height:900}]){
+              const page=await browser.newPage({viewport});
+              page.on('pageerror',e=>failures.push(e.message));
+              await page.goto('http://localhost:8765/index.html',{waitUntil:'load'});
+              await page.waitForTimeout(2500);
+              const result=await page.evaluate(()=>({
+                odds:[...document.querySelectorAll('a[href]')].filter(a=>/odds(?:[-.]|$)/i.test(a.getAttribute('href'))).length,
+                broken:[...document.querySelectorAll('a[href^="#"]')].map(a=>a.getAttribute('href').slice(1)).filter(id=>id&&!document.getElementById(id)),
+                overflow:document.documentElement.scrollWidth>innerWidth+2,
+                gallery:!!document.querySelector('#gallery-grid'),
+                galleryImages:[...document.querySelectorAll('#gallery-grid img')].length,
+                countdown:!!document.querySelector('#v2-countdown-home'),
+                analysis:['v2-course-history','v2-winner-analysis','v2-weather-analysis'].every(id=>!!document.getElementById(id))
+              }));
+              console.log(viewport,result);
+              if(result.odds||result.broken.length||result.overflow||!result.gallery||!result.countdown||!result.analysis)failures.push(JSON.stringify(result));
+              await page.close();
+            }
+            await browser.close();
+            assert.deepEqual(failures,[]);
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
