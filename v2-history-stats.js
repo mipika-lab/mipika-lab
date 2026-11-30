@@ -50,7 +50,7 @@ async function careerHistory(doc){
  const log=doc.getElementById('log');if(!log||doc.getElementById('career-history'))return;
  const section=doc.createElement('section');section.id='career-history';section.className='card';
  const h=doc.createElement('h2');h.textContent='デビューからの年度別成績';section.append(h);
- const note=doc.createElement('p');note.className='legend';note.textContent='過去データを読み込み中';section.append(note);log.before(section);
+ const note=doc.createElement('p');note.className='legend';note.textContent='過去データを読み込み中';section.append(note);const menu=doc.querySelector('.race-data-groups');if(menu)menu.before(section);else log.before(section);
  try{
  const years=[2022,2023,2024,2025],datasets=await Promise.all(years.map(async y=>{const res=await fetch('./data/history-'+y+'-provisional.json');if(!res.ok)throw Error(y);return (await res.json()).records;}));
  const past=datasets.flat().filter(r=>r.course>=1&&r.course<=6&&r.finish!=null&&r.finish!==''&&!['中止','欠場','不成立'].includes(r.finish)).map(r=>({...r,finish:String(r.finish),st:r.finish==='F'||!Number.isFinite(r.st)?null:r.st,method:r.winningMethod}));
@@ -63,7 +63,7 @@ async function careerHistory(doc){
  for(const [title,key] of [['開催場別',r=>r.venue],['スタート・コース別',r=>r.course+'コース'],['決まり手別（1着のみ）',r=>r.method||'未確認']]){
  const fold=doc.createElement('details'),summary=doc.createElement('summary');summary.textContent=title;fold.append(summary);const table=doc.createElement('table');table.className='v2-dynamic-stats';const head=table.createTHead().insertRow();for(const label of ['区分','出走','1着','2連対率','3連対率','平均ST']){const th=doc.createElement('th');th.textContent=label;head.append(th);}for(const [label,a] of group(title.startsWith('決まり手')?rows.filter(r=>r.finish==='1'):rows,key)){const m=stats(a),tr=table.createTBody().insertRow();for(const v of [label,m.n,m.w,title.startsWith('決まり手')?'—':pct(m.top2,m.n),title.startsWith('決まり手')?'—':pct(m.top3,m.n),fmt(m.st,3)])tr.insertCell().textContent=v;}const scroll=doc.createElement('div');scroll.style.overflowX='auto';scroll.append(table);fold.append(scroll);extra.append(fold);}
  const fold=doc.createElement('details'),summary=doc.createElement('summary');summary.textContent='年度別レース履歴（'+rows.length+'走）';fold.append(summary);const list=doc.createElement('div');fold.append(list);const sorted=rows.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.race-a.race);let offset=0;const more=doc.createElement('button');more.type='button';more.textContent='さらに表示';function next(){for(const r of sorted.slice(offset,offset+30)){const p=doc.createElement('p');p.textContent=r.date+' '+r.venue+' '+r.race+'R｜'+r.course+'コース｜'+r.finish+(/^[1-6]$/.test(r.finish)?'着':'')+'｜ST '+fmt(r.st,2);list.append(p);}offset+=30;more.hidden=offset>=sorted.length;}more.addEventListener('click',next);fold.append(more);next();extra.append(fold);}
- select.addEventListener('change',details);details();note.textContent='登録済み '+unique.length+'走。2022〜2025年は提供データを採用（公式との全件照合なし）。結果空欄は出走集計から除外。FのST・特殊着順は各平均から除外。';
+ select.addEventListener('change',details);details();for(const id of ['venue-race-stats','course-detail-2026','kimarite-analysis']){const old=doc.getElementById(id)?.closest('details');if(old)old.hidden=true;}note.textContent='登録済み '+unique.length+'走。2022〜2025年は提供データを採用（公式との全件照合なし）。結果空欄は出走集計から除外。FのST・特殊着順は各平均から除外。';
  }catch(e){note.textContent='過去データの読み込みに失敗しました。既存の成績は変更していません。';}
 }
 
