@@ -111,8 +111,9 @@ function render(){
  add("h2","みぴか観戦モード");
  const now=Date.now(),date=day(),age=now-Date.parse(snapshot?.collected_at);
  const section=assignment?.sections?.["出場予定"];
- if(assignment?.racer_id===5264 && day()===new Date(assignment.collected_at).toLocaleDateString("sv-SE",{timeZone:"Asia/Tokyo"})){
+ if(assignment?.racer_id===5264 && Number.isFinite(Date.parse(assignment.collected_at)) && Date.now()>=Date.parse(assignment.collected_at)){
  add("h3","斡旋情報");
+ add("small","取得日時："+assignment.collected_at+"｜毎週金曜19時更新予定");
  add("p",section?.status==="explicit_empty"?"公式掲載の出場予定なし":"出場予定は公式情報で確認してください。");
  const a=add("a","公式出場予定");a.href="https://www.boatrace.jp/owpc/pc/data/racersearch/profile?toban=5264";
  }
