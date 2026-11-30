@@ -5,6 +5,7 @@ on:
     branches: [redesign-v2]
     paths:
       - '.github/workflows/test-dynamic-history-v2.yml'
+      - 'v2-history-stats.js'
 permissions:
   contents: read
 jobs:
@@ -32,6 +33,13 @@ jobs:
                       assert sum(int(x) for x in table.locator('tbody tr td:nth-child(2)').all_text_contents())==189,name
                   assert page.locator('#monthly-race-stats tbody tr').filter(has_text='2026-11').locator('td').nth(1).text_content()=='10'
                   assert page.locator('.v2-period .v2-kpis').inner_text().find('10走')>=0
+                  assert page.locator('#log .subline').inner_text().find('189走')>=0
+                  assert page.locator('#start-analysis .st-period-card').count()==3
+                  assert sum(int(x.split('走')[0]) for x in page.locator('#start-analysis .st-period-card small').all_text_contents())==187
+                  assert sum(int(x) for x in page.locator('#start-analysis table tbody td:nth-child(2)').all_text_contents())==189
+                  assert page.locator('#start-analysis .st-period-card').last.locator('small').inner_text().startswith('22走')
+                  assert page.locator('#kimarite-analysis tbody tr').count()>0
+                  assert all(x in page.locator('.v2-period .v2-kpis').inner_text() for x in ('勝率','事故点','事故率','確認中'))
                   page.close()
               b.close()
           server.shutdown()
