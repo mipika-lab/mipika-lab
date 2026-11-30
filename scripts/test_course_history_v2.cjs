@@ -10,7 +10,7 @@ add(3,'中止','2026-11-30',1);add(3,'欠場','2026-11-30',2);add(3,'F','2026-11
 add(1,1,'2026-11-28',1);
 for(const c of [2,4,5,6])add(c,2,'2026-11-28',c);
 vm.runInNewContext(code,{document:{getElementById:()=>root,querySelectorAll:()=>records,createElement:node}});
-assert.equal(buttons.children.length,6);
+assert.equal(buttons.children.length,7);
 assert.match(out.children[0].textContent,/登録 1走・直近1走/);
 buttons.children[2].click();
 assert.match(out.children[0].textContent,/登録 13走・直近10走/);
@@ -32,6 +32,19 @@ for(let c=1;c<=6;c++){
 }
 console.log('PASS: course history sorting, ten-start limit, finish counts, exclusions, course switching and empty state');
 
+buttons.children[2].click();
+const recentSummary=out.children[1].textContent;
+buttons.children[6].click();
+assert.match(out.children[0].textContent,/全期間13走/);
+assert.equal(out.children.length,15);
+assert.equal(out.children[1].textContent,recentSummary);
+assert.equal(out.children[14].children[4].children[0].href,'https://boatcast.jp/');
+buttons.children[0].click();
+assert.match(out.children[0].textContent,/全期間1走/);
+buttons.children[2].click();
+buttons.children[6].click();
+assert.equal(out.children.length,12);
+assert.match(out.children[0].textContent,/直近10走/);
 records.length=0;
 buttons.replaceChildren();out.replaceChildren();
 vm.runInNewContext(code,{document:{getElementById:()=>root,querySelectorAll:()=>records,createElement:node}});
