@@ -1,0 +1,39 @@
+name: V2 Background Race Collection Offline
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-background-lane-v2.yml'
+permissions:
+  contents: read
+jobs:
+  selection:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import datetime as dt,json,tempfile,sys,io
+          from pathlib import Path
+          from unittest.mock import patch
+          from contextlib import redirect_stdout
+          import collect_odds_v2_all as collector
+          now=dt.datetime(2026,11,30,12,0,tzinfo=collector.JST)
+          class Clock(dt.datetime):
+              @classmethod
+              def now(cls,tz=None): return now
+          with tempfile.TemporaryDirectory() as tmp:
+              root=Path(tmp)
+              p=root/'data/deadlines/20261130.json'
+              p.parent.mkdir(parents=True)
+              p.write_text(json.dumps({'date':'2026-11-30','venues':{'1':{'status':'parsed','races':{'1':'11:59','2':'12:05','3':'12:06','4':'12:30','5':'13:00'}}}}}))
+              for lane,limit,expected in [('priority',None,[2]),('background',None,[3,4,5]),('background',1,[3])]:
+                  argv=['collector','--date','2026-11-30','--lane',lane,'--dry-run','--due-only']
+                  if limit: argv+=['--max-targets',str(limit)]
+                  with patch.object(collector,'ROOT',root),patch.object(collector.dt,'datetime',Clock),patch.object(sys,'argv',argv),patch.object(collector.subprocess,'run',side_effect=AssertionError('network forbidden')),redirect_stdout(io.StringIO()) as out:
+                      assert collector.main()==0
+                  actual=[int(line.split('-')[-1]) for line in out.getvalue().splitlines() if line.startswith('2026-11-30 ')]
+                  assert actual==expected,(lane,actual)
+              print('PASS: real collector dry-run, disjoint lanes and bounded targets')
+          PY
