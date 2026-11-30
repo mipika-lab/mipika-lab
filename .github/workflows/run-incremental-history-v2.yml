@@ -26,7 +26,7 @@ jobs:
           persist-credentials: false
       - run: pip install beautifulsoup4 lhafile
       - run: |
-          python scripts/discover_incremental_results_v2.py
+          python scripts/discover_incremental_results_v2.py --include-previous-day
           python scripts/preview_incremental_history_v2.py
       - run: |
           if python -c "import json,sys;sys.exit(not bool(json.load(open('incremental-preview/report.json'))['added']))"; then
