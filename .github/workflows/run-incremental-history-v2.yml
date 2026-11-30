@@ -163,3 +163,39 @@ jobs:
             git commit -m "Update validated daily race schedule"
             git push origin HEAD:refs/heads/main
           fi
+  publish-assignment:
+    if: github.event_name == 'schedule' && github.event.schedule == '7 21 * * *' && github.ref == 'refs/heads/main'
+    needs: publish-schedule
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: assignment-preview
+          path: assignment-incoming
+      - run: |
+          python - <<'PY'
+          import json, pathlib, datetime
+          from zoneinfo import ZoneInfo
+          d=json.loads(pathlib.Path('assignment-incoming/assignment-preview.json').read_text())
+          assert d['racer_id']==5264
+          assert datetime.datetime.fromisoformat(d['collected_at']).astimezone(ZoneInfo('Asia/Tokyo')).date()==datetime.datetime.now(ZoneInfo('Asia/Tokyo')).date()
+          sections=d['sections']
+          assert set(sections)=={'本日出走予定','出場予定'}
+          out={'schema_version':1,'racer_id':5264,'collected_at':d['collected_at'],'sections':{k:{'status':v['status'],'tables':v['tables'] if v['status']=='review_required' else []} for k,v in sections.items()}}
+          dst=pathlib.Path('data/assignment-v2.json')
+          if dst.exists() and json.loads(dst.read_text())['sections']==out['sections']:
+              raise SystemExit(0)
+          dst.write_text(json.dumps(out,ensure_ascii=False,indent=2),encoding='utf-8')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- data/assignment-v2.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update official assignment section status"
+            git push origin HEAD:refs/heads/main
+          fi
