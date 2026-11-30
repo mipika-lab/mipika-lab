@@ -1,7 +1,8 @@
 name: V2 Verified History Update
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '3,13,23,33,43,53 * * * *'
+    - cron: '7 21 * * *'
   workflow_dispatch:
     inputs:
       publish:
@@ -100,6 +101,13 @@ jobs:
           persist-credentials: false
       - run: pip install beautifulsoup4
       - run: python scripts/collect_live_schedule_v2.py --output isolated-preview
+      - run: python scripts/collect_assignment_preview_v2.py
+        if: github.event_name != 'schedule' || github.event.schedule == '7 21 * * *'
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'schedule' || github.event.schedule == '7 21 * * *'
+        with:
+          name: assignment-preview
+          path: assignment-preview.json
       - uses: actions/upload-artifact@v4
         with:
           name: verified-live-schedule-preview
