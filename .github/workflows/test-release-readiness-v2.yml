@@ -15,8 +15,10 @@ jobs:
       - name: Inventory analysis dependencies
         run: |
           python - <<'PY'
-          import json
+          import json,sys
           from pathlib import Path
+          sys.path.insert(0,'scripts')
+          from extract_analysis_targets_v2 import extract
           required=['data/field-analysis-v2.json','data/winner-course-analysis-v2.json','data/weather-condition-analysis-v2.json']
           missing=[]
           for name in required:
@@ -32,9 +34,14 @@ jobs:
           winner=json.loads(Path(required[1]).read_text())
           weather=json.loads(Path(required[2]).read_text())
           assert winner==field['all']
-          assert winner['total']==179==len(field['race_fields'])
-          assert weather['normal_total']==175
-          assert sum(g['starts'] for g in weather['groups'] if g['dimension']=='wind_speed')==175
+          history=extract(Path('index.html').read_text())
+          assert not history['unresolved']
+          rows=history['races']
+          normal=sum(str(r['finish']) in ('1','2','3','4','5','6') for r in rows)
+          assert winner['total']==len(rows)==len(field['race_fields'])
+          assert set(field['race_fields'])=={f"{r['date']}:{r['venue']}:{r['race']}" for r in rows}
+          assert weather['normal_total']==normal
+          assert sum(g['starts'] for g in weather['groups'] if g['dimension']=='wind_speed')==normal
           print('Cross-dataset totals and consistency verified')
           PY
   site-links:
@@ -58,7 +65,7 @@ jobs:
                       p=(self.page.parent/unquote(u.path)).resolve()
                       if root not in p.parents and p!=root: continue
                       if not p.exists(): missing.append((self.page.name,u.path))
-          for name in ('index.html','odds.html','odds-status.html','odds-verify.html','nobori-mihika-data.html'):
+          for name in ('index.html','odds.html','odds-status.html','odds-verify.html','nobori-mihika-data.html','gallery-admin.html'):
               p=Links()
               p.page=root/name
               p.feed(p.page.read_text(encoding='utf-8'))
@@ -118,7 +125,7 @@ jobs:
       - name: Verify complete pages without live services
         run: |
           python - <<'PY'
-          import os,threading
+          import os,threading,json
           from pathlib import Path
           from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
           from playwright.sync_api import sync_playwright,expect
@@ -128,20 +135,22 @@ jobs:
           out=Path('release-browser-review')
           out.mkdir(exist_ok=True)
           checked=0
+          total=json.loads(Path('data/field-analysis-v2.json').read_text())['all']['total']
+          normal=json.loads(Path('data/weather-condition-analysis-v2.json').read_text())['normal_total']
           with sync_playwright() as pw:
               browser=getattr(pw,os.environ['ENGINE']).launch()
               for width in (375,768,1280):
                   page=browser.new_page(viewport={'width':width,'height':900})
                   errors=[]
                   page.on('pageerror',lambda e:errors.append(str(e)))
-                  for name in ('index.html','odds.html','odds-status.html','odds-verify.html','nobori-mihika-data.html'):
+                  for name in ('index.html','odds.html','odds-status.html','odds-verify.html','nobori-mihika-data.html','gallery-admin.html'):
                       response=page.goto(base+'/'+name,wait_until='domcontentloaded')
                       assert response.status==200,name
                       assert page.title(),name
                       if name=='index.html':
                           expect(page.locator('#v2-course-history')).to_contain_text('出走メンバー分類：取得済み')
-                          expect(page.locator('#v2-winner-analysis')).to_contain_text('全レース｜対象 179走')
-                          expect(page.locator('#v2-weather-analysis')).to_contain_text('照合済み 175 / 通常着順 175走')
+                          expect(page.locator('#v2-winner-analysis')).to_contain_text(f'全レース｜対象 {total}走')
+                          expect(page.locator('#v2-weather-analysis')).to_contain_text(f'照合済み {normal} / 通常着順 {normal}走')
                       if name=='odds.html':
                           expect(page.locator('#type option')).to_have_count(7)
                       assert not errors,(name,width,errors)
@@ -153,7 +162,7 @@ jobs:
                   page.close()
               browser.close()
           server.shutdown()
-          assert checked==15
+          assert checked==18
           print('Full page checks:',checked)
           PY
       - uses: actions/upload-artifact@v4
