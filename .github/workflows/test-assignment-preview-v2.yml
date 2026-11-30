@@ -1,0 +1,20 @@
+name: V2 Official Assignment Preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-assignment-preview-v2.yml'
+permissions:
+  contents: read
+jobs:
+  official:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install beautifulsoup4
+      - run: python scripts/collect_assignment_preview_v2.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assignment-preview
+          path: assignment-preview.json
