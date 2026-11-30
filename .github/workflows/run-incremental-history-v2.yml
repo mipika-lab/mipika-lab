@@ -9,7 +9,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [redesign-v2]
+    branches: [main, redesign-v2]
     paths:
       - '.github/workflows/run-incremental-history-v2.yml'
 permissions:
