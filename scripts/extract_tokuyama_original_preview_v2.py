@@ -11,7 +11,7 @@ def extract(raw,day,race):
     rows=[]
     for a in s.select('a[accesskey][id][name]'):
         b=a.get('id')
-        if b not in '123456' or len(b)!=1 or a.get('accesskey')!=b or a.get('name')!=b or a.get('href')!='#'+b:raise ValueError('Boat identity mismatch')
+        if b not in '123456' or len(b)!=1 or a.get_attribute_list('accesskey')!=[b] or a.get('name')!=b or a.get('href')!='#'+b:raise ValueError('Boat identity mismatch')
         img=a.find('img')
         if not img or img.get('src')!=f'images/mb_tenjidata_no{b}.gif':raise ValueError('Boat image mismatch')
         block=a.find_parent('div')
