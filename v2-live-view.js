@@ -2,7 +2,7 @@
 const root=document.getElementById("v2-live-view");if(!root)return;
 const venues="桐生 戸田 江戸川 平和島 多摩川 浜名湖 蒲郡 常滑 津 三国 びわこ 住之江 尼崎 鳴門 丸亀 児島 宮島 徳山 下関 若松 芦屋 福岡 唐津 大村".split(" ");
 const day=()=>new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Tokyo"});
-let snapshot=null,busy=false;
+let snapshot=null,busy=false,assignment=null;
 function add(tag,text,parent=root){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e;}
 function renderExhibition(parent,r,date){
  const official=r.official_exhibition;
@@ -110,7 +110,14 @@ function render(){
  root.replaceChildren();
  add("h2","みぴか観戦モード");
  const now=Date.now(),date=day(),age=now-Date.parse(snapshot?.collected_at);
- if(!snapshot||snapshot.date!==date||!Number.isFinite(age)||age<0||age>300000){add("p","本日の出走情報は未確認です。公式情報をご確認ください。");return;}
+ const section=assignment?.sections?.["出場予定"];
+ if(assignment?.racer_id===5264 && day()===new Date(assignment.collected_at).toLocaleDateString("sv-SE",{timeZone:"Asia/Tokyo"})){
+ add("h3","斡旋情報");
+ add("p",section?.status==="explicit_empty"?"公式掲載の出場予定なし":"出場予定は公式情報で確認してください。");
+ const a=add("a","公式出場予定");a.href="https://www.boatrace.jp/owpc/pc/data/racersearch/profile?toban=5264";
+ }
+ if(!snapshot||snapshot.date!==date||!Number.isFinite(age)||age<0||age>86400000){add("p","本日の出走情報は未確認です。公式情報をご確認ください。");return;}
+ if(age>900000)add("p","更新から15分以上経過しています。最新情報は公式をご確認ください。");
  const rows=snapshot.races;
  if(!rows.length){add("p","取得済みデータに本日の出走予定はありません。");return;}
  for(const r of rows){
@@ -136,12 +143,13 @@ function render(){
 }
 async function refresh(){
  if(busy)return;busy=true;const date=day();
+ try{const a=await fetch("./data/assignment-v2.json",{cache:"no-store"});if(a.ok)assignment=await a.json();}catch(e){}
  try{const res=await fetch("./data/live_v2/"+date.replaceAll("-","")+".json",{cache:"no-store"});if(!res.ok)throw Error("HTTP "+res.status);const d=await res.json();
  if(d.schema_version!==1||d.racer_id!==5264||d.date!==date||!Array.isArray(d.races)||!Number.isFinite(Date.parse(d.collected_at)))throw Error("invalid snapshot");
  const keys=new Set();
  for(const r of d.races){if(!r||![[r.venue,24],[r.race,12],[r.boat,6]].every(([v,max])=>Number.isInteger(v)&&v>=1&&v<=max)||!["scheduled","cancelled","finished"].includes(r.status)||(r.deadline!==null&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.deadline)))throw Error("invalid entry");const k=r.venue+":"+r.race;if(keys.has(k))throw Error("duplicate entry");keys.add(k);}
  snapshot=d;
- }catch(e){snapshot=null;}finally{busy=false;render();}
+ }catch(e){if(snapshot?.date!==date)snapshot=null;}finally{busy=false;render();}
 }
 render();refresh();setInterval(()=>{if(!document.hidden)render()},1000);setInterval(()=>{if(!document.hidden)refresh()},30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
 })();
