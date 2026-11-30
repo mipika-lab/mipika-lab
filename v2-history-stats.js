@@ -19,6 +19,20 @@ function stPhases(rows){
  for(const r of sorted){if(r.finish==='F'){events.push(r);const n=events.length;phases.push({label:n+'回目F後',rows:[]});}else phases.at(-1).rows.push(r);}
  return {events,phases:phases.map((p,i)=>({...p,label:i>0&&i<events.length?i+'回目F後〜'+(i+1)+'回目F前':p.label,stats:stats(p.rows)}))};
 }
+async function loadFHold(doc,box){
+ try{
+ const response=await fetch('./data/f-hold-evidence-v2.json',{cache:'no-store'});
+ if(!response.ok)return;
+ const e=await response.json(),today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+ if(!Number.isInteger(e.f_hold)||e.f_hold<0||!/^\d{4}-\d{2}-\d{2}$/.test(e.observed_date)||e.observed_date>today||!Number.isInteger(e.venue)||e.venue<1||e.venue>24||!Number.isInteger(e.race)||e.race<1||e.race>12)return;
+ const expected='https://www.boatrace.jp/owpc/pc/race/racelist?hd='+e.observed_date.replace(/-/g,'')+'&jcd='+String(e.venue).padStart(2,'0')+'&rno='+e.race;
+ if(e.source_url!==expected)return;
+ const cell=Array.from(box.querySelectorAll('.v2-kpis > div')).find(d=>d.firstChild?.textContent==='F持ち数');
+ if(!cell)return;
+ cell.querySelector('strong').textContent='確認中';
+ const note=doc.createElement('small');note.textContent='出走表記録：F'+e.f_hold+'（'+e.observed_date+'）';cell.append(note);
+ }catch(_){/* No verified evidence: keep unknown. */}
+}
 function render(doc){
  const rows=records(doc);if(!rows.length)return;
  const n=rows.length,dates=rows.map(r=>r.date).sort(),latest=dates.at(-1);
@@ -40,7 +54,7 @@ function render(doc){
  table('course-detail-2026',r=>r.course+'コース');
  table('meeting-summary',r=>r.date.slice(0,7)+' '+r.venue,(a,b)=>b.localeCompare(a));
  const box=doc.querySelector('.v2-period');
- if(box){const [start,end]=period(new Date(Date.now()+9*3600000).toISOString().slice(0,10)),m=stats(rows.filter(r=>r.date>=start&&r.date<=end));box.querySelector('.v2-period-head small').textContent=start+'〜'+end;const k=box.querySelector('.v2-kpis');k.replaceChildren();for(const [label,value] of [['出走数',m.n+'走'],['平均ST',fmt(m.st,3)],['2連対率',pct(m.top2,m.n)],['今期F',m.fCount+'件'],['勝率','確認中'],['事故点','確認中'],['事故率','確認中']]){const div=doc.createElement('div'),strong=doc.createElement('strong');div.textContent=label;strong.textContent=value;div.append(strong);k.append(div);}box.lastElementChild.textContent='登録済み結果から集計。今期Fは審査期内の発生件数で、現在のF持ち数とは異なります。勝率・事故点・事故率は公式情報の照合完了後に表示します。';}
+ if(box){const [start,end]=period(new Date(Date.now()+9*3600000).toISOString().slice(0,10)),m=stats(rows.filter(r=>r.date>=start&&r.date<=end));box.querySelector('.v2-period-head small').textContent=start+'〜'+end;const k=box.querySelector('.v2-kpis');k.replaceChildren();for(const [label,value] of [['出走数',m.n+'走'],['平均ST',fmt(m.st,3)],['2連対率',pct(m.top2,m.n)],['今期F',m.fCount+'件'],['F持ち数','確認中'],['勝率','確認中'],['事故点','確認中'],['事故率','確認中']]){const div=doc.createElement('div'),strong=doc.createElement('strong');div.textContent=label;strong.textContent=value;div.append(strong);k.append(div);}box.lastElementChild.textContent='登録済み結果から集計。今期Fは審査期内の発生件数で、現在のF持ち数とは異なります。勝率・事故点・事故率は公式情報の照合完了後に表示します。';loadFHold(doc,box); }
  const logNote=doc.querySelector('#log .subline');if(logNote)logNote.textContent=dates[0]+'〜'+latest+'・出走'+n+'走を収録（中止・欠場・不成立は除外）。検索して必要なレースだけ確認できます。';
  const condition=doc.querySelector('#cond-list')?.nextElementSibling;if(condition&&condition.textContent.includes('179走'))condition.textContent='登録済み出走を対象とした参考集計。サンプルが少ない条件に注意してください。';
  const km=doc.getElementById('kimarite-analysis');if(km){const wins=rows.filter(r=>r.finish==='1'),groups=group(wins,r=>r.method||'未確認'),list=doc.createElement('table');list.className='v2-dynamic-stats';const head=list.createTHead().insertRow();for(const x of ['決まり手','1着数','1着内割合']){const th=doc.createElement('th');th.textContent=x;head.append(th);}for(const [k,v] of groups){const tr=list.createTBody().insertRow();for(const x of [k,v.length,pct(v.length,wins.length)])tr.insertCell().textContent=x;}km.replaceChildren(list);const summary=km.closest('details')?.querySelector('summary');if(summary)summary.textContent='🏁 決まり手分析｜登録済み'+n+'走';}
