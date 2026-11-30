@@ -31,6 +31,8 @@ jobs:
                   if e.code==403 and data.get('error')=='Private test relay':
                       print('PASS: deployed relay denies access before upstream requests')
                       break
+                  if e.code==403 and b'error code: 1010' in body:
+                      raise RuntimeError('Cloudflare edge rejected the request before Worker response; review security events using CF-Ray above. Do not retry or weaken authentication.')
                   print('Unexpected HTTP status:',e.code)
               except urllib.error.URLError as e:
                   print('Endpoint not reachable:',type(e.reason).__name__)
