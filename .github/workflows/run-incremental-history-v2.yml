@@ -149,7 +149,7 @@ jobs:
               assert d['collected_at'] >= old['collected_at']
               if not d['races'] and old['races']:
                   raise ValueError('Refusing to erase existing races')
-              if old['races'] == d['races']:
+              if old['races'] == d['races'] and not any(x['status']=='scheduled' for x in d['races']):
                   raise SystemExit(0)
           if not d['races'] and not dst.exists():
               raise SystemExit(0)
@@ -188,7 +188,7 @@ jobs:
           assert set(sections)=={'本日出走予定','出場予定'}
           out={'schema_version':1,'racer_id':5264,'collected_at':d['collected_at'],'sections':{k:{'status':v['status'],'tables':v['tables'] if v['status']=='review_required' else []} for k,v in sections.items()}}
           dst=pathlib.Path('data/assignment-v2.json')
-          if dst.exists() and json.loads(dst.read_text())['sections']==out['sections']:
+          if dst.exists() and json.loads(dst.read_text())==out:
               raise SystemExit(0)
           dst.write_text(json.dumps(out,ensure_ascii=False,indent=2),encoding='utf-8')
           PY
