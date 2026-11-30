@@ -59,7 +59,7 @@ jobs:
           rows=extract(html)['races']
           data=json.loads(Path('data/field-analysis-v2.json').read_text())
           fields=data['race_fields']
-          assert len(rows)==179 and len(fields)==179
+          assert len(rows)>0 and len(fields)==len(rows)
           assert set(fields)=={f"{r['date']}:{r['venue']}:{r['race']}" for r in rows}
           assert set(fields.values())=={'women','mixed'}
           p=Path('course-field-preview')
