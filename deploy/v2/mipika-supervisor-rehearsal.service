@@ -1,0 +1,26 @@
+# Example only; install paths and account must be confirmed before enabling.
+[Unit]
+Description=Mipika V2 bounded collection supervisor
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=mipika
+Group=mipika
+WorkingDirectory=/opt/mipika-v2
+ExecStart=/usr/bin/python3 /opt/mipika-v2/scripts/supervise_odds_v2.py --destination /srv/mipika-v2-stage --seconds 600 --execute
+Restart=always
+RestartSec=15
+KillMode=control-group
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/mipika-v2/data /srv/mipika-v2-stage
+
+[Install]
+WantedBy=multi-user.target
