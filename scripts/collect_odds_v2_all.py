@@ -1,5 +1,6 @@
 """Collect announced races only; run once per invocation."""
 import argparse
+import fcntl
 from concurrent.futures import ThreadPoolExecutor
 import datetime as dt
 import json
@@ -85,7 +86,7 @@ def main():
     print(f"Targets: {len(targets)}", flush=True)
     failed = 0
     coverage = {}
-    def collect(target):
+    def collect_locked(target):
         deadline, venue, race = target
         key = f"{venue:02d}-{race:02d}"
         validation = None
@@ -151,6 +152,21 @@ def main():
             validation = {"status": reason, "attempts": attempts}
         time.sleep(1)
         return key, validation, success
+    def collect(target):
+        deadline,venue,race=target
+        key=f"{venue:02d}-{race:02d}"
+        lockdir=ROOT/'data/odds_locks_v2'/day.strftime('%Y%m%d')
+        lockdir.mkdir(parents=True,exist_ok=True)
+        with (lockdir/(key+'.lock')).open('a') as lock:
+            try:
+                fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            except BlockingIOError:
+                return key,{"status":"busy_deferred","attempts":0},True
+            if args.due_only:
+                path=ROOT/'data/odds_v2'/day.strftime('%Y%m%d')/(key+'.json')
+                if not is_due(path,dt.datetime.now(JST),deadline,day,venue,race,stagger=True):
+                    return key,{"status":"already_refreshed","attempts":0},True
+            return collect_locked(target)
     if args.dry_run:
         for deadline, venue, race in targets:
             print(f"{day} {venue:02d}-{race:02d}", flush=True)
