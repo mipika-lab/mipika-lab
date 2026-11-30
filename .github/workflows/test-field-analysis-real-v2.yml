@@ -7,7 +7,7 @@ on:
       - '.github/workflows/test-field-analysis-real-v2.yml'
       - 'scripts/build_field_analysis_v2.py'
 permissions:
-  contents: read
+  contents: write
 jobs:
   audit:
     runs-on: ubuntu-latest
@@ -110,6 +110,18 @@ jobs:
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
               f.write(f'\nBrowser cases passed: {checked}/72\n')
           PY
+      - name: Publish verified classification to development branch
+        if: github.ref == 'refs/heads/redesign-v2'
+        run: |
+          mkdir -p data
+          cp field-analysis-v2.json data/field-analysis-v2.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/field-analysis-v2.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish verified race field classifications"
+            git push origin HEAD:redesign-v2
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: classified-analysis-preview
