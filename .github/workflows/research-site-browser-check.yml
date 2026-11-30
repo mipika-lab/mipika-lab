@@ -68,9 +68,25 @@ jobs:
                   return date&&date>='2026-01-01'&&Number(e.dataset.course)>=1&&Number(e.dataset.course)<=6&&!/中止|不成立/.test(source+' '+e.dataset.finish);
                 });
                 const actual=Object.fromEntries([...document.querySelectorAll('#recent-metrics .recent-metric')].map(e=>[e.querySelector('small').textContent,e.querySelector('strong').textContent]));
-                return {actual,expected:rows.length+'走'};
+                const n=rows.length;
+                const pct=k=>n?(100*k/n).toFixed(1)+'%':'—';
+                const finishes=rows.map(e=>String(e.dataset.finish).trim());
+                const starts=rows.map(e=>{
+                  const detail=e.querySelector('.muted')?.textContent||'';
+                  if(e.dataset.finish?.toUpperCase()==='F'||/ST\s*F/i.test(detail))return null;
+                  const raw=detail.match(/ST\s*(F?\.?\d{1,2})/i)?.[1];
+                  return raw&&!/^F/i.test(raw)&&Number.isFinite(Number(raw))?Number(raw):null;
+                }).filter(x=>x!==null);
+                const expected={'出走数':n+'走','1着率':pct(finishes.filter(x=>x==='1').length),'2連対率':pct(finishes.filter(x=>['1','2'].includes(x)).length),'3連対率':pct(finishes.filter(x=>['1','2','3'].includes(x)).length),'平均ST':starts.length?(starts.reduce((a,b)=>a+b,0)/starts.length).toFixed(3).replace(/^0/,''):'—','F件数':rows.filter(e=>e.dataset.finish?.toUpperCase()==='F'||/ST\s*F/i.test(e.querySelector('.muted')?.textContent||'')).length+'件'};
+                return {actual,expected};
               });
-              assert.equal(metrics.actual['出走数'],metrics.expected);
+              assert.deepEqual(metrics.actual,metrics.expected);
+              const links=await page.locator('a[href]').evaluateAll(nodes=>[...new Set(nodes.map(a=>a.href).filter(h=>/^https?:/.test(h)&&!h.startsWith(location.origin)))]);
+              for(const url of links){
+                const response=await page.request.get(url,{timeout:20000,failOnStatusCode:false});
+                console.log('External link',response.status(),url);
+                assert.ok(response.status()<400,'External link failed: '+url);
+              }
               console.log('Annual race count:',metrics);
               await page.close();
               const timer=await browser.newPage({viewport});
