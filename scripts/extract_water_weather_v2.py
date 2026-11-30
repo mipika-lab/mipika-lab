@@ -23,11 +23,15 @@ class Weather(HTMLParser):
     def handle_data(self,data):
         if self.active and data.strip():self.text.append(data.strip())
 
-def parse_weather(html):
+def parse_weather(html, *, result_race=None):
     p=Weather();p.feed(html)
     text=' '.join(p.text)
     observed=re.findall(r'水面気象情報\s*(1[0-2]|[1-9])R時点',text)
     speeds=re.findall(r'風速\s*(\d+(?:\.\d+)?)\s*m(?:/s)?(?=\s|$)',text)
+    if result_race is not None:
+        if type(result_race) is not int or not 1<=result_race<=12 or observed or text.count('水面気象情報')!=1:
+            return None
+        observed=[str(result_race)]
     if len(observed)!=1 or len(speeds)!=1:return None
     speed=float(speeds[0])
     if not 0<=speed<=60:return None
