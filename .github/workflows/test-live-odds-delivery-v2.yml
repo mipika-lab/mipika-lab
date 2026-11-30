@@ -42,7 +42,17 @@ jobs:
           server=ThreadingHTTPServer(('127.0.0.1',0),handler(root))
           threading.Thread(target=server.serve_forever,daemon=True).start()
           base=f'http://127.0.0.1:{server.server_port}/data/'
-          proc=subprocess.Popen(['python','scripts/run_odds_delivery_v2.py','--date',day,'--cycles','21','--destination',str(root)],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,bufsize=1)
+          stop=threading.Event()
+          refresh_errors=[]
+          def refresh():
+              while not stop.wait(120):
+                  try:
+                      subprocess.run(['python','scripts/collect_deadlines.py','--date',day,'--max-age-seconds','120'],check=True,timeout=180)
+                  except Exception as e:
+                      refresh_errors.append(str(e))
+          deadline_worker=threading.Thread(target=refresh,daemon=True)
+          deadline_worker.start()
+          proc=subprocess.Popen(['python','scripts/run_odds_delivery_v2.py','--date',day,'--cycles','21','--independent-deadlines','--destination',str(root)],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,bufsize=1)
           rows=[]
           stamps={}
           updates=0
@@ -85,6 +95,7 @@ jobs:
                       (out/'cycles.json').write_text(json.dumps(rows,indent=2))
               assert proc.wait()==0,'Collection or staging failed'
               assert len(rows)==21
+              assert not refresh_errors,refresh_errors
               assert all(r['seconds']<30 and r['start_delay']<1 for r in rows)
               assert updates>0,'No changing live timestamps observed; inconclusive'
               assert any(r['nonfixed_snapshots'] for r in rows)
@@ -94,6 +105,8 @@ jobs:
               if proc.poll() is None:
                   proc.terminate()
                   proc.wait(timeout=10)
+              stop.set()
+              deadline_worker.join(timeout=185)
               server.shutdown()
           PY
       - uses: actions/upload-artifact@v4
