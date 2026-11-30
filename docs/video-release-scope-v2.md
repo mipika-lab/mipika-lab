@@ -1,0 +1,3 @@
+# V2 video release scope
+
+Decision 2026-11-30: in-site playback is limited to verified official YouTube videos with embedding enabled. BOATCAST is external navigation only; no direct embedding, media extraction, proxy or playback API integration is required for release. Existing external links were tested on iPhone. Existing YouTube resolver currently supports Amagasaki only; other venues fall back to external links. Archive support requires verified video identity and is not implemented by this change. Real YouTube embedded playback remains a device verification item. No production deployment in this commit.

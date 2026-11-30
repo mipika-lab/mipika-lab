@@ -154,7 +154,7 @@ function render(){
   const links=add("nav","",main);links.className="v2-video-navigation";links.setAttribute("aria-label","公式映像視聴");links.style.cssText="display:flex;flex-wrap:wrap;gap:12px;margin:8px 0";
   const official=add("a","BOATCAST公式トップ",links);official.href="https://boatcast.jp/";official.target="_blank";official.rel="noopener noreferrer";
   add("p",date+"｜"+venues[r.venue-1]+" "+r.race+"R｜公式サイトでライブ・展示"+(r.status==="finished"?"・本番リプレイ":"")+"を選択してください。",links);
-  add("small","BOATCASTの直接埋め込みは許諾確認まで保留。公式YouTubeは埋め込み可能な確認済み配信のみ表示します。",main);
+  add("small","サイト内再生は埋め込み可能な確認済み公式YouTube配信のみ。展示・本番の個別映像は公式外部リンクをご利用ください。",main);
   }
  }
  add("small","取得日時："+snapshot.collected_at+"｜映像配信状態は未確認");
