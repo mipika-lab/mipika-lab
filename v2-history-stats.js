@@ -33,6 +33,18 @@ async function loadFHold(doc,box){
  const note=doc.createElement('small');note.textContent='出走表記録：F'+e.f_hold+'（'+e.observed_date+'）';cell.append(note);
  }catch(_){/* No verified evidence: keep unknown. */}
 }
+async function loadRatingReference(doc,box,rows,start,end){
+ try{
+ const response=await fetch('./data/rating-reference-v2.json',{cache:'no-store'});
+ if(!response.ok)return;
+ const e=await response.json(),today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+ if(e.official_verified!==false||e.period_start!==start||e.period_end!==end||e.as_of>today||e.as_of<e.last_race||e.starts!==rows.length||!rows.length||rows.map(r=>r.date).sort().at(-1)!==e.last_race)return;
+ if(!Number.isFinite(e.accident_rate)||e.accident_rate<0||!Number.isInteger(e.accident_points_inferred)||e.accident_points_inferred<0||Math.abs(e.accident_points_inferred/e.starts-e.accident_rate)>0.005||!Number.isFinite(e.win_rate)||e.win_rate<0)return;
+ const url=new URL(e.source_url);if(url.protocol!=='https:'||url.hostname!=='www.kyoteibiyori.com'||url.pathname!=='/shinsa/kyubetsu/')return;
+ const note=doc.createElement('p');note.className='legend';note.textContent='外部参考値（'+e.as_of+'時点）：勝率 '+e.win_rate.toFixed(2)+'／事故率 '+e.accident_rate.toFixed(2)+'／事故点 '+e.accident_points_inferred+'点（逆算）。公式確定値ではありません。';
+ const a=doc.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=' 出典：競艇日和';note.append(a);box.append(note);
+ }catch(_){/* Missing or invalid evidence: never show reference values. */}
+}
 function render(doc){
  const rows=records(doc);if(!rows.length)return;
  const n=rows.length,dates=rows.map(r=>r.date).sort(),latest=dates.at(-1);
@@ -54,7 +66,7 @@ function render(doc){
  table('course-detail-2026',r=>r.course+'コース');
  table('meeting-summary',r=>r.date.slice(0,7)+' '+r.venue,(a,b)=>b.localeCompare(a));
  const box=doc.querySelector('.v2-period');
- if(box){const [start,end]=period(new Date(Date.now()+9*3600000).toISOString().slice(0,10)),m=stats(rows.filter(r=>r.date>=start&&r.date<=end));box.querySelector('.v2-period-head small').textContent=start+'〜'+end;const k=box.querySelector('.v2-kpis');k.replaceChildren();for(const [label,value] of [['出走数',m.n+'走'],['平均ST',fmt(m.st,3)],['2連対率',pct(m.top2,m.n)],['今期F',m.fCount+'件'],['F持ち数','確認中'],['勝率（素点）',m.n?(rows.filter(r=>r.date>=start&&r.date<=end).reduce((sum,r)=>sum+({'1':10,'2':8,'3':6,'4':4,'5':2,'6':1}[r.finish]||0),0)/m.n).toFixed(2):'—'],['事故点','確認中'],['事故率','確認中']]){const div=doc.createElement('div'),strong=doc.createElement('strong');div.textContent=label;strong.textContent=value;div.append(strong);k.append(div);}box.lastElementChild.textContent='登録済み結果から集計。今期Fは審査期内の発生件数で、現在のF持ち数とは異なります。勝率（素点）は登録済み出走の着順点平均（加点・責任区分未反映）。事故点・事故率は公式情報の照合完了後に表示します。';loadFHold(doc,box); }
+ if(box){const [start,end]=period(new Date(Date.now()+9*3600000).toISOString().slice(0,10)),m=stats(rows.filter(r=>r.date>=start&&r.date<=end));box.querySelector('.v2-period-head small').textContent=start+'〜'+end;const k=box.querySelector('.v2-kpis');k.replaceChildren();for(const [label,value] of [['出走数',m.n+'走'],['平均ST',fmt(m.st,3)],['2連対率',pct(m.top2,m.n)],['今期F',m.fCount+'件'],['F持ち数','確認中'],['勝率（素点）',m.n?(rows.filter(r=>r.date>=start&&r.date<=end).reduce((sum,r)=>sum+({'1':10,'2':8,'3':6,'4':4,'5':2,'6':1}[r.finish]||0),0)/m.n).toFixed(2):'—'],['事故点','確認中'],['事故率','確認中']]){const div=doc.createElement('div'),strong=doc.createElement('strong');div.textContent=label;strong.textContent=value;div.append(strong);k.append(div);}box.lastElementChild.textContent='登録済み結果から集計。今期Fは審査期内の発生件数で、現在のF持ち数とは異なります。勝率（素点）は登録済み出走の着順点平均（加点・責任区分未反映）。事故点・事故率は公式情報の照合完了後に表示します。';loadFHold(doc,box);loadRatingReference(doc,box,rows.filter(r=>r.date>=start&&r.date<=end),start,end); }
  const logNote=doc.querySelector('#log .subline');if(logNote)logNote.textContent=dates[0]+'〜'+latest+'・出走'+n+'走を収録（中止・欠場・不成立は除外）。検索して必要なレースだけ確認できます。';
  const condition=doc.querySelector('#cond-list')?.nextElementSibling;if(condition&&condition.textContent.includes('179走'))condition.textContent='登録済み出走を対象とした参考集計。サンプルが少ない条件に注意してください。';
  const km=doc.getElementById('kimarite-analysis');if(km){const wins=rows.filter(r=>r.finish==='1'),groups=group(wins,r=>r.method||'未確認'),list=doc.createElement('table');list.className='v2-dynamic-stats';const head=list.createTHead().insertRow();for(const x of ['決まり手','1着数','1着内割合']){const th=doc.createElement('th');th.textContent=x;head.append(th);}for(const [k,v] of groups){const tr=list.createTBody().insertRow();for(const x of [k,v.length,pct(v.length,wins.length)])tr.insertCell().textContent=x;}km.replaceChildren(list);const summary=km.closest('details')?.querySelector('summary');if(summary)summary.textContent='🏁 決まり手分析｜登録済み'+n+'走';}
