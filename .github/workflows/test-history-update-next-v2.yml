@@ -1,0 +1,69 @@
+name: V2 History Update Next Checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-history-update-next-v2.yml'
+permissions:
+  contents: read
+jobs:
+  weather-merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import json
+          from pathlib import Path
+          from concurrent.futures import ThreadPoolExecutor
+          from build_official_weather_preview_v2 import collect
+          from build_weather_condition_stats_v2 import summarize
+          old=json.load(open('data/weather-condition-analysis-v2.json'))
+          assert old['normal_total']==175
+          targets=[r for r in json.load(open('data/amagasaki-november-reviewed-v2.json'))['records'] if r['finish'] in '123456']
+          assert len(targets)==9
+          with ThreadPoolExecutor(max_workers=2) as pool: rows=list(pool.map(collect,targets))
+          assert all(r['verified'] for r in rows)
+          groups={}
+          for g in old['groups']+summarize(rows):
+              k=(g['dimension'],g['label'])
+              a=groups.setdefault(k,dict(dimension=k[0],label=k[1],starts=0,wins=0,finish_sum=0))
+              for f in ('starts','wins','finish_sum'):a[f]+=g[f]
+          for a in groups.values():
+              a.update(mean_finish=round(a['finish_sum']/a['starts'],2),win_pct=round(100*a['wins']/a['starts'],2),small_sample=a['starts']<10)
+          assert sum(g['starts'] for g in groups.values() if g['dimension']=='wind_speed')==184
+          dest=dict(old,normal_total=184,groups=[v for k,v in sorted(groups.items())])
+          Path('weather-condition-analysis-v2.json').write_text(json.dumps(dest,ensure_ascii=False,indent=2))
+          Path('november-weather-evidence.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2))
+          print('Weather groups merged: 175 + 9 = 184')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weather-184-merge-review
+          path: |
+            weather-condition-analysis-v2.json
+            november-weather-evidence.json
+  incremental-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest discover -s scripts -p test_merge_reviewed_races_v2.py -v
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import json
+          from pathlib import Path
+          from extract_analysis_targets_v2 import extract
+          from race_period_stats_v2 import group
+          base=extract(Path('index.html').read_text())['races']
+          assert len(base)==189
+          new=json.load(open('data/amagasaki-november-reviewed-v2.json'))['records']
+          assert len(new)==10
+          before=group(new[:-1])[0]
+          after=group(new)[0]
+          assert before['starts']==9 and after['starts']==10
+          assert after['f_count']==0
+          assert after['wins']==2 and after['top2']==4
+          print('PASS: one verified record changes registered period totals exactly once')
+          PY
