@@ -1,0 +1,81 @@
+name: V2 History Append and Gallery Browser
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-history-gallery-v2.yml'
+      - 'scripts/append_verified_history_v2.py'
+      - 'gallery-admin.html'
+permissions:
+  contents: read
+jobs:
+  append-history:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import json
+          from pathlib import Path
+          from append_verified_history_v2 import append_verified
+          from extract_analysis_targets_v2 import extract
+          html=Path('index.html').read_text()
+          records=json.load(open('data/amagasaki-november-reviewed-v2.json'))['records']
+          rows=[dict(r,official_verified=True) for r in records]
+          assert len(extract(html)['races'])==189
+          assert append_verified(html,rows)==(html,[])
+          def synthetic(day,race):
+              return dict(rows[0],date=day,race=race,official_url=f'https://www.boatrace.jp/owpc/pc/race/raceresult?hd={day.replace("-","")}&jcd=13&rno={race}')
+          a=synthetic('2026-11-30',12)
+          b=synthetic('2026-12-01',1)
+          out,added=append_verified(html,[a,b])
+          assert len(added)==2 and len(extract(out)['races'])==191
+          assert append_verified(out,[a,b])==(out,[])
+          assert out.index('data-group="2026-12 尼崎"')<out.index('data-group="2026-11 尼崎"')
+          assert out.index('2026-11-30')<out.index('2026-11-17',out.index('data-group="2026-11 尼崎"'))
+          for bad in ([dict(a,official_verified=False)],[a,a],[dict(rows[0],finish='6')],[dict(a,official_course_order=[1,2,3,5,4,6])]):
+              try:append_verified(html,bad)
+              except ValueError:pass
+              else:raise AssertionError('invalid input accepted')
+          assert Path('index.html').read_text()==html
+          print('PASS: 189 existing rows preserved, 2 synthetic additions, replay, ordering and rejection; no publication')
+          PY
+  gallery-browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install playwright pillow
+      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - run: |
+          BROWSER=${{ matrix.browser }} python - <<'PY'
+          import os,io
+          from pathlib import Path
+          from PIL import Image
+          from playwright.sync_api import sync_playwright
+          image=Image.new('RGB',(2400,1800),'#a27961')
+          exif=Image.Exif()
+          exif[270]='Private metadata test'
+          data=io.BytesIO()
+          image.save(data,format='JPEG',exif=exif)
+          with sync_playwright() as p:
+              browser=getattr(p,os.environ['BROWSER']).launch()
+              page=browser.new_page(viewport={'width':393,'height':852},is_mobile=True,has_touch=True,accept_downloads=True)
+              page.goto(Path('gallery-admin.html').resolve().as_uri())
+              page.locator('#files').set_input_files([{'name':'test.jpg','mimeType':'image/jpeg','buffer':data.getvalue()},{'name':'other.jpg','mimeType':'image/jpeg','buffer':data.getvalue()}])
+              assert page.locator('#preview img').count()==2
+              page.get_by_role('button',name='圧縮して保存（JPEG）').first.click()
+              link=page.get_by_text('圧縮済み写真を保存',exact=False).first
+              link.wait_for()
+              with page.expect_download() as download:
+                  link.click()
+              out=Image.open(download.value.path())
+              assert out.size==(1600,1200) and not out.getexif()
+              assert page.get_by_role('link',name='GitHubで写真・動画を追加').get_attribute('href').endswith('/upload/redesign-v2/gallery')
+              browser.close()
+          print('PASS: mobile viewport, multiple photos, JPEG resize, metadata removal, authenticated upload link')
+          PY
