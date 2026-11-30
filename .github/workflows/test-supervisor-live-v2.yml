@@ -1,0 +1,74 @@
+name: V2 Supervisor Live Integration
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-supervisor-live-v2.yml'
+permissions:
+  contents: read
+concurrency:
+  group: v2-supervisor-live
+  cancel-in-progress: false
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+      - run: composer require boatrace/scraper-boatcast --no-interaction --no-progress
+      - name: Seed official schedule
+        run: |
+          mkdir -p supervisor-review "$RUNNER_TEMP/odds-stage"
+          python scripts/collect_deadlines.py --date "$(TZ=Asia/Tokyo date +%F)" --max-age-seconds 120
+      - name: Observe isolated supervisor
+        run: |
+          set -o pipefail
+          python -u scripts/supervise_odds_v2.py --destination "$RUNNER_TEMP/odds-stage" --seconds 300 --execute 2>&1 | tee supervisor-review/run.log
+      - name: Validate observed execution and staged data
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import json,os,datetime as dt
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+          from collections import Counter
+          out=Path('supervisor-review')
+          lines=out.joinpath('run.log').read_text().splitlines()
+          events=json.loads(lines[-1])
+          names={'deadline','priority','background','supplement'}
+          starts=Counter(k for k,action,v in events if action=='start')
+          exits=Counter(k for k,action,v in events if action=='exit' and v==0)
+          errors=[e for e in events if e[1]=='exit' and e[2]!=0]
+          root=Path(os.environ['RUNNER_TEMP'])/'odds-stage'
+          day=dt.datetime.now(ZoneInfo('Asia/Tokyo')).date().isoformat()
+          key=day.replace('-','')
+          snapshots=list((root/'odds_v2'/key).glob('??-??.json'))
+          summary=dict(starts=starts,successful_exits=exits,errors=errors,snapshots=len(snapshots))
+          out.joinpath('summary.json').write_text(json.dumps(summary,indent=2))
+          print(summary,flush=True)
+          assert not errors,errors
+          assert names<=set(exits),'Not all workers completed successfully'
+          assert exits['priority']>=2,'Insufficient priority cycles'
+          assert snapshots,'No staged race data observed'
+          for path in snapshots:
+              d=json.loads(path.read_text())
+              assert d['date']==day
+              assert (d['venue'],d['race'])==tuple(map(int,path.stem.split('-')))
+              assert set(d['odds'])>={'win','place','exacta','quinella','quinella_place','trio','trifecta'}
+              assert dt.datetime.fromisoformat(d['checked_at']).utcoffset() is not None
+          print('PASS: workers completed and staged race identities verified; actual supplemental observations and per-market freshness are not guaranteed')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: supervisor-live-review
+          path: supervisor-review/
+          retention-days: 7
