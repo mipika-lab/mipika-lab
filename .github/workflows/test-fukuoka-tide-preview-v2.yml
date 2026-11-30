@@ -1,0 +1,20 @@
+name: V2 Fukuoka Tide Reference Preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-fukuoka-tide-preview-v2.yml'
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python scripts/test_fukuoka_tide_preview_v2.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fukuoka-tide-preview
+          path: fukuoka-tide-preview.json
