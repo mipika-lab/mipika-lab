@@ -27,12 +27,16 @@ def parse(html):
         compact=re.sub(r'\s+','',raw)
         empty='出走の予定はありません' in compact if label=='本日出走予定' else 'データがありません' in compact
         sections[label]=dict(status='explicit_empty' if empty and not tables else 'review_required',tables=tables,text=raw)
+    if set(sections) != {'本日出走予定','出場予定'}:
+        raise ValueError('Missing or duplicate assignment sections')
     return sections
 def main():
     with urlopen(URL,timeout=30) as res:
         if res.geturl()!=URL:raise ValueError('Unexpected redirect')
         html=res.read().decode('utf-8')
     out=dict(schema_version=1,racer_id=5264,source_url=URL,collected_at=dt.datetime.now(JST).isoformat(),sections=parse(html),reviewed=False)
+    out['verified_empty'] = {k: v['status']=='explicit_empty' for k,v in out['sections'].items()}
+    out['publication_status'] = 'verified_empty' if all(out['verified_empty'].values()) else 'review_required'
     Path('assignment-preview.json').write_text(json.dumps(out,ensure_ascii=False,indent=2),encoding='utf-8')
     print({k:v['status'] for k,v in out['sections'].items()})
 if __name__=='__main__':main()
