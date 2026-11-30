@@ -366,24 +366,6 @@
         <small>次の開催を確認</small>
       </a>
 
-      <a class="ml-card" href="./odds.html">
-        <span class="ml-icon">💰</span>
-        <strong>ODDS LAB</strong>
-        <small>買い目・資金分配</small>
-      </a>
-
-      <a class="ml-card" href="./odds-status.html">
-        <span class="ml-icon">📡</span>
-        <strong>オッズ収集状況</strong>
-        <small>保存データを確認</small>
-      </a>
-
-      <a class="ml-card" href="./odds-verify.html">
-        <span class="ml-icon">🔍</span>
-        <strong>オッズ詳細検証</strong>
-        <small>データの整合性を確認</small>
-      </a>
-
       <a class="ml-card" href="#gallery">
         <span class="ml-icon">📸</span>
         <strong>ギャラリー</strong>
@@ -409,7 +391,6 @@
     ["#home","🏠","HOME"],
     ["#data","📊","成績"],
     ["#log","🚤","履歴"],
-    ["./odds.html","💰","オッズ"],
     ["#schedule","📅","予定"]
   ];
 
