@@ -1,0 +1,37 @@
+name: Private deployed Worker smoke test
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/test-worker-deployed-relay.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify deployed endpoint rejects unauthenticated requests
+        env:
+          RELAY_URL: https://mipika-odds-relay-test.cocco0919-4ad.workers.dev
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,urllib.error,time
+          url=os.environ['RELAY_URL']+'/v1/race'
+          for i in range(5):
+              try:
+                  req=urllib.request.Request(url,headers={'Origin':'https://mipika-lab.github.io'})
+                  with urllib.request.urlopen(req,timeout=12) as r:
+                      raise RuntimeError('Unexpected unauthenticated success')
+              except urllib.error.HTTPError as e:
+                  try: data=json.loads(e.read())
+                  except Exception: data={}
+                  if e.code==403 and data.get('error')=='Private test relay':
+                      print('PASS: deployed relay denies access before upstream requests')
+                      break
+                  print('Unexpected HTTP status:',e.code)
+              except urllib.error.URLError as e:
+                  print('Endpoint not reachable:',type(e.reason).__name__)
+              if i==4: raise RuntimeError('Could not verify deployed private relay')
+              time.sleep(8)
+          PY
