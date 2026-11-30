@@ -36,6 +36,20 @@ def is_due(path, now, deadline, day, venue, race, stagger=False):
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return True
 
+def current_deadline(root, day, venue, race, now):
+    """Re-read the atomic schedule before each network attempt."""
+    if day != now.date():
+        return None
+    try:
+        data=json.loads((root/'data/deadlines'/day.strftime('%Y%m%d')).with_suffix('.json').read_text())
+        if data.get('date')!=day.isoformat(): return None
+        record=data['venues'][str(venue)]
+        if record.get('status')!='parsed' or race in record.get('cancelled_races',[]): return None
+        value=record['races'].get(str(race))
+        return dt.datetime.combine(day,dt.time.fromisoformat(value),JST) if value else None
+    except (OSError,ValueError,KeyError,TypeError,AttributeError):
+        return None
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--date", default=dt.datetime.now(JST).date().isoformat())
@@ -95,6 +109,13 @@ def main():
         reason = "unknown"
         attempts = 0
         for attempt in range(1, 4):
+            if not args.include_closed:
+                revised=current_deadline(ROOT,day,venue,race,dt.datetime.now(JST))
+                if revised is None:
+                    return key, {"status":"schedule_unavailable_or_cancelled","attempts":attempts}, True
+                deadline=revised
+                if args.within_minutes is not None and deadline>dt.datetime.now(JST)+dt.timedelta(minutes=args.within_minutes):
+                    return key, {"status":"deadline_postponed","attempts":attempts}, True
             if args.lane and lane(dt.datetime.now(JST),deadline)!=args.lane:
                 return key, {"status":"lane_changed","attempts":attempts}, True
             if not args.include_closed and deadline <= dt.datetime.now(JST):
