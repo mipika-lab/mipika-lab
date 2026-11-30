@@ -119,3 +119,47 @@ jobs:
           name: verified-live-schedule-preview
           path: isolated-preview/data/live_v2/
           if-no-files-found: error
+  publish-schedule:
+    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+    needs: [schedule-preview, publish-production]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-live-schedule-preview
+          path: schedule-incoming
+      - run: |
+          python - <<'PY'
+          import json, datetime, pathlib
+          from zoneinfo import ZoneInfo
+          day = datetime.datetime.now(ZoneInfo('Asia/Tokyo')).date().isoformat()
+          name = day.replace('-', '') + '.json'
+          src = pathlib.Path('schedule-incoming') / name
+          d = json.loads(src.read_text())
+          assert d['date'] == day and d['racer_id'] == 5264
+          assert isinstance(d['races'], list)
+          dst = pathlib.Path('data/live_v2') / name
+          if dst.exists():
+              old = json.loads(dst.read_text())
+              assert d['collected_at'] >= old['collected_at']
+              if not d['races'] and old['races']:
+                  raise ValueError('Refusing to erase existing races')
+              if old['races'] == d['races']:
+                  raise SystemExit(0)
+          if not d['races'] and not dst.exists():
+              raise SystemExit(0)
+          dst.parent.mkdir(parents=True, exist_ok=True)
+          dst.write_bytes(src.read_bytes())
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if test -d data/live_v2; then git add -- data/live_v2; fi
+          if ! git diff --cached --quiet; then
+            git commit -m "Update validated daily race schedule"
+            git push origin HEAD:refs/heads/main
+          fi
