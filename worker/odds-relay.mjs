@@ -6,6 +6,7 @@ const headers={"Access-Control-Allow-Origin":ORIGIN,"Content-Type":"application/
 function reply(value,status=200){return new Response(JSON.stringify(value),{status,headers});}
 export default {async fetch(request,env,ctx){
  const u=new URL(request.url);
+ if(!env?.RELAY_TEST_TOKEN || request.headers.get("X-Relay-Test-Token")!==env.RELAY_TEST_TOKEN)return reply({error:"Private test relay"},403);
  if(request.method!=="GET"||u.pathname!=="/v1/race")return reply({error:"Not found"},404);
  if(request.headers.get("Origin")!==ORIGIN)return reply({error:"Origin not allowed"},403);
  const date=u.searchParams.get("date"),venue=u.searchParams.get("venue"),race=u.searchParams.get("race");
