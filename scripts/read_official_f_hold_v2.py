@@ -2,10 +2,20 @@
 import re,unicodedata
 from urllib.request import Request,urlopen
 from bs4 import BeautifulSoup
+from urllib.parse import urlsplit,parse_qs
 from audit_result_weather_official_v2 import RaceIdentity
 
+class CardIdentity(RaceIdentity):
+    def handle_starttag(self,tag,attrs):
+        if tag=='a':
+            a=dict(attrs)
+            u=urlsplit(a.get('href',''))
+            if self.th and self.active and u.path=='/owpc/pc/race/racelist':
+                self.selected.append(parse_qs(u.query))
+        else:super().handle_starttag(tag,attrs)
+
 def parse(html,day,venue,race):
-    identity=RaceIdentity();identity.feed(html)
+    identity=CardIdentity();identity.feed(html)
     if identity.selected!=[dict(rno=[str(race)],jcd=[f'{venue:02d}'],hd=[day.replace('-','')])]:raise ValueError('Race identity mismatch')
     soup=BeautifulSoup(html,'html.parser')
     norm=lambda x:unicodedata.normalize('NFKC',x)
