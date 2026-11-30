@@ -15,12 +15,15 @@ jobs:
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
+      - run: python -m pip install beautifulsoup4
       - run: python scripts/audit_amagasaki_measurement_tables_v2.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: amagasaki-measurement-review
           path: |
+            amagasaki-home.html
+            amagasaki-navigation-review.json
             amagasaki-measurement-review.json
             amagasaki-measurement-*.html
   weather-contract:
