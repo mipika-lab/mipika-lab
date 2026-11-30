@@ -19,9 +19,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node --check gallery-compress-v2.js
-      - run: pip install playwright
+      - run: pip install playwright imageio-ffmpeg
       - run: python -m playwright install --with-deps ${{ matrix.browser }}
       - run: |
+          "$(python -c 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())')" -hide_banner -loglevel error -f lavfi -i testsrc2=size=320x240:rate=24 -f lavfi -i sine=frequency=440 -t 2 -c:v libx264 -pix_fmt yuv420p -c:a aac -movflags +faststart /tmp/mobile-input.mp4
           python - <<'PY'
           import threading,os
           from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
@@ -36,6 +37,21 @@ jobs:
               page.goto(f'http://127.0.0.1:{server.server_port}/gallery-admin.html')
               assert page.evaluate('typeof GalleryCompressV2.compress')=='function'
               print('Native MP4 recorder support:',page.evaluate('GalleryCompressV2.supported()'))
+              page.locator('#files').set_input_files('/tmp/mobile-input.mp4')
+              if page.evaluate('GalleryCompressV2.supported()'):
+                  page.get_by_role('button',name='端末内で動画を圧縮（試験版）').click()
+                  link=page.get_by_role('link',name=__import__('re').compile('圧縮済みMP4を保存'))
+                  link.wait_for(timeout=45000)
+                  with page.expect_download() as download:
+                      link.click()
+                  download.value.save_as('/tmp/mobile-output.mp4')
+                  import subprocess,imageio_ffmpeg
+                  assert os.path.getsize('/tmp/mobile-output.mp4')<=25*1024*1024
+                  subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),'-v','error','-i','/tmp/mobile-output.mp4','-map','0:v:0','-map','0:a:0','-f','null','-'],check=True)
+                  print('PASS: actual MP4 encoding and audio stream decoding')
+              else:
+                  assert page.get_by_role('button',name='端末内で動画を圧縮（試験版）').count()==0
+                  print('Native MP4 encoding unsupported: fallback only, not compression verified')
               assert not errors,errors
               b.close()
           server.shutdown()
