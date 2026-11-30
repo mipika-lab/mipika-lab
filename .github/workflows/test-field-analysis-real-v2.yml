@@ -5,6 +5,7 @@ on:
     branches: [redesign-v2]
     paths:
       - '.github/workflows/test-field-analysis-real-v2.yml'
+      - 'scripts/build_field_analysis_v2.py'
 permissions:
   contents: read
 jobs:
@@ -33,8 +34,17 @@ jobs:
               for k in ('all','women','mixed','unknown'):
                   f.write(f'| {k} | {d[k]["total"]} |\n')
               f.write('\nUnknown records must be reviewed before full classification is accepted.\n')
+          fields=d['race_fields']
+          expected={f"{r['date']}:{r['venue']}:{r['race']}" for r in src['races']}
+          assert set(fields)==expected
+          assert set(fields.values()) <= {'women','mixed','unknown'}
+          for r in src['races']:
+              if r.get('status') not in ('matched','matched_special'):
+                  assert fields[f"{r['date']}:{r['venue']}:{r['race']}"]=='unknown'
+          print('Race-level identities:',len(fields),'Unknown:',sum(v=='unknown' for v in fields.values()))
           assert d['women']['total']>0 and d['mixed']['total']>0
           assert d['unknown']['total']==0, 'Unclassified races remain'
+          assert all(v!='unknown' for v in fields.values()), 'Unverified race-level classifications remain'
           PY
       - name: Install browser
         run: |
