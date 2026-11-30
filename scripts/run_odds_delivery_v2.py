@@ -17,12 +17,12 @@ def cycle(day,destination,refresh_deadlines=True):
     if refresh_deadlines:
         subprocess.run([sys.executable,'scripts/collect_deadlines.py','--date',day,'--max-age-seconds','300'],cwd=ROOT,check=True,timeout=120)
     deadline_done=time.monotonic()
-    result=subprocess.run([sys.executable,'scripts/collect_odds_v2_all.py','--date',day,'--due-only','--supplement','--workers','5'],cwd=ROOT,timeout=180)
+    result=subprocess.run([sys.executable,'scripts/collect_odds_v2_all.py','--date',day,'--due-only','--within-minutes','5','--workers','5'],cwd=ROOT,timeout=180)
     if result.returncode:
         raise RuntimeError('Collection failed; publication skipped')
     collection_done=time.monotonic()
     count=publish(ROOT/'data',destination,day)
-    return {'date':day,'snapshots':count,'seconds':round(time.monotonic()-started,3),'deadline_seconds':round(deadline_done-started,3),'collection_seconds':round(collection_done-deadline_done,3),'staging_seconds':round(time.monotonic()-collection_done,3)}
+    return {'date':day,'scope':'primary_odds_within_5_minutes','snapshots':count,'seconds':round(time.monotonic()-started,3),'deadline_seconds':round(deadline_done-started,3),'collection_seconds':round(collection_done-deadline_done,3),'staging_seconds':round(time.monotonic()-collection_done,3)}
 
 def main():
     p=argparse.ArgumentParser()
