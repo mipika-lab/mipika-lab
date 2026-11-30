@@ -1,0 +1,34 @@
+name: BVP odds API contract
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['.github/workflows/test-bvp-odds-contract.yml']
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer
+      - name: Verify callable odds methods without network data access
+        run: |
+          git clone --depth 1 https://github.com/boatracevibeproject/scraper.git upstream
+          cd upstream
+          git rev-parse HEAD
+          composer install --no-interaction --no-plugins --no-scripts --prefer-dist
+          php <<'PHP'
+          <?php
+          require 'vendor/autoload.php';
+          $class = new ReflectionClass(BVP\Scraper\Scraper::class);
+          foreach (['scrapeOdds','scrapeWin','scrapePlace','scrapeExacta','scrapeQuinella','scrapeQuinellaPlace','scrapeTrifecta','scrapeTrio'] as $name) {
+              $method = $class->getMethod($name);
+              if (!$method->isPublic() || $method->getNumberOfRequiredParameters() !== 3) {
+                  throw new RuntimeException("Unexpected API: $name");
+              }
+              echo "$name OK\n";
+          }
+          PHP
