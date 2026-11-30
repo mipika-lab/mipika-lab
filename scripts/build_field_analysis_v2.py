@@ -19,7 +19,14 @@ def build(doc,registry):
     for c in range(1,7):
         for key in ('starts','normal_starts','wins','losses','special'):
             assert sum(g['courses'][c][key] for g in groups.values())==overall['courses'][c][key]
-    return {'schema_version':1,'classification':'race field composition, not meeting classification','all':overall,**groups}
+    by_race={}
+    for category,rows in buckets.items():
+        for row in rows:
+            key=f"{row['date']}:{row['venue']}:{row['race']}"
+            if key in by_race:
+                raise ValueError('Duplicate classification identity')
+            by_race[key]=category if row.get('status') in ('matched','matched_special') else 'unknown'
+    return {'race_fields':by_race,'schema_version':1,'classification':'race field composition, not meeting classification','all':overall,**groups}
 
 if __name__=='__main__':
     doc=json.loads(Path('analysis-enrichment-review.json').read_text(encoding='utf-8'))
