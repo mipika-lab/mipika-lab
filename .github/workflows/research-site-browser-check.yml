@@ -58,7 +58,34 @@ jobs:
               }));
               console.log(viewport,result);
               if(result.odds||result.broken.length||result.overflow||!result.gallery||!result.countdown||!result.analysis)failures.push(JSON.stringify(result));
+              const metrics=await page.evaluate(()=>{
+                const button=document.querySelector('#recent-period-analysis button[data-period="all"]');
+                if(!button)throw Error('Missing annual period');
+                button.click();
+                const rows=[...document.querySelectorAll('#log article.entry')].filter(e=>{
+                  const source=e.dataset.search||e.querySelector('strong')?.textContent||'';
+                  const date=source.match(/\d{4}-\d{2}-\d{2}/)?.[0];
+                  return date&&date>='2026-01-01'&&Number(e.dataset.course)>=1&&Number(e.dataset.course)<=6&&!/中止|不成立/.test(source+' '+e.dataset.finish);
+                });
+                const actual=Object.fromEntries([...document.querySelectorAll('#recent-metrics .recent-metric')].map(e=>[e.querySelector('small').textContent,e.querySelector('strong').textContent]));
+                return {actual,expected:rows.length+'走'};
+              });
+              assert.equal(metrics.actual['出走数'],metrics.expected);
+              console.log('Annual race count:',metrics);
               await page.close();
+              const timer=await browser.newPage({viewport});
+              await timer.clock.install({time:new Date('2026-12-01T12:00:00+09:00')});
+              await timer.addInitScript(()=>localStorage.setItem('mihika5264_schedule_v21',JSON.stringify([{venue:'尼崎',start:'2026-12-01',end:'2026-12-01',raceDate:'2026-12-01',raceTime:'12:05',race:'1R',boat:'1'}])));
+              await timer.goto('http://localhost:8765/index.html',{waitUntil:'domcontentloaded'});
+              await timer.clock.pauseAt(new Date('2026-12-01T12:00:10+09:00'));
+              const read=()=>timer.locator('#v2-countdown-home').textContent();
+              assert.match(await read(),/00:04:5[01]/);
+              await timer.clock.runFor(10000);
+              assert.match(await read(),/00:04:4[01]/);
+              assert.equal(await read(),await timer.locator('#v2-countdown-schedule').textContent());
+              await timer.clock.runFor(300000);
+              assert.doesNotMatch(await read(),/出走予定まで/);
+              await timer.close();
             }
             await browser.close();
             assert.deepEqual(failures,[]);
