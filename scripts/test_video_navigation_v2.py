@@ -25,17 +25,16 @@ def main():
                     nav=page.locator('.v2-video-navigation')
                     if status=='cancelled':
                         assert nav.count()==0
-                        assert page.locator('a[href*="race.boatcast.jp"]').count()==0
+                        assert page.locator('a[href*="boatcast.jp"]').count()==0
                     else:
-                        jo=f'{venue:02d}'
-                        expected={'live':f'https://race.boatcast.jp/?jo={jo}','exhibition':f'https://race.boatcast.jp/replay?jo={jo}&md=T&race=8&ymd=20261130'}
-                        if status=='finished':expected['result']=f'https://race.boatcast.jp/replay?jo={jo}&race=8&ymd=20261130'
-                        assert nav.locator('a').count()==len(expected)
-                        for k,url in expected.items():
-                            link=nav.locator(f'a[data-video-kind="{k}"]')
-                            assert link.get_attribute('href')==url
-                            assert link.get_attribute('target')=='_blank'
-                            assert {'noopener','noreferrer'}<=set(link.get_attribute('rel').split())
+                        assert nav.locator('a').count()==1
+                        link=nav.locator('a')
+                        assert link.get_attribute('href')=='https://boatcast.jp/'
+                        assert link.get_attribute('target')=='_blank'
+                        assert {'noopener','noreferrer'}<=set(link.get_attribute('rel').split())
+                        assert DAY in nav.inner_text()
+                        assert '8R' in nav.inner_text()
+                        assert ('本番リプレイ' in nav.inner_text()) == (status=='finished')
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                     assert not errors,errors
                     page.close()
