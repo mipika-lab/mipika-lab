@@ -24,8 +24,10 @@ jobs:
                   with urllib.request.urlopen(req,timeout=12) as r:
                       raise RuntimeError('Unexpected unauthenticated success')
               except urllib.error.HTTPError as e:
-                  try: data=json.loads(e.read())
+                  body=e.read(4096)
+                  try: data=json.loads(body)
                   except Exception: data={}
+                  print('Diagnostic:',json.dumps({'status':e.code,'content_type':e.headers.get('Content-Type'),'server':e.headers.get('Server'),'cf_ray':e.headers.get('CF-Ray'),'final_url':e.geturl(),'body_prefix':body.decode('utf-8',errors='replace')[:500]},ensure_ascii=True),flush=True)
                   if e.code==403 and data.get('error')=='Private test relay':
                       print('PASS: deployed relay denies access before upstream requests')
                       break
