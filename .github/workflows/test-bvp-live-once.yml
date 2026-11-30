@@ -32,10 +32,22 @@ jobs:
           $date = '2026-11-30';
           $limiter = new BVP\Scraper\RateLimiting\ThrottleRateLimiter(3.0);
           $odds = new BVP\Scraper\Scrapers\OddsScraper($browser, $limiter);
+          try {
           $result = collectBvpOdds(
               static fn($d,$v,$r) => $odds->scrape(Carbon\CarbonImmutable::parse($d),$v,$r),
               $date, 13, 1
           );
           echo json_encode(['counts'=>$result['available_counts'],'elapsed_ms'=>$result['elapsed_ms']], JSON_THROW_ON_ERROR), PHP_EOL;
           if (!$result['all_markets_available']) throw new RuntimeException('One or more markets unavailable');
+          } catch (Throwable $e) {
+              fwrite(STDERR, get_class($e).': '.$e->getMessage().PHP_EOL);
+              try {
+                  $response = $browser->getResponse();
+                  $body = $response->getContent();
+                  echo json_encode(['http_status'=>$response->getStatusCode(),'content_type'=>$response->getHeader('Content-Type'),'body_bytes'=>strlen($body),'has_main'=>stripos($body,'<main')!==false], JSON_THROW_ON_ERROR), PHP_EOL;
+              } catch (Throwable $diagnostic) {
+                  fwrite(STDERR, 'No HTTP response available'.PHP_EOL);
+              }
+              exit(1);
+          }
           PHP
