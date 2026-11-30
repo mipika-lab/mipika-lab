@@ -25,8 +25,15 @@ class Tables(HTMLParser):
 
 def main():
     html,base=get(BASE)
-    candidates=[r for r in discover(html,base) if any(k in r['label'] for k in ('直前','展示'))]
+    candidates=[r for r in discover(html,base) if r['label'].strip() in ('直前情報','展示情報') and '/modules/news/' not in r['url']]
     report=[]
+    Path('amagasaki-home.html').write_text(html,encoding='utf-8')
+    # The homepage can use buttons or JavaScript rather than ordinary links.
+    import re
+    from bs4 import BeautifulSoup
+    soup=BeautifulSoup(html,'html.parser')
+    controls=[dict(tag=e.name,attrs=e.attrs,html=str(e)[:1600]) for e in soup.find_all(['a','button','li','input','iframe','script']) if (e.get_text(' ',strip=True) in ('直前情報','展示情報') or e.name in ('iframe','script'))]
+    Path('amagasaki-navigation-review.json').write_text(json.dumps(controls,ensure_ascii=False,indent=2),encoding='utf-8')
     for i,link in enumerate(candidates[:6]):
         try:
             html,url=get(link['url'])
