@@ -78,6 +78,9 @@ def main():
         attach(snapshot)
     if os.environ.get('MIPIKA_TIDE_CONTEXT')=='1':
         attach_tides(snapshot)
+    if os.environ.get('MIPIKA_ORIGINAL_EXHIBITION_PREVIEW')=='1':
+        from collect_original_exhibition_preview_v2 import attach_original_preview
+        attach_original_preview(snapshot)
     api_key=os.environ.get('YOUTUBE_API_KEY')
     videos={}
     for race in snapshot['races']:
