@@ -1,0 +1,94 @@
+name: V2 Rebuild 189 Race Analytics
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/rebuild-history-189-v2.yml'
+permissions:
+  contents: write
+concurrency:
+  group: v2-history-rebuild
+  cancel-in-progress: false
+jobs:
+  field-and-winner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: pip install lhafile
+      - run: python scripts/fetch_racer_registry_v2.py
+      - run: python scripts/enrich_analysis_targets_v2.py
+      - run: python scripts/build_field_analysis_v2.py
+      - run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.load(open('field-analysis-v2.json'))
+          assert d['all']['total']==189 and len(d['race_fields'])==189
+          assert d['unknown']['total']==0
+          assert sum(d[k]['total'] for k in ('women','mixed','unknown'))==189
+          Path('data/field-analysis-v2.json').write_text(json.dumps(d,ensure_ascii=False,indent=2))
+          Path('data/winner-course-analysis-v2.json').write_text(json.dumps(d['all'],ensure_ascii=False,indent=2))
+          print({k:d[k]['total'] for k in ('all','women','mixed','unknown')})
+          PY
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/field-analysis-v2.json data/winner-course-analysis-v2.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Rebuild field and winner analysis for 189 races"
+            git pull --rebase origin redesign-v2
+            git push origin HEAD:redesign-v2
+          fi
+  period:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import re,json
+          from pathlib import Path
+          from extract_analysis_targets_v2 import extract
+          from race_period_stats_v2 import group
+          html=Path('index.html').read_text()
+          rows=extract(html)
+          assert not rows['unresolved'] and len(rows['races'])==189
+          for r in rows['races']:
+              assert r['date'] and r['venue'] and r['race']
+          new=[r for r in rows['races'] if r['date']>='2026-11-01']
+          verified=json.load(open('data/amagasaki-november-reviewed-v2.json'))['records']
+          assert len(new)==len(verified)==10
+          assert {(r['date'],r['venue'],r['race'],r['course'],r['finish']) for r in new}=={(r['date'],r['venue'],r['race'],r['course'],r['finish']) for r in verified}
+          stats=group(verified)[0]
+          assert stats['starts']==10 and stats['wins']==2 and stats['top2']==4 and stats['f_count']==0
+          print(json.dumps(stats,ensure_ascii=False))
+          PY
+  weather:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import json
+          from pathlib import Path
+          from concurrent.futures import ThreadPoolExecutor
+          from build_official_weather_preview_v2 import collect
+          from build_weather_condition_stats_v2 import summarize
+          new=json.load(open('data/amagasaki-november-reviewed-v2.json'))['records']
+          targets=[r for r in new if r['finish'] in '123456']
+          assert len(targets)==9
+          with ThreadPoolExecutor(max_workers=2) as pool: rows=list(pool.map(collect,targets))
+          Path('november-weather-review.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2))
+          assert all(r['verified'] for r in rows)
+          print('New official weather verified:',len(rows))
+          print(summarize(rows))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: november-weather-review
+          path: november-weather-review.json
