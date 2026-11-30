@@ -8,6 +8,7 @@ function add(course,finish,date,race){records.push({dataset:{course:String(cours
 for(let i=1;i<=12;i++)add(3,(i-1)%6+1,'2026-11-29',i);
 add(3,'中止','2026-11-30',1);add(3,'欠場','2026-11-30',2);add(3,'F','2026-11-30',3);
 add(1,1,'2026-11-28',1);
+for(const c of [2,4,5,6])add(c,2,'2026-11-28',c);
 vm.runInNewContext(code,{document:{getElementById:()=>root,querySelectorAll:()=>records,createElement:node}});
 assert.equal(buttons.children.length,6);
 assert.match(out.children[0].textContent,/登録 1走・直近1走/);
@@ -18,5 +19,20 @@ assert.match(out.children[1].textContent,/1着 1回｜2着 1回｜3着 1回｜4�
 assert.equal(out.children[2].children[3].textContent,'F');
 assert.equal(out.children[3].children[1].textContent,'尼崎 12R');
 assert.equal(buttons.children[2]['aria-pressed'],'true');
-buttons.children[5].click();assert.match(out.children[0].textContent,/登録 0走・直近0走/);assert.equal(out.children.length,2);
+buttons.children[5].click();assert.match(out.children[0].textContent,/登録 1走・直近1走/);assert.equal(out.children.length,3);
+for(let c=1;c<=6;c++){
+  buttons.children[c-1].click();
+  for(const row of out.children.slice(2)){
+    const nav=row.children[4];
+    assert.equal(nav.children[0].href,'https://boatcast.jp/');
+    assert.equal(nav.children[0].target,'_blank');
+    assert.equal(nav.children[0].rel,'noopener noreferrer');
+    assert.match(nav.children[1].textContent,/公開状況未確認/);
+  }
+}
 console.log('PASS: course history sorting, ten-start limit, finish counts, exclusions, course switching and empty state');
+
+records.length=0;
+buttons.replaceChildren();out.replaceChildren();
+vm.runInNewContext(code,{document:{getElementById:()=>root,querySelectorAll:()=>records,createElement:node}});
+buttons.children[5].click();assert.match(out.children[0].textContent,/登録 0走・直近0走/);assert.equal(out.children.length,2);
