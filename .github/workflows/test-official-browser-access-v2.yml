@@ -1,12 +1,6 @@
 name: V2 Official Browser Access Probe
 on:
-  pull_request:
-    branches: [main]
-    paths: ['.github/workflows/test-official-browser-access-v2.yml']
   workflow_dispatch:
-  push:
-    branches: [redesign-v2]
-    paths: ['.github/workflows/test-official-browser-access-v2.yml']
 permissions:
   contents: read
 jobs:
