@@ -1,0 +1,114 @@
+name: Research site browser checks
+on:
+  push:
+    branches: [main, live-odds-browser-probe]
+    paths: ['**.html', '**.js', 'data/**', 'gallery/**', '.github/workflows/research-site-browser-check.yml']
+  workflow_dispatch:
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 > /tmp/site.log 2>&1 &
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch();
+            const failures=[];
+            for(const viewport of [{width:393,height:852},{width:1280,height:900}]){
+              const page=await browser.newPage({viewport});
+              page.on('pageerror',e=>failures.push(e.message));
+              await page.goto('http://localhost:8765/index.html',{waitUntil:'load'});
+              await page.waitForTimeout(2500);
+              await page.waitForFunction(()=>document.querySelector('#v2-countdown-home')?.textContent.trim());
+              await page.waitForFunction(()=>document.querySelector('#v2-course-history .v2-course-output')?.textContent.trim());
+              await page.waitForFunction(()=>document.querySelector('#recent-metrics')?.textContent.trim());
+              await page.waitForFunction(()=>!document.querySelector('#v2-winner-analysis')?.textContent.includes('照合済み分析データを確認中'));
+              const winner=await page.locator('#v2-winner-analysis').innerText();
+              console.log('Winner analysis:',winner.slice(0,500));
+              if(/読み込め|取得失敗|集計エラー|データが不正/.test(winner))failures.push(winner);
+              const gallery=page.locator('#gallery-grid');
+              await page.waitForFunction(()=>!document.querySelector('#gallery-grid')?.textContent.includes('読み込み中'));
+              if((await gallery.innerText()).includes('読み込めなかった'))failures.push('Gallery request failed');
+              for(const img of await gallery.locator('img').all()){
+                await img.scrollIntoViewIfNeeded();
+                await img.evaluate(el=>el.decode());
+                if(!(await img.evaluate(el=>el.naturalWidth>0)))failures.push('Gallery image failed');
+              }
+              const first=gallery.locator('button').first();
+              if(await first.count()){
+                await first.click();
+                await page.locator('#gallery-viewer[open]').waitFor();
+                await page.locator('#gallery-close').click();
+              }
+              const result=await page.evaluate(()=>({
+                odds:[...document.querySelectorAll('a[href]')].filter(a=>/odds(?:[-.]|$)/i.test(a.getAttribute('href'))).length,
+                broken:[...document.querySelectorAll('a[href^="#"]')].map(a=>a.getAttribute('href').slice(1)).filter(id=>id&&!document.getElementById(id)),
+                overflow:document.documentElement.scrollWidth>innerWidth+2,
+                gallery:!!document.querySelector('#gallery-grid'),
+                galleryImages:[...document.querySelectorAll('#gallery-grid img')].length,
+                countdown:!!document.querySelector('#v2-countdown-home'),
+                analysis:['v2-course-history','v2-winner-analysis','v2-weather-analysis'].every(id=>!!document.getElementById(id))
+              }));
+              console.log(viewport,result);
+              if(result.odds||result.broken.length||result.overflow||!result.gallery||!result.countdown||!result.analysis)failures.push(JSON.stringify(result));
+              const metrics=await page.evaluate(()=>{
+                const button=document.querySelector('#recent-period-analysis button[data-period="all"]');
+                if(!button)throw Error('Missing annual period');
+                button.click();
+                const rows=[...document.querySelectorAll('#log article.entry')].filter(e=>{
+                  const source=e.dataset.search||e.querySelector('strong')?.textContent||'';
+                  const date=source.match(/\d{4}-\d{2}-\d{2}/)?.[0];
+                  return date&&date>='2026-01-01'&&Number(e.dataset.course)>=1&&Number(e.dataset.course)<=6&&!/中止|不成立/.test(source+' '+e.dataset.finish);
+                });
+                const actual=Object.fromEntries([...document.querySelectorAll('#recent-metrics .recent-metric')].map(e=>[e.querySelector('small').textContent,e.querySelector('strong').textContent]));
+                const n=rows.length;
+                const pct=k=>n?(100*k/n).toFixed(1)+'%':'—';
+                const finishes=rows.map(e=>String(e.dataset.finish).trim());
+                const starts=rows.map(e=>{
+                  const detail=e.querySelector('.muted')?.textContent||'';
+                  if(e.dataset.finish?.toUpperCase()==='F'||/ST\s*F/i.test(detail))return null;
+                  const raw=detail.match(/ST\s*(F?\.?\d{1,2})/i)?.[1];
+                  return raw&&!/^F/i.test(raw)&&Number.isFinite(Number(raw))?Number(raw):null;
+                }).filter(x=>x!==null);
+                const expected={'出走数':n+'走','1着率':pct(finishes.filter(x=>x==='1').length),'2連対率':pct(finishes.filter(x=>['1','2'].includes(x)).length),'3連対率':pct(finishes.filter(x=>['1','2','3'].includes(x)).length),'平均ST':starts.length?(starts.reduce((a,b)=>a+b,0)/starts.length).toFixed(3).replace(/^0/,''):'—','F件数':rows.filter(e=>e.dataset.finish?.toUpperCase()==='F'||/ST\s*F/i.test(e.querySelector('.muted')?.textContent||'')).length+'件'};
+                return {actual,expected};
+              });
+              assert.deepEqual(metrics.actual,metrics.expected);
+              const links=await page.locator('a[href]').evaluateAll(nodes=>[...new Set(nodes.map(a=>a.href).filter(h=>/^https?:/.test(h)&&!h.startsWith(location.origin)))]);
+              for(const url of links){
+                const response=await page.request.get(url,{timeout:20000,failOnStatusCode:false});
+                console.log('External link',response.status(),url);
+                if([401,403,429].includes(response.status())){
+                  console.warn('UNVERIFIED external link (access restricted): '+url);
+                }else{
+                  assert.ok(response.status()<400,'External link failed: '+url);
+                }
+              }
+              console.log('Annual race count:',metrics);
+              await page.close();
+              const timer=await browser.newPage({viewport});
+              await timer.clock.install({time:new Date('2026-12-01T12:00:00+09:00')});
+              await timer.addInitScript(()=>localStorage.setItem('mihika5264_schedule_v21',JSON.stringify([{venue:'尼崎',start:'2026-12-01',end:'2026-12-01',raceDate:'2026-12-01',raceTime:'12:05',race:'1R',boat:'1'}])));
+              await timer.goto('http://localhost:8765/index.html',{waitUntil:'domcontentloaded'});
+              await timer.clock.pauseAt(new Date('2026-12-01T12:00:10+09:00'));
+              const read=()=>timer.locator('#v2-countdown-home').textContent();
+              assert.match(await read(),/00:04:5[01]/);
+              await timer.clock.runFor(10000);
+              assert.match(await read(),/00:04:4[01]/);
+              assert.equal(await read(),await timer.locator('#v2-countdown-schedule').textContent());
+              await timer.clock.runFor(300000);
+              assert.doesNotMatch(await read(),/出走予定まで/);
+              await timer.close();
+            }
+            await browser.close();
+            assert.deepEqual(failures,[]);
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
