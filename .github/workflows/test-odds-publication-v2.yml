@@ -1,0 +1,36 @@
+name: V2 Odds Publication Tests
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - 'scripts/stage_odds_v2.py'
+      - 'scripts/serve_odds_v2_dev.py'
+      - 'scripts/test_serve_odds_v2_dev.py'
+      - 'scripts/run_odds_delivery_v2.py'
+      - 'scripts/test_run_odds_delivery_v2.py'
+      - 'scripts/test_stage_odds_v2.py'
+      - '.github/workflows/test-odds-publication-v2.yml'
+permissions:
+  contents: read
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify local snapshot staging
+        run: |
+          set -o pipefail
+          python -m unittest discover -s scripts -p test_stage_odds_v2.py -v 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Verify delivery orchestration
+        run: |
+          set -o pipefail
+          python -m unittest discover -s scripts -p test_run_odds_delivery_v2.py -v 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Verify HTTP snapshot delivery
+        run: |
+          set -o pipefail
+          python -m unittest discover -s scripts -p test_serve_odds_v2_dev.py -v 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

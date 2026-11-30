@@ -1,0 +1,64 @@
+name: V2 Real Odds UI Integration
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-real-odds-ui-v2.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  real-snapshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: full-day-odds-diagnostics
+          run-id: 46343822271
+          github-token: ${{ github.token }}
+          path: odds-evidence
+      - name: Verify actual snapshot values and safe reference-only behavior
+        run: |
+          node <<'JS'
+          const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+          const html=fs.readFileSync('odds.html','utf8');
+          const code=html.slice(html.indexOf('async function fetchToday(){'),html.indexOf('$("generate").onclick='));
+          const venues="桐生 戸田 江戸川 平和島 多摩川 浜名湖 蒲郡 常滑 津 三国 びわこ 住之江 尼崎 鳴門 丸亀 児島 宮島 徳山 下関 若松 芦屋 福岡 唐津 大村".split(' ');
+          const types=["3連単","3連複","2連単","2連複","拡連複","単勝","複勝"];
+          const kinds=["trifecta","trio","exacta","quinella","quinella_place","win","place"];
+          const dir='odds-evidence/20261128';
+          const files=fs.readdirSync(dir).filter(x=>/^\d{2}-\d{2}\.json$/.test(x));
+          assert.equal(files.length,126);
+          let checked=0,values=0,reference=0,applied=0;
+          async function run(d,i,age){
+            const kind=kinds[i],map=d.odds[kind]||{};
+            const valid=e=>e&&typeof e.lower==='number'&&typeof e.upper==='number'&&Number.isFinite(e.lower)&&Number.isFinite(e.upper)&&e.lower>0&&e.upper>=e.lower;
+            const entries=Object.entries(map).filter(([,e])=>valid(e));
+            assert(entries.length>0,[d.venue,d.race,kind]);
+            const tickets=entries.map(([key])=>key);
+            const elements=Object.fromEntries(['todayStatus','fetchToday','oddsCaptured','oddsChecked','venue','race','type'].map(k=>[k,{textContent:'',value:''}]));
+            elements.venue.value=venues[d.venue-1];elements.race.value=d.race+'R';elements.type.value=types[i];
+            let actual=null;
+            const inputs=tickets.map(()=>({value:'old'}));
+            const now=Date.parse(d.checked_at)+age;
+            assert(Number.isFinite(now));
+            const context=vm.createContext({$:id=>elements[id],types,venues,tickets,busyToday:false,imported:false,tokyoDate:()=>d.date,clockJST:()=>'',tickOdds:()=>{},resetOddsDelta:()=>{},calculate:()=>{},applyOdds:found=>{actual=found},document:{querySelectorAll:()=>inputs},Date:class extends Date{static now(){return now}},fetch:async url=>{assert.equal(url,'./data/odds_v2/'+d.date.replaceAll('-','')+'/'+String(d.venue).padStart(2,'0')+'-'+String(d.race).padStart(2,'0')+'.json');return {ok:true,json:async()=>d}}});
+            await vm.runInContext(code+'\nfetchToday()',context);
+            const status=elements.todayStatus.textContent;
+            assert(!status.startsWith('取得できません'),status);
+            const expected=age<=30000&&d.is_fixed===false;
+            if(expected){assert(actual);assert.equal(actual.size,entries.length);for(const [k,e] of entries)assert.equal(actual.get(k),e.lower);applied++;}
+            else{assert.equal(actual,null);assert(inputs.every(x=>x.value===''));assert.match(status,/参考表示のみ/);reference++;}
+            const lines=new Set(status.split('\n'));
+            for(const [k,e] of entries){const formatted=e.lower===e.upper?String(e.lower):e.lower+'〜'+e.upper;assert(lines.has(k+'｜'+formatted+'倍｜通常取得'),[d.venue,d.race,kind,k]);values++;}
+            assert.equal(elements.oddsCaptured.textContent,'データ取得日時：'+d.checked_at);
+            checked++;
+          }
+          (async()=>{for(const f of files){const d=JSON.parse(fs.readFileSync(path.join(dir,f),'utf8'));for(let i=0;i<7;i++){await run(d,i,0);await run(d,i,31000);}}assert.equal(checked,1764);console.log({checked,values,reference,applied});})().catch(e=>{console.error(e);process.exitCode=1});
+          JS

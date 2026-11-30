@@ -1,0 +1,279 @@
+name: V2 Odds Refresh
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/refresh-odds-v2.yml'
+permissions:
+  contents: read
+concurrency:
+  group: v2-odds-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+      - run: composer require boatrace/scraper-boatcast --no-interaction --no-progress
+      - run: echo "RACE_DATE=$(TZ=Asia/Tokyo date +%F)" >> "$GITHUB_ENV"
+      - name: Verify timestamped supplemental odds
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          from official_zero_odds_v2 import build_supplement
+          missing={'exacta':['3-6','1-2'],'quinella':['5-6'],'place':['1','2','3','4'],'win':['4']}
+          observed={'exacta':{'3-6':'598.5','1-2':'欠場'},'quinella':{'5-6':'100.5'},'place':{'1':'1.2-2.3','2':'0.0-0.0','3':'2.3-1.2','4':None},'win':{'4':'52.5'}}
+          evidence={'observed':observed,'observed_at':{k:'2026-11-29T10:36:00+00:00' for k in observed}}
+          s=build_supplement(missing,evidence)
+          assert s['exacta']['3-6']['lower']==598.5
+          assert s['quinella']['5-6']['upper']==100.5
+          assert s['win']['4']['lower']==52.5
+          assert s['exacta']['1-2']['status']=='withdrawn'
+          assert s['place']['2']['status']=='zero_display'
+          assert s['place']['1']['upper']==2.3
+          assert '3' not in s['place'] and '4' not in s['place']
+          assert not build_supplement(missing,{'observed':observed})
+          print('PASS: numeric, range, withdrawal, zero, invalid and missing timestamp')
+          PY
+      - name: Verify live source display classification
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          from check_odds_v2 import classify_raw_displays
+          result={'status':'incomplete','missing':{'win':['1','2','3'],'place':['4','5']},'unexpected':{'win':[],'place':[]}}
+          snapshot={'diagnostics':{'win':{'rejected':{'1':'0.0','2':'欠場','3':None}},'place':{'rejected':{'4':'0.0-0.0','5':{'lower_limit':None,'upper_limit':None}}}}}
+          checked=classify_raw_displays(snapshot,result)
+          assert checked['missing']=={'win':['3'],'place':['5']}
+          assert checked['status']=='incomplete'
+          assert checked['source_withdrawal_displays']['win']==['2']
+          assert checked['source_zero_displays']['place']==['4']
+          print('PASS: explicit tokens distinguished from unknown nulls')
+          PY
+      - name: Verify trio alignment regression
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          from itertools import combinations
+          from official_zero_odds_v2 import parse_multi
+          boats=list('123456')
+          rows=[[x for a in boats for x in (a,'name')]]
+          zeros={'1-4-6','1-5-6','2-5-6'}
+          for b in boats[1:-1]:
+              for j,c in enumerate(x for x in boats if x>b):
+                  row=[]
+                  for a in boats:
+                      if a<b:
+                          row.extend(([b] if j==0 else [])+[c,'0.0' if '-'.join((a,b,c)) in zeros else '2.0'])
+                      else:
+                          row.extend(['']*(3 if j==0 else 2))
+                  rows.append(row)
+          assert set(parse_multi(rows,'odds3f')['trio'])==zeros
+          rows[1][0]='6'
+          try:
+              parse_multi(rows,'odds3f')
+          except ValueError:
+              pass
+          else:
+              raise AssertionError('Invalid key accepted')
+          print('PASS: trio alignment and invalid key rejection')
+          PY
+      - name: Verify adaptive refresh interval boundaries
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import datetime as dt
+          import tempfile,json
+          from pathlib import Path
+          from collect_odds_v2_all import refresh_interval,staggered_interval,is_due,JST
+          now=dt.datetime(2026,11,29,12,0,tzinfo=JST)
+          day=now.date()
+          cases=[(1,30),(300,30),(301,60),(900,60),(901,180),(1800,180),(1801,300)]
+          with tempfile.TemporaryDirectory() as tmp:
+              p=Path(tmp)/'snapshot.json'
+              for remaining,interval in cases:
+                  assert refresh_interval(remaining)==interval
+                  deadline=now+dt.timedelta(seconds=remaining)
+                  for age,expected in [(interval-1,False),(interval,True),(interval+1,True),(-1,True)]:
+                      p.write_text(json.dumps(dict(date=day.isoformat(),venue=1,race=1,checked_at=(now-dt.timedelta(seconds=age)).isoformat())))
+                      assert is_due(p,now,deadline,day,1,1)==expected,(remaining,age)
+              p.write_text('{}')
+              assert is_due(p,now,deadline,day,1,1)
+              p.unlink()
+              assert is_due(p,now,deadline,day,1,1)
+          for remaining,interval in cases:
+              values={staggered_interval(remaining,v,r) for v in range(1,25) for r in range(1,13)}
+              assert all(30<=x<=interval and x%30==0 for x in values)
+              assert len(values)=={30:1,60:2,180:4,300:6}[interval]
+          print('PASS: 37 adaptive interval and snapshot checks plus stagger bounds')
+          PY
+      - run: time python scripts/collect_deadlines.py --date "$RACE_DATE" --max-age-seconds 300
+      - name: Verify deadline cache reuse
+        run: time python scripts/collect_deadlines.py --date "$RACE_DATE" --max-age-seconds 300
+      - name: Benchmark five-minute priority odds
+        run: time python scripts/collect_odds_v2_all.py --date "$RACE_DATE" --within-minutes 5 --supplement
+      - run: time python scripts/collect_odds_v2_all.py --date "$RACE_DATE" --supplement
+      - name: Benchmark all-window adaptive refresh
+        run: |
+          python - <<'PY'
+          import os,time,subprocess,json
+          from pathlib import Path
+          root=Path('data/odds_v2')/os.environ['RACE_DATE'].replace('-','')
+          rows=[]
+          start=time.monotonic()
+          for i in range(21):
+              time.sleep(max(0,start+i*30-time.monotonic()))
+              began=time.monotonic()
+              result=subprocess.run(['python','scripts/collect_odds_v2_all.py','--date',os.environ['RACE_DATE'],'--due-only','--supplement'])
+              elapsed=time.monotonic()-began
+              report=json.loads((root/'due-collection-coverage.json').read_text())
+              checks=[v for v in report['races'].values() if 'supplement_status' in v]
+              uncovered=sum(v['supplement_uncovered'] for v in checks)
+              review=sum(v['supplement_status']=='review' for v in checks)
+              rows.append(dict(supplement_checked=len(checks),supplement_uncovered=uncovered,supplement_review=review,cycle=i+1,targets=report['targets'],failed=report['failed'],seconds=round(elapsed,3),start_delay=round(began-start-i*30,3),exit=result.returncode))
+              (root/'adaptive-cycles.json').write_text(json.dumps(rows))
+          PY
+      - name: Summarize adaptive refresh
+        if: always()
+        run: |
+          python - <<'PY'
+          import os,json
+          from pathlib import Path
+          p=Path('data/odds_v2')/os.environ['RACE_DATE'].replace('-','')/'adaptive-cycles.json'
+          rows=json.loads(p.read_text())
+          lines=['### All-window adaptive benchmark','| Cycle | Targets | Failed | Seconds | Start delay |','|---:|---:|---:|---:|---:|']
+          lines += ['| '+' | '.join(str(r[k]) for k in ('cycle','targets','failed','seconds','start_delay'))+' |' for r in rows]
+          passed=len(rows)==21 and sum(r['targets'] for r in rows)>0 and all(not r['exit'] and not r['failed'] and r['seconds']<30 and r['start_delay']<1 for r in rows)
+          lines += ['Verdict: '+('PASS (timing only)' if passed else 'REVIEW')]
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f: f.write('\n'.join(lines)+'\n')
+          checked=sum(r['supplement_checked'] for r in rows)
+          uncovered=sum(r['supplement_uncovered'] for r in rows)
+          review=sum(r['supplement_review'] for r in rows)
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write(f'\n\nSupplement observations: {checked}; uncovered: {uncovered}; review races: {review}\n')
+              f.write('Integrated supplement verdict: '+('PASS (separate observations)' if checked and not uncovered and not review else 'REVIEW')+'\n')
+          if not passed or not checked or uncovered or review: raise SystemExit(1)
+          PY
+      - name: Summarize collection coverage
+        if: always()
+        run: |
+          python - <<'PY'
+          import os,json
+          from pathlib import Path
+          from collections import Counter
+          p=Path('data/odds_v2')/os.environ['RACE_DATE'].replace('-','')/'collection-coverage.json'
+          if not p.exists():
+              raise SystemExit('Collection report unavailable')
+          d=json.loads(p.read_text())
+          counts=Counter(x['status'] for x in d['races'].values())
+          lines=['### Odds refresh coverage',f"Targets: {d['targets']}",f"Failed: {d['failed']}"]+[f'{k}: {v}' for k,v in sorted(counts.items())]
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:
+              out.write('\n\n'.join(lines)+'\n')
+          PY
+      - name: Audit live missing odds against official zero displays
+        if: always()
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import os,json,time,subprocess
+          from pathlib import Path
+          from concurrent.futures import ThreadPoolExecutor
+          from official_zero_odds_v2 import fetch_zero, build_supplement
+          from validate_odds_v2 import classify
+          root=Path('data/odds_v2')/os.environ['RACE_DATE'].replace('-','')
+          rows=[]
+          for p in sorted(root.glob('[0-9][0-9]-[0-9][0-9].json'),key=lambda p:p.stat().st_mtime,reverse=True):
+              s=json.loads(p.read_text())
+              if s.get('is_fixed') is not False: continue
+              missing={k:v for k,v in classify(s)['missing'].items() if v}
+              kinds=set(missing)
+              if not kinds: continue
+              row=dict(race=p.stem)
+              try:
+                  # Preserve benchmark snapshots; refresh only for this isolated audit.
+                  original=p.read_bytes()
+                  try:
+                      subprocess.run(['php','scripts/collect_odds_v2.php',s['date'],str(s['venue']),str(s['race'])],check=True,timeout=45,capture_output=True)
+                      s=json.loads(p.read_text())
+                  finally:
+                      p.write_bytes(original)
+                  missing={k:v for k,v in classify(s)['missing'].items() if v}
+                  kinds=set(missing)
+                  row.update(checked_at=s.get('checked_at'),missing=missing,is_fixed=s.get('is_fixed'))
+                  began=time.monotonic()
+                  evidence={'zero_odds':{},'sources':{},'observed':{},'observed_at':{}}
+                  row['page_errors']={}
+                  groups=[g for g in ({'win','place'},{'exacta','quinella'},{'quinella_place'},{'trio'},{'trifecta'}) if kinds.intersection(g)]
+                  with ThreadPoolExecutor(max_workers=3) as pool:
+                      jobs=[(g,pool.submit(fetch_zero,s['date'],int(s['venue']),int(s['race']),g)) for g in groups]
+                      for group,job in jobs:
+                          try:
+                              part=job.result()
+                              for field in evidence: evidence[field].update(part[field])
+                          except Exception as e:
+                              row['page_errors'][','.join(sorted(group))]=str(e)
+                  row['official_zero_at_audit']={k:sorted(set(missing[k])&set(evidence['zero_odds'].get(k,[]))) for k in sorted(kinds)}
+                  row['sources']=evidence['sources']
+                  row['supplement']=build_supplement(missing,evidence)
+                  row['supplement_numeric_count']=sum(e['status']=='numeric' for values in row['supplement'].values() for e in values.values())
+                  row['supplement_uncovered']=sum(key not in row['supplement'].get(kind,{}) for kind,keys in missing.items() for key in keys)
+                  row['audit_seconds']=round(time.monotonic()-began,3)
+                  row['unresolved']={k:sorted(set(v)-set(row['official_zero_at_audit'].get(k,[]))) for k,v in missing.items()}
+                  row['official_withdrawn_keys']={k:sorted(key for key in keys if evidence['observed'].get(k,{}).get(key)=='欠場') for k,keys in row['unresolved'].items()}
+                  row['unresolved']={k:sorted(set(keys)-set(row['official_withdrawn_keys'][k])) for k,keys in row['unresolved'].items()}
+                  row['unresolved_official_values']={k:{key:evidence['observed'].get(k,{}).get(key) for key in keys} for k,keys in row['unresolved'].items() if keys}
+                  row['raw_diagnostics']={k:{key:s.get('diagnostics',{}).get(k,{}).get('rejected',{}).get(key) if isinstance(s.get('diagnostics',{}).get(k,{}).get('rejected',{}),dict) else None for key in keys} for k,keys in row['unresolved'].items() if keys}
+                  if any(row['unresolved'].values()):
+                      original=p.read_bytes()
+                      try:
+                          subprocess.run(['php','scripts/collect_odds_v2.php',s['date'],str(s['venue']),str(s['race'])],check=True,timeout=45,capture_output=True)
+                          retry=json.loads(p.read_text())
+                          row['retry_values']={k:{key:retry.get('odds',{}).get(k,{}).get(key) for key in keys} for k,keys in row['unresolved'].items() if keys}
+                          row['retry_checked_at']=retry.get('checked_at')
+                          row['retry_diagnostics']=retry.get('diagnostics',{})
+                      finally:
+                          p.write_bytes(original)
+              except Exception as e:
+                  row['error']=str(e)
+              rows.append(row)
+              if len(rows)>=8: break
+              time.sleep(1)
+          (root/'live-zero-audit.json').write_text(json.dumps(rows,ensure_ascii=False))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('\n### Immediate missing odds audit (separate observations)\n')
+              f.write(f'Sampled races: {len(rows)}; errors: {sum("error" in r for r in rows)}\n\n')
+              for r in rows:
+                  f.write('- Confirmed withdrawal display keys '+r['race']+': '+str(sum(len(v) for v in r.get('official_withdrawn_keys',{}).values()))+'\n')
+                  f.write('- '+r['race']+': '+json.dumps({k:r[k] for k in ('official_zero_at_audit','unresolved','audit_seconds','page_errors','raw_diagnostics','supplement_numeric_count','supplement_uncovered','unresolved_official_values','retry_values','retry_checked_at','error') if k in r},ensure_ascii=False)+'\n')
+              f.write('\nSeparate requests may observe changing odds; zero matches are evidence, not proof of the original value. Other missing entries remain unresolved.\n')
+          page_errors=sum(len(r.get('page_errors',{})) for r in rows)
+          errors=sum('error' in r for r in rows)
+          unresolved=sum(len(v) for r in rows for v in r.get('unresolved',{}).values())
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write(f'\nPage errors: {page_errors}; audit errors: {errors}; unresolved keys: {unresolved}\n')
+              f.write('Audit verdict: '+('PASS (sampled zero or withdrawal display matches only)' if rows and not (page_errors or errors or unresolved) else 'REVIEW')+'\n')
+          uncovered=sum(r.get('supplement_uncovered',0) for r in rows)
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write(f'\nPrimary unresolved: {unresolved}; supplemental uncovered: {uncovered}\n')
+              f.write('Supplement audit verdict: '+('PASS (separate observations)' if rows and not (page_errors or errors or uncovered) else 'REVIEW')+'\n')
+          if not rows or page_errors or errors or uncovered:
+              raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v2-refresh-snapshots
+          path: |
+            data/deadlines/
+            data/odds_v2/
+          retention-days: 3
+
+# Diagnostic rerun after live odds classification update.
+
+# Benchmark bounded deadline collection concurrency.
+
+# Benchmark bounded odds collection concurrency.

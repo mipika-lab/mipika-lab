@@ -1,0 +1,47 @@
+name: V2 Weather Analysis and Venue Metadata Preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-weather-analysis-metadata-v2.yml'
+      - 'scripts/test_weather_analysis_browser_v2.py'
+      - 'v2-weather-analysis.js'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - run: |
+          set -o pipefail
+          python scripts/test_weather_analysis_browser_v2.py | tee -a "$GITHUB_STEP_SUMMARY"
+  metadata-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: python scripts/audit_venue_tidal_range_v2.py
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import json
+          from pathlib import Path
+          from collections import Counter
+          from merge_venue_water_metadata_v2 import merge
+          d=merge(json.loads(Path('data/venue-tide-registry-v2.json').read_text()),json.loads(Path('venue-tidal-range-review.json').read_text()))
+          p=Path('metadata-preview/data/venue-tide-registry-v2.json')
+          p.parent.mkdir(parents=True,exist_ok=True)
+          p.write_text(json.dumps(d,ensure_ascii=False,indent=2),encoding='utf-8')
+          assert len(d['venues'])==24
+          print(Counter(r['water_quality'] for r in d['venues']))
+          print(Counter(r['published_tidal_range'] for r in d['venues']))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-venue-metadata-preview
+          path: metadata-preview/

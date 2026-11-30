@@ -1,0 +1,46 @@
+name: V2 Tide Parser and Relative Wind Models
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-tide-wind-model-v2.yml'
+      - 'scripts/parse_jma_tide_v2.py'
+      - 'scripts/build_relative_wind_v2.py'
+permissions:
+  contents: read
+jobs:
+  tide:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          from parse_jma_tide_v2 import parse_day
+          row=''.join(f'{i-10:3d}' for i in range(24))+'261130TK'+'1034163'+'9999999'*3+'0421 95'+'9999999'*3
+          d=parse_day(row,'2026-11-30','TK')
+          assert len(d['samples'])==24
+          assert d['samples'][0]['height_cm']==-10
+          assert d['samples'][-1]['height_cm']==13
+          assert [x['kind'] for x in d['extrema']]==['low','high']
+          assert d['extrema'][1]['height_cm']==163
+          for bad in (row+row, row[:-1], row.replace('TK','OS')):
+              try:parse_day(bad,'2026-11-30','TK')
+              except ValueError:pass
+              else:raise AssertionError('Invalid row accepted')
+          print('Tide parser fixture assertions passed')
+          PY
+  wind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          from build_relative_wind_v2 import relative_wind as w
+          for bearing,expected in [(0,'head'),(90,'from_right'),(180,'tail'),(270,'from_left'),(359,'head')]:
+              assert w(4,bearing,0)==expected
+          assert w(0,None,None)=='calm'
+          assert w(4,None,0) is None
+          assert w(4,90,90)=='head'
+          print('8 wind assertions passed')
+          PY

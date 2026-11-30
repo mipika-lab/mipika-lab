@@ -1,0 +1,37 @@
+name: V2 Deadline and Target Test
+on:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-odds-v2-all.yml'
+      - 'scripts/collect_deadlines.py'
+      - 'scripts/collect_odds_v2_all.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile scripts/collect_deadlines.py scripts/collect_odds_v2_all.py
+      - run: python scripts/collect_deadlines.py
+      - run: python scripts/collect_odds_v2_all.py --dry-run --include-closed
+      - name: Inspect deadline coverage
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          day=datetime.now(ZoneInfo('Asia/Tokyo')).strftime('%Y%m%d')
+          d=json.loads(Path(f'data/deadlines/{day}.json').read_text())
+          assert len(d['venues'])==24
+          for venue,v in d['venues'].items():
+              print(venue,v['status'],sum(bool(t) for t in v['races'].values()),v.get('error',''))
+          assert any(v['status']=='parsed' for v in d['venues'].values()), 'No verified venue'
+          PY

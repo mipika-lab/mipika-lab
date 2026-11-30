@@ -1,0 +1,38 @@
+name: V2 Delivery Origin Contract
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-delivery-origin-v2.yml'
+      - 'odds.html'
+permissions:
+  contents: read
+jobs:
+  origin-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node <<'JS'
+          const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+          const html=fs.readFileSync('odds.html','utf8');
+          const start=html.indexOf('const V2_DELIVERY_ORIGIN=');
+          const end=html.indexOf('\n}',start)+2;
+          assert(start>=0&&end>start);
+          const src=html.slice(start,end);
+          const get=(origin,path)=>{
+            const ctx=vm.createContext({URL,path});
+            vm.runInContext(src.replace('const V2_DELIVERY_ORIGIN="";',()=> 'const V2_DELIVERY_ORIGIN='+JSON.stringify(origin)+';'),ctx);
+            return vm.runInContext('v2DeliveryURL(path)',ctx);
+          };
+          for(const path of ['data/odds_v2/20261130/13-08.json','data/deadlines/20261130.json']){
+            assert.equal(get('',path),'./'+path);
+            assert.equal(get('https://example.invalid',path),'https://example.invalid/'+path);
+            for(const bad of ['http://example.invalid','https://user:pass@example.invalid','https://example.invalid/private','https://example.invalid/?x=1','https://example.invalid/#x'])assert.throws(()=>get(bad,path));
+          }
+          for(const path of ['data/../private.json','data/odds_v2/20261130/25-08.json','data/odds_v2/20261130/13-13.json','data/odds_supplement_v2/20261130/13-08.json','https://example.invalid/data/deadlines/20261130.json','data/deadlines/20261130.json?x=1'])assert.throws(()=>get('',path));
+          assert(html.includes('const url=v2DeliveryURL("data/odds_v2/'));
+          assert(html.includes('fetch(v2DeliveryURL("data/deadlines/'));
+          console.log('PASS: same-origin default, explicit HTTPS, strict routes and both call sites');
+          JS

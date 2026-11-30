@@ -1,0 +1,34 @@
+/* V2 visual foundation; legacy data and scripts remain unchanged. */
+:root{color-scheme:dark;--v2-bg:#101722;--v2-panel:#192536;--v2-border:#35465d;--v2-text:#edf3fa;--v2-muted:#aabbd0;--v2-accent:#80b5ff}
+html body{background:var(--v2-bg);color:var(--v2-text);padding-bottom:calc(82px + env(safe-area-inset-bottom));}
+body header{background:#142236;color:var(--v2-text);border-bottom:1px solid var(--v2-border);padding:22px 18px}
+body header h1{letter-spacing:.08em}
+body main{max-width:1100px;padding:16px}
+body section{border-color:var(--v2-border);scroll-margin-top:16px}
+body a{color:var(--v2-accent)}
+body nav{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:1000;display:flex;justify-content:space-around;gap:3px;padding:8px 6px calc(8px + env(safe-area-inset-bottom));background:#142236;border-top:1px solid var(--v2-border);overflow-x:auto}
+body nav a{flex:1;min-width:0;text-align:center;white-space:normal;background:transparent;color:var(--v2-text);font-size:10px;padding:8px 2px;border-radius:8px;line-height:1.4}
+body nav a::before{content:attr(data-emoji);display:block;font-size:18px;margin-bottom:3px}
+body nav a:hover,body nav a:focus-visible{background:#263b56;color:var(--v2-accent)}
+body :is(.panel,.stat,.entry,.home-dashboard,.home-block,.home-feature,.home-schedule-card,.recent-panel,.forecast-panel,.condition-panel,.data-category,.analysis-fold,.course-panel,.stats-card,.course-mini-card,.st-period-card,.st-period-overall,.st-period-change,.st-overall-card,.st-course-card,.meeting-mini-card,.sched-card,.ticket-lab,.tl-odds-box,.tl-item,.note,.finish,.recent-metric,.forecast-focus-item){background:var(--v2-panel);color:var(--v2-text);border-color:var(--v2-border)}
+body :is(.muted,.home-eyebrow,.recent-note,.tl-muted,.st-period-card small,.st-period-overall small,footer){color:var(--v2-muted)}
+body :is(input,select,textarea){background:#101b2a;color:var(--v2-text);border-color:var(--v2-border)}
+body :is(table,th,td){border-color:var(--v2-border)}
+body :is(th,td){color:var(--v2-text)}
+body th{background:#24364d}
+body :focus-visible{outline:2px solid var(--v2-accent);outline-offset:2px}
+@media(min-width:800px){body nav{justify-content:center}body nav a{flex:0 1 130px;font-size:12px}}
+
+/* Dashboard phase 2 */
+body .home-dashboard{display:flex;flex-direction:column;gap:14px;padding:0;background:transparent;border:0;box-shadow:none}body .home-intro{background:transparent;color:var(--v2-text);padding:8px 0}body .home-intro h3,body .home-intro p{color:var(--v2-text)}body .home-schedule-card,body .home-block{padding:16px;border-radius:14px;box-shadow:none}body .home-schedule-heading strong,body .home-block-head h3{color:var(--v2-text)}body .home-schedule-heading small,body .home-results-lead{color:var(--v2-muted)}body .home-schedule-details,body .home-shortcuts a{background:#22334a;color:var(--v2-text);border-color:var(--v2-border)}body .home-schedule-link,body .home-results-more,body .home-block-head a{color:var(--v2-accent)}body #home .hero{max-height:240px;object-fit:cover}body .v2-period{background:var(--v2-panel);border:1px solid var(--v2-border);border-radius:14px;padding:16px}body .v2-period-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:center}body .v2-period small{color:var(--v2-muted);font-size:11px}body .v2-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}body .v2-kpis div{background:#101b2a;border-radius:10px;padding:12px;color:var(--v2-muted);font-size:12px}body .v2-kpis strong{display:block;color:var(--v2-text);font-size:25px;font-variant-numeric:tabular-nums}body #recent-period-analysis{scroll-margin-top:16px}
+
+/* Course history and consistent lane palette */
+.v2-course-buttons{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:12px 0}.v2-course-buttons button{min-height:44px;border:2px solid transparent;border-radius:8px;font-weight:800}.v2-course-buttons button[aria-pressed=true],#forecast-course-picker button[aria-pressed=true]{outline:2px solid #80b5ff;outline-offset:2px}.v2-history-row{display:grid;grid-template-columns:1.2fr 1.2fr .8fr .6fr;gap:5px;padding:10px 0;border-top:1px solid var(--v2-border);font-size:12px;font-variant-numeric:tabular-nums}.v2-history-row span:last-child{font-weight:800;text-align:right}#v2-course-history{padding:16px;background:var(--v2-panel);border:1px solid var(--v2-border);border-radius:14px;margin:16px 0}
+body .v2-course-buttons [data-course="1"],body #forecast-course-picker [data-focus-course="1"]{background:#fff!important;color:#111!important;border-color:#68778a!important}
+body .v2-course-buttons [data-course="2"],body #forecast-course-picker [data-focus-course="2"]{background:#151515!important;color:#fff!important;border-color:#68778a!important}
+body .v2-course-buttons [data-course="3"],body #forecast-course-picker [data-focus-course="3"]{background:#c92f39!important;color:#fff!important;border-color:#68778a!important}
+body .v2-course-buttons [data-course="4"],body #forecast-course-picker [data-focus-course="4"]{background:#2365bb!important;color:#fff!important;border-color:#68778a!important}
+body .v2-course-buttons [data-course="5"],body #forecast-course-picker [data-focus-course="5"]{background:#f4d447!important;color:#111!important;border-color:#68778a!important}
+body .v2-course-buttons [data-course="6"],body #forecast-course-picker [data-focus-course="6"]{background:#16834c!important;color:#fff!important;border-color:#68778a!important}
+
+.v2-countdown{margin:12px 0;padding:12px;border:1px solid #35465d;border-radius:10px;background:#101b2a;color:#80b5ff;font-weight:800;font-size:clamp(14px,4vw,22px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}

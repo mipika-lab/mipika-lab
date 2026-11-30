@@ -1,0 +1,24 @@
+name: V2 Race Field Classification Tests
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - 'scripts/classify_race_field_v2.py'
+      - 'scripts/test_classify_race_field_v2.py'
+      - '.github/workflows/test-race-field-v2.yml'
+permissions:
+  contents: read
+jobs:
+  classification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify race field classification
+        run: |
+          set -o pipefail
+          python -m unittest discover -s scripts -p test_classify_race_field_v2.py -v 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

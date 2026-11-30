@@ -1,0 +1,195 @@
+name: V2 Release Readiness
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-release-readiness-v2.yml'
+      - 'gallery-admin.html'
+      - 'gallery-compress-v2.js'
+      - 'data/rating-reference-v2.json'
+      - 'v2-history-stats.js'
+      - 'data/f-hold-evidence-v2.json'
+      - 'index.html'
+      - 'v2-live-view.js'
+      - 'v2-course-history.js'
+      - 'scripts/collect_live_schedule_v2.py'
+permissions:
+  contents: read
+jobs:
+  data-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inventory analysis dependencies
+        run: |
+          python - <<'PY'
+          import json,sys
+          from pathlib import Path
+          sys.path.insert(0,'scripts')
+          from extract_analysis_targets_v2 import extract
+          required=['data/field-analysis-v2.json','data/winner-course-analysis-v2.json','data/weather-condition-analysis-v2.json']
+          missing=[]
+          for name in required:
+              p=Path(name)
+              if not p.is_file():
+                  missing.append(name)
+                  print('MISSING',name)
+              else:
+                  assert isinstance(json.loads(p.read_text()),dict)
+                  print('PRESENT',name)
+          assert not missing,missing
+          field=json.loads(Path(required[0]).read_text())
+          winner=json.loads(Path(required[1]).read_text())
+          weather=json.loads(Path(required[2]).read_text())
+          assert winner==field['all']
+          history=extract(Path('index.html').read_text())
+          assert not history['unresolved']
+          rows=history['races']
+          normal=sum(str(r['finish']) in ('1','2','3','4','5','6') for r in rows)
+          assert winner['total']==len(rows)==len(field['race_fields'])
+          assert set(field['race_fields'])=={f"{r['date']}:{r['venue']}:{r['race']}" for r in rows}
+          assert weather['normal_total']==normal
+          assert sum(g['starts'] for g in weather['groups'] if g['dimension']=='wind_speed')==normal
+          print('Cross-dataset totals and consistency verified')
+          PY
+  site-links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check local navigation and static assets
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from urllib.parse import urlsplit,unquote
+          from pathlib import Path
+          root=Path.cwd()
+          missing=[]
+          class Links(HTMLParser):
+              def handle_starttag(self,tag,attrs):
+                  for key,value in attrs:
+                      if key not in ('href','src') or not value or value.startswith('#'): continue
+                      u=urlsplit(value)
+                      if u.scheme or u.netloc or not u.path: continue
+                      p=(self.page.parent/unquote(u.path)).resolve()
+                      if root not in p.parents and p!=root: continue
+                      if not p.exists(): missing.append((self.page.name,u.path))
+          for name in ('index.html','odds.html','odds-status.html','odds-verify.html','nobori-mihika-data.html','gallery-admin.html'):
+              p=Links()
+              p.page=root/name
+              p.feed(p.page.read_text(encoding='utf-8'))
+          print('Missing local assets:',missing)
+          assert not missing
+          PY
+  latest-ui-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node scripts/test_odds_ui_v2.cjs
+          node scripts/test_deadline_ui_v2.cjs
+          python -m py_compile scripts/supervise_odds_v2.py scripts/run_supplement_batch_v2.py scripts/collect_odds_v2_all.py
+          python scripts/supervise_odds_v2.py --destination /tmp/v2-release-check
+          test -f deploy/v2/nginx-preview.conf
+          test -f docs/production-release-runbook-v2.md
+  delivery-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m unittest discover -s scripts -p test_stage_odds_v2.py -v
+          python -m unittest discover -s scripts -p test_run_odds_delivery_v2.py -v
+          python -m unittest discover -s scripts -p test_serve_odds_v2_dev.py -v
+  media-scope:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          for name in ('v2-live-view.js','v2-course-history.js','scripts/collect_live_schedule_v2.py'):
+              s=Path(name).read_text()
+              assert not any(x in s for x in ('boatcast.jp','youtube-nocookie','YOUTUBE_API_KEY','resolve_live_video_v2')),name
+          assert 'GalleryCompressV2' in Path('gallery-admin.html').read_text()
+          PY
+          node scripts/test_course_history_v2.cjs
+          node --test scripts/test_live_view_v2.cjs
+
+  full-site-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    env:
+      ENGINE: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps "$ENGINE"
+      - name: Verify complete pages without live services
+        run: |
+          python - <<'PY'
+          import os,threading,json
+          from pathlib import Path
+          from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+          from playwright.sync_api import sync_playwright,expect
+          server=ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler)
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          base=f'http://127.0.0.1:{server.server_port}'
+          out=Path('release-browser-review')
+          out.mkdir(exist_ok=True)
+          checked=0
+          total=json.loads(Path('data/field-analysis-v2.json').read_text())['all']['total']
+          normal=json.loads(Path('data/weather-condition-analysis-v2.json').read_text())['normal_total']
+          with sync_playwright() as pw:
+              browser=getattr(pw,os.environ['ENGINE']).launch()
+              for width in (375,768,1280):
+                  page=browser.new_page(viewport={'width':width,'height':900})
+                  errors=[]
+                  page.on('pageerror',lambda e:errors.append(str(e)))
+                  for name in ('index.html','odds.html','odds-status.html','odds-verify.html','nobori-mihika-data.html','gallery-admin.html'):
+                      response=page.goto(base+'/'+name,wait_until='domcontentloaded')
+                      assert response.status==200,name
+                      assert page.title(),name
+                      if name=='index.html':
+                          expect(page.locator('.v2-kpis > div').filter(has_text='F持ち数').locator('small')).to_contain_text('2026-11-17')
+                          expect(page.locator('.v2-kpis > div').filter(has_text='F持ち数').locator('strong')).to_have_text('確認中')
+                          ref=json.loads(Path('data/rating-reference-v2.json').read_text())
+                          if ref['period_start']=='2026-11-01' and ref['starts']==10 and page.locator('.v2-kpis > div').filter(has_text='出走数').locator('strong').inner_text()=='10走':
+                              page.clock.set_fixed_time(__import__('datetime').datetime(2026,11,30,12,tzinfo=__import__('datetime').timezone.utc))
+                              page.reload()
+                              expect(page.locator('.v2-period')).to_contain_text('外部参考値')
+                              expect(page.locator('.v2-period')).to_contain_text('公式確定値ではありません')
+                          expect(page.locator('#v2-course-history')).to_contain_text('出走メンバー分類：取得済み')
+                          expect(page.locator('#v2-winner-analysis')).to_contain_text(f'全レース｜対象 {total}走')
+                          expect(page.locator('#v2-weather-analysis')).to_contain_text(f'照合済み {normal} / 通常着順 {normal}走')
+                      if name=='gallery-admin.html':
+                          expect(page.get_by_role('link',name='GitHubで写真・動画を追加')).to_have_attribute('href','https://github.com/mipika-lab/mipika-lab/upload/redesign-v2/gallery')
+                      if name=='odds.html':
+                          expect(page.locator('#type option')).to_have_count(7)
+                      assert not errors,(name,width,errors)
+                      overflow=page.evaluate('document.documentElement.scrollWidth > innerWidth')
+                      print(name,width,'overflow:',overflow,flush=True)
+                      assert not overflow,(name,width)
+                      page.screenshot(path=str(out/f'{name}-{width}.png'),full_page=False)
+                      checked+=1
+                  page.close()
+              browser.close()
+          server.shutdown()
+          assert checked==18
+          print('Full page checks:',checked)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-browser-${{ matrix.engine }}
+          path: release-browser-review/

@@ -1,0 +1,125 @@
+name: V2 Winner Course Real Data Audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-winner-course-real-v2.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Reconcile historical source
+        run: python scripts/enrich_analysis_targets_v2.py
+      - name: Build verified analysis
+        run: python scripts/build_winner_course_analysis_v2.py
+      - name: Verify counts and cross rates
+        run: |
+          python - <<'PY'
+          import json,os
+          d=json.load(open('winner-course-analysis-v2.json'))
+          source=json.load(open('analysis-enrichment-review.json'))
+          groups=d['courses']
+          assert len(groups)==6
+          assert d['total']==len(source['races'])==sum(g['starts'] for g in groups.values())
+          assert d['total']>0
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('### Real data aggregation audit\n\n| Course | Starts | Normal | Wins | Losses | Special |\n|---|---:|---:|---:|---:|---:|\n')
+              for c,g in groups.items():
+                  assert g['starts']==g['wins']+g['losses']+g['special']
+                  assert g['normal_starts']==g['wins']+g['losses']
+                  assert sum(g['winner_courses'].values())==g['losses']
+                  assert sum(g['methods'].values())==g['losses']
+                  assert sum(g['win_methods'].values())==g['wins']
+                  for opponent,methods in g['loss_by_course_method'].items():
+                      assert sum(methods.values())==g['winner_courses'][opponent]
+                      for method,count in methods.items():
+                          assert g['loss_by_course_method_pct'][opponent][method]==round(100*count/g['normal_starts'],2)
+                  for method,count in g['win_methods'].items():
+                      assert g['win_method_pct'][method]==round(100*count/g['normal_starts'],2)
+                  for method,count in g['methods'].items():
+                      assert sum(m.get(method,0) for m in g['loss_by_course_method'].values())==count
+                  f.write('| '+ ' | '.join(map(str,[c,g['starts'],g['normal_starts'],g['wins'],g['losses'],g['special']]))+' |\n')
+              f.write(f'\nTotal: {d["total"]}\n\nPASS\n')
+          PY
+      - name: Assemble isolated preview
+        run: |
+          mkdir -p analysis-preview/data
+          cp index.html v2-winner-analysis.js analysis-preview/
+          cp winner-course-analysis-v2.json analysis-preview/data/
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('analysis-preview')
+          d=json.loads((p/'data/winner-course-analysis-v2.json').read_text())
+          assert d['schema_version']==2
+          assert d['total']==179
+          keys=set('123456')
+          for g in d['courses'].values():
+              assert set(g['win_methods'])<=keys
+              assert all(set(m)<=keys for m in g['loss_by_course_method'].values())
+          html='''<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>決まり手分析・検証用</title><style>body{font-family:sans-serif;max-width:760px;margin:auto;padding:16px;color:#604638;background:#fffdfa}.v2-winner-nav{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.v2-winner-nav button{padding:12px 0}.v2-winner-nav button[aria-pressed=true]{background:#604638;color:white}.v2-winner-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.v2-winner-track{height:10px;background:#ede5dc;border:1px solid #cbb9aa;border-radius:6px;overflow:hidden}.v2-winner-fill{height:100%}details{padding:10px 0;border-bottom:1px solid #ddd}.v2-winner-bar-row{padding:5px 0}</style><h1>検証用プレビュー</h1><section id="v2-winner-analysis"></section><script src="./v2-winner-analysis.js" defer></script></html>'''
+          (p/'index.html').write_text(html,encoding='utf-8')
+          PY
+      - name: Install browser test dependencies
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Verify real data in browser
+        run: |
+          python - <<'PY'
+          import json, threading
+          from functools import partial
+          from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          d=json.loads(Path('analysis-preview/data/winner-course-analysis-v2.json').read_text())
+          server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory='analysis-preview'))
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          with sync_playwright() as p:
+              browser=p.chromium.launch()
+              for width in (375, 768, 1280):
+                  page=browser.new_page(viewport={'width':width,'height':900})
+                  errors=[]
+                  page.on('pageerror',lambda e:errors.append(str(e)))
+                  page.goto(f'http://127.0.0.1:{server.server_port}/')
+                  buttons=page.locator('.v2-winner-nav button')
+                  buttons.first.wait_for()
+                  for c in range(1,7):
+                      buttons.nth(c-1).click(timeout=15000)
+                      g=d['courses'][str(c)]
+                      n=g['normal_starts']
+                      text=page.locator('#v2-winner-analysis').inner_text()
+                      assert f'{c}コース｜通常 {n}走／特殊着順 {g["special"]}走' in text
+                      k=g['win_methods'].get('1',0) if c==1 else g['loss_by_course_method']['1'].get('1',0)
+                      expected=f'{100*k/n:.1f}%（{k}回）' if n else '—'
+                      assert ('逃げ率 ' if c==1 else '逃し率 ')+expected in text
+                      assert page.locator('.v2-winner-fill').count()==36
+                      assert buttons.nth(c-1).get_attribute('aria-pressed')=='true'
+                      assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                      if width==375 and c==2: page.screenshot(path='analysis-preview/mobile-course2.png',full_page=True)
+                  assert not errors, errors
+                  page.close()
+              browser.close()
+          server.shutdown()
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winner-analysis-preview
+          path: analysis-preview/
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verified-winner-course-analysis
+          path: |
+            winner-course-analysis-v2.json
+            analysis-enrichment-review.json
+          retention-days: 7

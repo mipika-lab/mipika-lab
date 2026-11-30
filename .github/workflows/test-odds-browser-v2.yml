@@ -1,0 +1,124 @@
+name: V2 Odds Browser Integration
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-odds-browser-v2.yml'
+      - 'odds.html'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    env:
+      BROWSER_ENGINE: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: full-day-odds-diagnostics
+          run-id: 46343822271
+          github-token: ${{ github.token }}
+          path: odds-evidence
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps "$BROWSER_ENGINE"
+      - name: Browser interaction with archived real odds
+        run: |
+          python - <<'PY'
+          import json,os,threading
+          from pathlib import Path
+          from datetime import datetime,timedelta
+          from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+          from playwright.sync_api import sync_playwright,expect
+          venues="桐生 戸田 江戸川 平和島 多摩川 浜名湖 蒲郡 常滑 津 三国 びわこ 住之江 尼崎 鳴門 丸亀 児島 宮島 徳山 下関 若松 芦屋 福岡 唐津 大村".split()
+          types=['3連単','3連複','2連単','2連複','拡連複','単勝','複勝']
+          kinds=['trifecta','trio','exacta','quinella','quinella_place','win','place']
+          files=sorted(Path('odds-evidence/20261128').glob('??-??.json'))
+          assert len(files)==126
+          d=json.loads(files[0].read_text())
+          date=d['date']
+          server=ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler)
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          out=Path('odds-browser-review')
+          out.mkdir(exist_ok=True)
+          checked=0
+          with sync_playwright() as pw:
+              browser=getattr(pw,os.environ['BROWSER_ENGINE']).launch()
+              for width in (375,768,1280):
+                  page=browser.new_page(viewport={'width':width,'height':900},timezone_id='Asia/Tokyo')
+                  errors=[]
+                  page.on('pageerror',lambda e:errors.append(str(e)))
+                  requests=[]
+                  state={'snapshot':dict(d)}
+                  def serve(route):
+                      requests.append(route.request.url)
+                      route.fulfill(json=state['snapshot'])
+                  page.route('**/data/odds_v2/**/*.json',serve)
+                  page.route('**/data/deadlines/*.json',lambda r:r.fulfill(status=404,body=''))
+                  page.clock.install(time=datetime.fromisoformat(date+'T12:00:00+09:00'))
+                  page.goto(f'http://127.0.0.1:{server.server_port}/odds.html')
+                  page.locator('#venue').select_option(venues[d['venue']-1])
+                  page.locator('#race').select_option(str(d['race'])+'R')
+                  for typ,kind in zip(types,kinds):
+                      page.locator('#type').select_option(typ)
+                      entries=[(k,e) for k,e in d['odds'][kind].items() if e.get('lower',0)>0 and e.get('upper',0)>=e['lower']][:2]
+                      assert len(entries)==2
+                      page.locator('#bets').fill(','.join(k for k,e in entries))
+                      page.locator('#generate').click()
+                      expect(page.locator('#results tr')).to_have_count(2)
+                      page.locator('#fetchToday').click()
+                      expect(page.locator('#todayStatus')).to_contain_text('参考表示のみ')
+                      for k,e in entries:
+                          expect(page.locator('#todayStatus')).to_contain_text(k+'｜')
+                      assert all(x.input_value()=='' for x in page.locator('#results input').all())
+                      # Replay the archived numeric values with explicit simulated fresh metadata.
+                      state['snapshot']={**d,'checked_at':page.evaluate('new Date().toISOString()'),'is_fixed':False}
+                      page.locator('#fetchToday').click()
+                      expect(page.locator('#todayStatus')).to_contain_text('V2保存値を反映')
+                      for k,e in entries:
+                          assert float(page.locator(f'#results tr[data-bet="{k}"] input').input_value())==e['lower']
+                      expect(page.locator('#total')).to_contain_text('3,000')
+                      assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),(width,typ)
+                      state['snapshot']=dict(d)
+                      checked+=1
+                  page.locator('#saveTicket').click()
+                  expect(page.locator('#savedStatus')).to_contain_text('保存しました')
+                  page.reload()
+                  page.locator('#loadTicket').click()
+                  expect(page.locator('#results tr')).to_have_count(2)
+                  assert all(x.input_value()=='' for x in page.locator('#results input').all())
+                  page.locator('#deleteTicket').click()
+                  expect(page.locator('#savedTicket option')).to_have_count(0)
+                  page.locator('#autoToday').check()
+                  expect(page.locator('#oddsNext')).to_contain_text('次回確認まで')
+                  n=len(requests)
+                  page.clock.fast_forward(30000)
+                  page.wait_for_function('!document.getElementById("fetchToday").disabled')
+                  assert len(requests)>n,(width,'automatic refresh')
+                  page.locator('#autoToday').uncheck()
+                  expect(page.locator('#oddsNext')).to_contain_text('停止中')
+                  assert not errors,errors
+                  page.screenshot(path=str(out/f'odds-{width}.png'),full_page=True)
+                  page.close()
+              browser.close()
+          server.shutdown()
+          assert checked==21
+          print('Browser market/viewport cases:',checked)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: odds-browser-${{ matrix.engine }}
+          path: odds-browser-review/
+          retention-days: 7

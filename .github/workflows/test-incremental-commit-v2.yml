@@ -1,0 +1,72 @@
+name: V2 Incremental Git Commit Safety
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-incremental-commit-v2.yml'
+      - 'scripts/commit_incremental_bundle_v2.py'
+permissions:
+  contents: read
+jobs:
+  commit-test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [success, rejected-commit, stale-baseline]
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git switch -c incremental-test
+          git config user.name 'Integration Test'
+          git config user.email 'test@example.invalid'
+      - run: |
+          PYTHONPATH=scripts MODE=${{ matrix.mode }} python - <<'PY'
+          import json,os,tempfile,subprocess
+          from pathlib import Path
+          from append_verified_history_v2 import append_verified
+          from merge_incremental_analytics_v2 import prepare
+          from validate_incremental_bundle_v2 import FILES,digest
+          from commit_incremental_bundle_v2 import commit,git
+          root=Path.cwd()
+          before={p:(root/p).read_bytes() for p in FILES}
+          base=git(root,'rev-parse','HEAD')
+          html=before['index.html'].decode()
+          r=json.load(open('data/amagasaki-november-reviewed-v2.json'))['records'][0]
+          r=dict(r,date='2026-12-01',race=1,official_verified=True,official_url='https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20261201&jcd=13&rno=1')
+          after,added=append_verified(html,[r])
+          obs=dict(date=r['date'],venue=13,race=1,finish=int(r['finish']),verified=True,weather_observation_verified=True,wind_speed_mps=4)
+          data=prepare(html,after,[r],{str(i):'female' for i in r['field_racer_ids']},json.loads(before[FILES[1]]),json.loads(before[FILES[3]]),[obs])
+          payload={'index.html':after.encode(),**{'data/'+p:json.dumps(v,ensure_ascii=False).encode() for p,v in data.items()}}
+          with tempfile.TemporaryDirectory() as tmp:
+              bundle=Path(tmp)
+              for p,blob in payload.items():
+                  dest=bundle/p;dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(blob)
+              (bundle/'manifest.json').write_text(json.dumps(dict(status='validated',added=added,baseline={p:digest(v) for p,v in before.items()},output={p:digest(v) for p,v in payload.items()})))
+              mode=os.environ['MODE']
+              if mode=='success':
+                  result=commit(root,bundle)
+                  assert result['added']==1 and result['history']==190 and result['commit']!=base
+                  assert git(root,'rev-parse','HEAD^')==base
+                  assert set(git(root,'diff','--name-only',base,'HEAD').splitlines())==set(FILES)
+                  assert all((root/p).read_bytes()==v for p,v in payload.items())
+                  assert not git(root,'status','--porcelain','--untracked-files=no')
+              else:
+                  if mode=='rejected-commit':
+                      hook=root/'.git/hooks/pre-commit'
+                      hook.write_text('#!/bin/sh\nexit 1\n');hook.chmod(0o755)
+                      expected=base
+                  else:
+                      p=FILES[2];(root/p).write_bytes(before[p]+b' ')
+                      git(root,'add',p);git(root,'commit','-m','Simulate concurrent update')
+                      expected=git(root,'rev-parse','HEAD')
+                  snapshot={p:(root/p).read_bytes() for p in FILES}
+                  try:commit(root,bundle)
+                  except (ValueError,subprocess.CalledProcessError):pass
+                  else:raise AssertionError('Unsafe commit accepted')
+                  assert git(root,'rev-parse','HEAD')==expected
+                  assert all((root/p).read_bytes()==v for p,v in snapshot.items())
+                  assert not git(root,'status','--porcelain','--untracked-files=no')
+              print('PASS:',mode,'isolated checkout, no push')
+          PY

@@ -1,0 +1,24 @@
+name: V2 Full Historical Weather Coverage
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-historical-weather-full-v2.yml'
+      - 'scripts/audit_all_historical_weather_v2.py'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -o pipefail
+          python scripts/audit_all_historical_weather_v2.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: historical-weather-full-review
+          path: historical-weather-full-review.json

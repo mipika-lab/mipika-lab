@@ -1,0 +1,27 @@
+name: V2 Missing Race Official Evidence
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-missing-official-result-v2.yml'
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install beautifulsoup4
+      - run: python scripts/backfill_missing_races_preview_v2.py
+      - run: |
+          set -o pipefail
+          python scripts/audit_missing_official_result_v2.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: missing-official-result-review
+          path: |
+            missing-races-preview.json
+            missing-official-result-review.json

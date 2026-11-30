@@ -1,0 +1,25 @@
+name: V2 Official Wind Visual Evidence
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-wind-visual-v2.yml'
+      - 'scripts/audit_wind_visual_v2.py'
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - run: python scripts/audit_wind_visual_v2.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wind-visual-preview
+          path: wind-visual-preview/

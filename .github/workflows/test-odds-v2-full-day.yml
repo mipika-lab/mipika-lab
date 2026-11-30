@@ -1,0 +1,80 @@
+name: V2 Full Day Odds Integration Test
+on:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-odds-v2-full-day.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+      - run: composer require boatrace/scraper-boatcast --no-interaction --no-progress
+      - name: Select test date
+        run: echo "TEST_DATE=2026-11-28" >> "$GITHUB_ENV"
+      - name: Check validation scripts before collection
+        run: python -m py_compile scripts/check_odds_v2.py scripts/collect_odds_v2_all.py scripts/official_zero_odds_v2.py
+      - name: Collect and verify requested date
+        run: |
+          python scripts/collect_deadlines.py --date "$TEST_DATE"
+          python -c 'import json,os,pathlib; d=os.environ["TEST_DATE"]; p=pathlib.Path("data/deadlines")/(d.replace("-","")+".json"); assert json.loads(p.read_text())["date"] == d; print("Verified requested date:",d)'
+      - run: python scripts/collect_odds_v2_all.py --date "$TEST_DATE" --include-closed
+      - name: Check collector syntax
+        if: always()
+        run: php -l scripts/collect_odds_v2.php
+      - name: Inspect coverage
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          day=os.environ['TEST_DATE'].replace('-','')
+          d=json.loads(Path(f'data/deadlines/{day}.json').read_text())
+          targets={(int(v),int(r)) for v,x in d['venues'].items() if x['status']=='parsed' for r,t in x['races'].items() if t}
+          from scripts.check_odds_v2 import check
+          report={}
+          complete=0
+          missing=[]
+          partial=[]
+          for v,r in sorted(targets):
+              p=Path(f'data/odds_v2/{day}/{v:02d}-{r:02d}.json')
+              if not p.exists():
+                  missing.append((v,r))
+                  continue
+              x=json.loads(p.read_text())
+              result=check(x)
+              report[f'{v:02d}-{r:02d}']=result
+              if result['status']=='complete':
+                  complete+=1
+              else:
+                  partial.append((v,r,result['status'],result['missing_diagnostics']))
+          print('Target venues:',len({v for v,r in targets}))
+          print('Target races:',len(targets))
+          print('Complete races:',complete)
+          print('Official zero entries:',sum(len(v) for x in report.values() for v in x.get('official_zero_odds',{}).values()))
+          assert len(targets)==126
+          print('Missing:',missing)
+          print('Partial (including possible scratches):',partial)
+          Path('data/odds_v2/coverage-report.json').write_text(json.dumps({'date':day,'missing':missing,'races':report},ensure_ascii=False,indent=2))
+          assert targets and not missing and not partial
+          assert complete == 126
+          print('All 126 races passed coverage and missing-entry classification')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-day-odds-diagnostics
+          path: data/odds_v2/
+          retention-days: 3

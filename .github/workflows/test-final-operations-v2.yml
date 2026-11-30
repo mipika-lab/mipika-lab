@@ -1,0 +1,98 @@
+name: V2 Final Operations Checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-final-operations-v2.yml'
+permissions:
+  contents: read
+jobs:
+  supplement-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          from official_zero_odds_v2 import build_supplement
+          from odds_lanes_v2 import merge_observation
+          from validate_odds_v2 import expected_keys
+          from copy import deepcopy
+          stamp='2026-11-30T12:00:00+09:00'
+          later='2026-11-30T12:00:05+09:00'
+          raw={'win':{'1':'12.5','2':'0.0','3':'欠場','4':'invalid'},'place':{'1':'1.2-2.4','2':'0.0-0.0','3':'2.4-1.2'}}
+          missing={k:list(v) for k,v in expected_keys(range(1,7)).items()}
+          evidence={'observed':raw,'observed_at':{k:later for k in raw}}
+          result=build_supplement(missing,evidence)
+          assert result['win']['1']['lower']==result['win']['1']['upper']==12.5
+          assert result['win']['2']['status']=='zero_display'
+          assert result['win']['3']['status']=='withdrawn'
+          assert '4' not in result['win']
+          assert (result['place']['1']['lower'],result['place']['1']['upper'])==(1.2,2.4)
+          assert result['place']['2']['status']=='zero_display' and '3' not in result['place']
+          assert all(e['source']=='boatrace.jp' and e['observed_at']==later for market in result.values() for e in market.values())
+          original={'schema_version':1,'date':'2026-11-30','venue':13,'race':8,'checked_at':stamp,'is_fixed':False,'odds':{'win':{'1':{'lower':8,'upper':8}}}}
+          before=deepcopy(original)
+          merged=merge_observation(original,original,evidence)
+          assert merged['odds']==original['odds'] and original==before
+          assert '1' not in merged['official_supplement']['win']
+          assert merge_observation({**original,'checked_at':later},original,evidence) is None
+          print('PASS: raw numeric conversion, zero/withdrawal classification, provenance metadata and generation isolation; synthetic input only')
+          PY
+  lane-transition:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import datetime as dt,json,tempfile
+          from pathlib import Path
+          from odds_lanes_v2 import lane,partition
+          from collect_odds_v2_all import is_due,current_deadline,JST
+          now=dt.datetime(2026,11,30,12,tzinfo=JST)
+          day=now.date()
+          deadline=now+dt.timedelta(seconds=301)
+          assert lane(now,deadline)=='background'
+          assert lane(now+dt.timedelta(seconds=1),deadline)=='priority'
+          assert lane(deadline,deadline)=='closed'
+          with tempfile.TemporaryDirectory() as tmp:
+              p=Path(tmp)/'race.json'
+              p.write_text(json.dumps(dict(date=str(day),venue=13,race=8,checked_at=(now-dt.timedelta(seconds=29)).isoformat())))
+              assert not is_due(p,now,deadline,day,13,8)
+              assert is_due(p,now+dt.timedelta(seconds=1),deadline,day,13,8)
+              assert partition(now,[(deadline,13,8)])['background']
+              assert partition(now+dt.timedelta(seconds=1),[(deadline,13,8)])['priority']
+          print('PASS: 301/300/0-second lane boundary and due-state transition; no network')
+          PY
+  resource-baseline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p resource-review
+          PYTHONPATH=scripts /usr/bin/time -v -o resource-review/time.txt python - <<'PY'
+          import datetime as dt,json,tempfile,time,resource
+          from pathlib import Path
+          from inspect_delivery_health_v2 import inspect,JST
+          now=dt.datetime(2026,11,30,12,tzinfo=JST)
+          started=time.monotonic()
+          with tempfile.TemporaryDirectory() as tmp:
+              root=Path(tmp)
+              folder=root/'odds_v2/20261130'
+              folder.mkdir(parents=True)
+              for v in range(1,25):
+                  for r in range(1,13):
+                      (folder/f'{v:02d}-{r:02d}.json').write_text(json.dumps(dict(date=str(now.date()),venue=v,race=r,checked_at=now.isoformat(),is_fixed=False)))
+              for i in range(30):
+                  a=inspect(root,now)
+                  assert a['fresh']==288 and a['invalid']==0
+              summary={'iterations':30,'snapshots_per_iteration':288,'wall_seconds':time.monotonic()-started,'max_rss_kib':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,'user_cpu_seconds':resource.getrusage(resource.RUSAGE_SELF).ru_utime,'system_cpu_seconds':resource.getrusage(resource.RUSAGE_SELF).ru_stime}
+              Path('resource-review/summary.json').write_text(json.dumps(summary,indent=2))
+              print(summary)
+          PY
+          cat resource-review/time.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v2-offline-resource-baseline
+          path: resource-review/

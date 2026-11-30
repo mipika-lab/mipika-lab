@@ -1,0 +1,48 @@
+name: V2 Official Incremental Result Verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-official-incremental-v2.yml'
+      - 'scripts/verify_incremental_result_v2.py'
+permissions:
+  contents: read
+jobs:
+  historical-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install beautifulsoup4
+      - run: |
+          PYTHONPATH=scripts python -u - <<'PY'
+          import json,time
+          from pathlib import Path
+          from concurrent.futures import ThreadPoolExecutor
+          from verify_incremental_result_v2 import fetch_verified
+          source=json.load(open('data/amagasaki-november-reviewed-v2.json'))['records']
+          def check(r):
+              try:
+                  result=fetch_verified(r)
+                  for field in ('boat','st','method','course','finish'):
+                      assert result[field]==r[field],field
+                  return dict(date=r['date'],race=r['race'],verified=True)
+              except Exception as e:
+                  return dict(date=r['date'],race=r['race'],verified=False,error=str(e))
+              finally:time.sleep(1)
+          with ThreadPoolExecutor(max_workers=2) as pool: results=list(pool.map(check,source))
+          Path('official-incremental-review.json').write_text(json.dumps(results,ensure_ascii=False,indent=2))
+          for r in results:print(r)
+          assert len(results)==10 and all(r['verified'] for r in results)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: official-incremental-review
+          path: official-incremental-review.json
+  no-unverified-publication:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest discover -s scripts -p test_merge_reviewed_races_v2.py -v

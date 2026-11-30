@@ -1,0 +1,40 @@
+name: V2 Zero Odds Regression
+on:
+  push:
+    branches: [redesign-v2]
+    paths: ['.github/workflows/test-zero-odds-v2.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+      - run: composer require boatrace/scraper-boatcast --no-interaction --no-progress
+      - run: |
+          python - <<'PY'
+          import subprocess,json
+          from pathlib import Path
+          from scripts.check_odds_v2 import check
+          cases={(2,6):2,(2,9):1,(3,2):3,(3,3):1,(6,1):3,(6,9):1,(13,6):1,(14,6):1,(17,2):1,(17,3):1,(17,6):1,(18,6):4,(23,5):1,(23,6):1,(23,7):1,(23,8):1,(23,9):1}
+          failures=[]
+          for (v,r),n in cases.items():
+              try:
+                  subprocess.run(['php','scripts/collect_odds_v2.php','2026-11-28',str(v),str(r)],check=True,timeout=90)
+                  x=json.loads(Path(f'data/odds_v2/20261128/{v:02d}-{r:02d}.json').read_text())
+                  result=check(x)
+                  print(v,r,json.dumps(result,ensure_ascii=False),flush=True)
+                  assert result['status']=='complete'
+                  assert sum(map(len,result['official_zero_odds'].values()))==n
+              except Exception as e:
+                  failures.append((v,r,str(e)))
+          print('Failures:',failures)
+          assert not failures
+          PY

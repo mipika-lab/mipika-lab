@@ -1,0 +1,48 @@
+name: V2 Prepare Gallery Video
+on:
+  workflow_dispatch:
+    inputs:
+      filename:
+        description: 'Existing video filename in gallery-inbox (development branch only)'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: v2-gallery-preparation
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/redesign-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: pip install imageio-ffmpeg
+      - name: Prepare selected video without publishing
+        env:
+          INPUT_NAME: ${{ inputs.filename }}
+        run: |
+          python - <<'PY'
+          import os,re,sys
+          from pathlib import Path
+          import imageio_ffmpeg
+          sys.path.insert(0,'scripts')
+          from compress_gallery_video_v2 import compress
+          name=os.environ['INPUT_NAME']
+          if not re.fullmatch(r'[A-Za-z0-9_-]+[.](?:mp4|mov|m4v)',name,re.I):
+              raise ValueError('Use a simple video filename without paths')
+          source=Path('gallery-inbox')/name
+          if source.is_symlink() or not source.is_file():
+              raise ValueError('Source must exist in gallery-inbox')
+          dest=Path('prepared-gallery')
+          dest.mkdir(exist_ok=True)
+          print(compress(source,dest/(source.stem+'-web.mp4'),imageio_ffmpeg.get_ffmpeg_exe()))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prepared-gallery-video
+          path: prepared-gallery/
+          retention-days: 1

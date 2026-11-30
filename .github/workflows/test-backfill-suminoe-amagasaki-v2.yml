@@ -1,0 +1,54 @@
+name: V2 Suminoe and Amagasaki Race Backfill
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-backfill-suminoe-amagasaki-v2.yml'
+permissions:
+  contents: read
+jobs:
+  discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install beautifulsoup4
+      - name: Scan from the start of the Suminoe meeting
+        run: python scripts/backfill_missing_races_preview_v2.py --start 2026-10-19 --end 2026-11-29
+      - name: Collect official result and start table evidence
+        run: |
+          PYTHONPATH=scripts python -u - <<'PY'
+          import json,time
+          from pathlib import Path
+          from urllib.request import urlopen
+          from bs4 import BeautifulSoup
+          from audit_missing_official_result_v2 import audit
+          archive=json.loads(Path('missing-races-preview.json').read_text())
+          rows=[]
+          for t in archive['races']:
+              if t['venue'] not in (12,13): continue
+              try:
+                  e=audit(t)
+                  with urlopen(e['source_url'],timeout=25) as response:
+                      if response.geturl()!=e['source_url']: raise ValueError('redirect')
+                      soup=BeautifulSoup(response.read(),'html.parser')
+                  e['start_evidence']=[str(x) for x in soup.select('.table1_boatImage1')][:12]
+                  e['start_tables']=[str(x) for x in soup.find_all('table') if 'スタート情報' in x.get_text()][:4]
+                  e['archive']=t
+              except Exception as err:
+                  e=dict(date=t['date'],venue=t['venue'],race=t['race'],error=str(err))
+              rows.append(e)
+              print(json.dumps(e,ensure_ascii=False),flush=True)
+              time.sleep(1)
+          Path('suminoe-amagasaki-evidence.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2))
+          print('Candidate count by venue:',{v:sum(r['venue']==v for r in rows) for v in (12,13)})
+          assert all('error' not in r for r in rows)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: suminoe-amagasaki-backfill-evidence
+          path: |
+            missing-races-preview.json
+            suminoe-amagasaki-evidence.json

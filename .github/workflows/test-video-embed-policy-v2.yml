@@ -1,0 +1,24 @@
+name: V2 Video Embed Policy Evidence
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-video-embed-policy-v2.yml'
+      - 'scripts/audit_video_embed_headers_v2.py'
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -o pipefail
+          python scripts/audit_video_embed_headers_v2.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: video-embed-policy-review
+          path: video-embed-policy-review.json

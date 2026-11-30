@@ -1,0 +1,35 @@
+name: V2 Official Browser Access Probe
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths: ['.github/workflows/test-official-browser-access-v2.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: |
+          python - <<'PY'
+          import datetime, json
+          from zoneinfo import ZoneInfo
+          from playwright.sync_api import sync_playwright
+          day=datetime.datetime.now(ZoneInfo('Asia/Tokyo')).strftime('%Y%m%d')
+          origin='https://mipika-lab.github.io'
+          base='https://www.boatrace.jp/owpc/pc/race/'
+          with sync_playwright() as p:
+              browser=p.chromium.launch()
+              page=browser.new_page()
+              page.route(origin+'/probe',lambda r:r.fulfill(content_type='text/html',body='<html>probe</html>'))
+              page.goto(origin+'/probe')
+              for kind in ['racelist','odds3t','oddstf']:
+                  url=base+kind+'?rno=1&jcd=13&hd='+day
+                  response=page.request.get(url,headers={'Origin':origin},timeout=20000)
+                  result=page.evaluate("""async url=>{try{const r=await fetch(url,{signal:AbortSignal.timeout(20000)});return {status:r.status,readable:(await r.text()).length}}catch(e){return {error:String(e)}}}""",url)
+                  print(json.dumps({'kind':kind,'http':response.status,'cors':response.headers.get('access-control-allow-origin'),'browser':result}),flush=True)
+              browser.close()
+          PY

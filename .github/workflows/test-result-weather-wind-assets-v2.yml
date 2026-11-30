@@ -1,0 +1,38 @@
+name: V2 Official Result Weather and Wind Assets
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-result-weather-wind-assets-v2.yml'
+      - 'scripts/audit_result_weather_official_v2.py'
+      - 'scripts/audit_wind_icon_assets_v2.py'
+permissions:
+  contents: read
+jobs:
+  result-weather:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -o pipefail
+          python scripts/audit_result_weather_official_v2.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: official-result-weather-review
+          path: |
+            official-result-weather-review.json
+            result-weather-*.html
+  wind-assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: python scripts/audit_wind_icon_assets_v2.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wind-icon-review
+          path: wind-icon-review.json

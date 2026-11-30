@@ -1,0 +1,72 @@
+name: V2 Exhibition Real Data Audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-exhibition-real-v2.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Audit actual archived exhibition data
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import json,os
+          from pathlib import Path
+          from urllib.request import Request,urlopen
+          from extract_analysis_targets_v2 import extract
+          from extract_exhibition_v2 import extract_exhibition
+          targets=extract(Path('index.html').read_text(encoding='utf-8'))['races']
+          normal=[t for t in targets if str(t['finish']) in ('1','2','3','4','5','6')]
+          days=sorted({t['date'] for t in normal})
+          assert len(days)>=3
+          samples=[days[0],days[len(days)//2],days[-1]]
+          audit=[]
+          fields=['exhibition_time','start_timing','course','tilt','lap_time','straight_time']
+          for day in samples:
+              compact=day.replace('-','')
+              url=f'https://boatraceopenapi.github.io/api/v1/{day[:4]}/{compact}.json'
+              with urlopen(Request(url,headers={'User-Agent':'MipikaLabExhibitionAudit/1.0'}),timeout=45) as response:
+                  doc=json.load(response)
+              for t in normal:
+                  if t['date']!=day: continue
+                  venue,race=t['venue'],t['race']
+                  item=dict(date=day,venue=venue,race=race,source_url=url)
+                  try:
+                      program=doc['programs']['stadiums'][str(venue)]['races'][str(race)]
+                      preview=program.get('preview') or {}
+                      item['preview_keys']=sorted(preview)
+                      item['sample_racer_keys']=sorted(next(iter((preview.get('racers') or {}).values()),{}))
+                      result=extract_exhibition(doc,day,venue,race)
+                      item['data']=result
+                      rows=result['rows'] if result else []
+                      item['counts']={k:sum(r[k] is not None for r in rows) for k in fields}
+                      item['status']=result['status'] if result else 'missing'
+                  except Exception as e:
+                      item['status']='error'
+                      item['error']=str(e)
+                  audit.append(item)
+          Path('exhibition-real-review.json').write_text(json.dumps(audit,ensure_ascii=False,indent=2),encoding='utf-8')
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('### Exhibition archive coverage\n\n| Date | Venue/Race | Status | Time | ST | Course | Tilt | Lap | Straight |\n|---|---|---|---:|---:|---:|---:|---:|---:|\n')
+              for item in audit:
+                  counts=item.get('counts',{})
+                  values=' | '.join(str(counts.get(k,0)) for k in fields)
+                  f.write(f'| {item["date"]} | {item["venue"]}/{item["race"]} | {item["status"]} | {values} |\n')
+          assert audit and all(item['status']=='complete' for item in audit), 'Incomplete real exhibition data; inspect artifact'
+          assert all(all(item['counts'][k]==6 for k in fields[:4]) for item in audit), 'Missing core exhibition fields'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exhibition-real-review
+          path: exhibition-real-review.json
+          retention-days: 7

@@ -1,0 +1,68 @@
+name: V2 Verified History Update
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Commit verified new results to redesign-v2 (never main)'
+        type: boolean
+        default: false
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/run-incremental-history-v2.yml'
+permissions:
+  contents: read
+concurrency:
+  group: v2-verified-history-update
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.event_name != 'schedule' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: redesign-v2
+          persist-credentials: false
+      - run: pip install beautifulsoup4 lhafile
+      - run: |
+          python scripts/discover_incremental_results_v2.py --include-previous-day
+          python -c "import json; d=json.load(open('incremental-results-review.json')); assert len(d['dates'])==2; print('JST coverage:', d['dates'])"
+          python scripts/preview_incremental_history_v2.py
+      - run: |
+          if python -c "import json,sys;sys.exit(not bool(json.load(open('incremental-preview/report.json'))['added']))"; then
+            python scripts/fetch_racer_registry_v2.py
+          fi
+          python scripts/prepare_incremental_bundle_v2.py
+          python scripts/validate_incremental_bundle_v2.py
+          git diff --exit-code
+          git rev-parse HEAD > incremental-bundle/base-commit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-history-bundle
+          path: incremental-bundle/
+  publish-development:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish == true && github.ref == 'refs/heads/redesign-v2'
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: redesign-v2
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-history-bundle
+          path: incremental-bundle
+      - run: |
+          test "$(git branch --show-current)" = redesign-v2
+          test "$(git rev-parse HEAD)" = "$(cat incremental-bundle/base-commit.txt)"
+          python scripts/validate_incremental_bundle_v2.py
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python scripts/commit_incremental_bundle_v2.py
+          git push origin HEAD:refs/heads/redesign-v2

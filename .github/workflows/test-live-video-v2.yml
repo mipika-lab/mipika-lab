@@ -1,0 +1,26 @@
+name: V2 Official Live Video Tests
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - 'scripts/resolve_live_video_v2.py'
+      - 'scripts/test_resolve_live_video_v2.py'
+      - 'scripts/collect_live_schedule_v2.py'
+      - '.github/workflows/test-live-video-v2.yml'
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify video selection and schedule regression
+        run: |
+          set -o pipefail
+          python -m unittest discover -s scripts -p test_resolve_live_video_v2.py -v 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          python -m unittest discover -s scripts -p test_collect_live_schedule_v2.py -v 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

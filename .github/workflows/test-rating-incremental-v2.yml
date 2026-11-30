@@ -1,0 +1,68 @@
+name: V2 Rating and Result Discovery
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-rating-incremental-v2.yml'
+      - 'scripts/rating_points_v2.py'
+permissions:
+  contents: read
+jobs:
+  rating:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          from rating_points_v2 import compute
+          def row(day,race,finish='1',base=0,final=False):
+              return dict(date=day,venue=13,race=race,finish=finish,rating_verified=True,rating_eligible=True,rating_points=10 if finish=='1' else 0,accident_verified=True,accident_eligible=True,accident_base_points=base,is_final=final)
+          rows=[row('2026-10-31',1,'F',20),row('2026-11-01',1,'F',20),row('2026-11-02',1,'F',20),row('2026-11-03',12,'F',30,True),row('2026-11-04',1)]
+          expected={(r['date'],r['venue'],r['race']) for r in rows}
+          current,previous=compute(rows,expected)
+          assert compute(rows)[0]['win_rate'] is None
+          assert compute(rows)[0]['confirmed_accident_points'] is None
+          assert current['starts']==4 and current['accident_points']==100 and current['f_count']==3
+          assert current['win_rate']=='2.50' and current['accident_rate']=='25.00'
+          assert previous['accident_points']==20 and previous['f_count']==1
+          incomplete=dict(rows[-1],accident_verified=False,rating_verified=False)
+          c=compute([incomplete])[0]
+          assert c['win_rate'] is None and c['accident_rate'] is None and c['confirmed_accident_points'] is None
+          try:compute([rows[0],rows[0]])
+          except ValueError:pass
+          else:raise AssertionError('duplicate accepted')
+          expected={(r['date'],r['venue'],r['race']) for r in rows}
+          partial=compute(rows[:-1],expected)[0]
+          assert partial['win_rate'] is None and partial['confirmed_accident_points'] is None
+          assert compute(rows,expected)[0]['win_rate']=='2.50'
+          print('PASS: verified-input aggregation, period reset, F surcharge, unknown protection. Synthetic points, not official race evidence.')
+          PY
+  incremental:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          from discover_incremental_results_v2 import discover
+          day='2026-11-30'
+          def race(n,finished):
+              racers={str(i):dict(number=5264 if i==1 else 4000+i,course_number=i,entry_number=i,place_number=i) for i in range(1,7)}
+              return dict(date=day,stadium_number=13,race_number=n,racers=racers,result=dict(date=day,stadium_number=13,race_number=n,racers=racers,technique_number=1) if finished else None)
+          doc={'programs':{'stadiums':{'13':{'races':{'1':race(1,True),'2':race(2,False),'3':race(3,True)}}}}}
+          out=discover(doc,day,{(day,13,3)})
+          assert [r['race'] for r in out['ready']]==[1]
+          assert [r['race'] for r in out['pending']]==[2]
+          assert not discover(doc,day,{(day,13,1),(day,13,3)})['ready']
+          print('PASS: finished vs pending and duplicate exclusion; no publication')
+          PY
+  live-discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python scripts/discover_incremental_results_v2.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: current-day-result-discovery
+          path: incremental-results-review.json

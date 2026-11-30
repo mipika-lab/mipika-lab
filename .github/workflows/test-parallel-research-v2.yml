@@ -1,0 +1,37 @@
+name: V2 Parallel Research Preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-parallel-research-v2.yml'
+permissions:
+  contents: read
+jobs:
+  missing-races:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -o pipefail
+          python scripts/backfill_missing_races_preview_v2.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: missing-races-preview
+          path: missing-races-preview.json
+  venue-sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install beautifulsoup4
+      - run: |
+          set -o pipefail
+          python scripts/audit_venue_sources_parallel_v2.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: venue-source-review
+          path: venue-source-review.json

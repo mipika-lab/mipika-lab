@@ -1,0 +1,14 @@
+"""Test Fukuoka's registered Hakata reference station via the default registry."""
+import json
+from pathlib import Path
+from collect_venue_tide_v2 import attach_tides
+def main():
+    s=dict(date='2026-11-28',races=[dict(venue=22,race=1,status='scheduled',deadline='12:00'),dict(venue=20,race=1,status='scheduled',deadline='12:00')])
+    attach_tides(s)
+    d=s['races'][0]['tide_context']
+    assert d['venue']==22 and d['station_name']=='博多' and d['reference_only'] is True
+    assert len(d['samples'])==24 and d['date']==s['date']
+    assert 'tide_context' not in s['races'][1]
+    Path('fukuoka-tide-preview.json').write_text(json.dumps(s,ensure_ascii=False,indent=2),encoding='utf-8')
+    print('24 hourly reference predictions attached; default registry verified')
+if __name__=='__main__':main()

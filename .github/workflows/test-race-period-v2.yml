@@ -1,0 +1,40 @@
+name: V2 Race Period and Incremental Update Contract
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-race-period-v2.yml'
+      - 'scripts/race_period_stats_v2.py'
+permissions:
+  contents: read
+jobs:
+  periods:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          from race_period_stats_v2 import period,group
+          assert tuple(map(str,period('2026-10-31')))==('2026-05-01','2026-10-31')
+          assert tuple(map(str,period('2026-11-01')))==('2026-11-01','2027-04-30')
+          assert tuple(map(str,period('2027-04-30')))==('2026-11-01','2027-04-30')
+          assert tuple(map(str,period('2027-05-01')))==('2027-05-01','2027-10-31')
+          a=dict(date='2026-10-24',venue=12,race=4,finish='5',st='.19')
+          b=dict(date='2026-11-12',venue=13,race=5,finish='2',st='.20')
+          c=dict(date='2026-11-13',venue=13,race=4,finish='F',st='F.01')
+          d=dict(date='2026-11-13',venue=13,race=8,finish='中止',st=None)
+          assert group([a,b])[0]['starts']==1
+          g=group([a,b,c,d])
+          assert g[0]['starts']==2 and g[0]['top2']==1 and g[0]['valid_st']==1 and g[0]['f_count']==1 and g[0]['average_st']==.20
+          assert g[1]['starts']==1
+          try: group([a,a])
+          except ValueError: pass
+          else: raise AssertionError('duplicate accepted')
+          print('PASS: period boundary, per-race recomputation, exclusions and duplicate prevention')
+          PY
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest discover -s scripts -p test_merge_reviewed_races_v2.py -v

@@ -1,0 +1,49 @@
+name: V2 Water Metadata and Condition Statistics
+on:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-water-condition-models-v2.yml'
+      - 'scripts/merge_venue_water_metadata_v2.py'
+      - 'scripts/build_weather_condition_stats_v2.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import json
+          from merge_venue_water_metadata_v2 import merge
+          r=json.load(open('data/venue-tide-registry-v2.json'))
+          a=[dict(venue=v,water_quality='海水' if v==17 else '淡水',published_tidal_range='あり' if v==17 else 'なし',source_url=f'https://www.boatrace.jp/owpc/pc/data/stadium?jcd={v:02d}') for v in range(1,25)]
+          d=merge(r,a)
+          assert len(d['venues'])==24
+          assert d['venues'][16]['station']=='Q8'
+          assert d['venues'][0]['tidal_influence'] is None
+          assert d['venues'][0]['published_tidal_range'] is False
+          for bad in (a[:-1],a+[a[0]]):
+              try:merge(r,bad)
+              except ValueError:pass
+              else:raise AssertionError('Invalid audit accepted')
+          PY
+  statistics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          from build_weather_condition_stats_v2 import summarize
+          r=dict(date='2026-11-30',venue=17,race=1,verified=True,finish=1,weather_observation_verified=True,wind_speed_mps=4,relative_wind='head',tide_reference_verified=True,tide_trend='rising')
+          d=summarize([r,dict(r,race=2,finish=3)])
+          assert len(d)==3
+          assert all(x['starts']==2 and x['win_pct']==50 and x['mean_finish']==2 and x['small_sample'] for x in d)
+          assert summarize([dict(r,verified=False)])==[]
+          assert summarize([dict(r,weather_observation_verified=False,tide_reference_verified=False)])==[]
+          try:summarize([r,r])
+          except ValueError:pass
+          else:raise AssertionError('Duplicate accepted')
+          PY

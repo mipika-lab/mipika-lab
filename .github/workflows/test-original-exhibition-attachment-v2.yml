@@ -1,0 +1,43 @@
+name: V2 Original Exhibition Schedule Attachment
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-original-exhibition-attachment-v2.yml'
+      - 'scripts/test_original_exhibition_attachment_v2.py'
+      - 'scripts/collect_original_exhibition_preview_v2.py'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest discover -s scripts -p test_original_exhibition_attachment_v2.py -v
+  historical-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install beautifulsoup4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import json
+          from pathlib import Path
+          from collect_original_exhibition_preview_v2 import attach_original_preview
+          s=dict(date='2026-11-28',races=[dict(venue=13,race=n,status='scheduled') for n in (1,6,12)])
+          attach_original_preview(s)
+          Path('original-attachment-preview.json').write_text(json.dumps(s,ensure_ascii=False,indent=2),encoding='utf-8')
+          complete=[r for r in s['races'] if r.get('original_exhibition_status')=='candidate_complete']
+          assert complete,'No complete historical candidate'
+          for r in complete:
+              d=r['original_exhibition_candidate']
+              assert not d['reviewed'] and len(d['rows'])==6
+          print('Complete historical candidates:',len(complete))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-attachment-preview
+          path: original-attachment-preview.json

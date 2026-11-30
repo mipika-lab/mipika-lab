@@ -1,0 +1,24 @@
+name: V2 Winner Analysis UI Tests
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - 'v2-winner-analysis.js'
+      - 'scripts/test_winner_analysis_ui_v2.cjs'
+      - '.github/workflows/test-winner-analysis-ui-v2.yml'
+permissions:
+  contents: read
+jobs:
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify winner analysis UI
+        run: |
+          set -o pipefail
+          node --test scripts/test_winner_analysis_ui_v2.cjs 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,46 @@
+name: V2 Weather and Tide Parallel Audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-weather-tide-parallel-v2.yml'
+      - 'scripts/audit_water_weather_v2.py'
+      - 'scripts/build_tide_context_v2.py'
+permissions:
+  contents: read
+jobs:
+  weather:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -o pipefail
+          python scripts/audit_water_weather_v2.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: water-weather-review
+          path: water-weather-review.json
+  tide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          from build_tide_context_v2 import build_context
+          day='2026-11-30'
+          def run(x,y,at='12:30',end='13:00'):
+              return build_context(day,'fixture',[dict(at=day+'T12:00:00+09:00',height_cm=x),dict(at=day+'T'+end+':00+09:00',height_cm=y)],day+'T'+at+':00+09:00','prediction','fixture datum')
+          assert run(100,200)['trend']=='rising'
+          assert run(200,100)['trend']=='falling'
+          assert run(100,100)['trend']=='flat'
+          assert run(100,200)['reference_height_cm']==150
+          assert run(100,200,end='14:00')['trend'] is None
+          assert run(100,200,at='14:00')['reference_height_cm'] is None
+          assert run(-20,20)['reference_height_cm']==0
+          assert run(100,200)['actual_race_water_level'] is None
+          print('8 tide model assertions passed')
+          PY

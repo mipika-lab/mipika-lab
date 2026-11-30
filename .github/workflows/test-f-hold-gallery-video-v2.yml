@@ -1,0 +1,81 @@
+name: V2 F Holding and Gallery Video
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-f-hold-gallery-video-v2.yml'
+      - 'scripts/read_official_f_hold_v2.py'
+      - 'gallery-admin.html'
+permissions:
+  contents: read
+jobs:
+  official-f-hold:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install beautifulsoup4
+      - run: |
+          PYTHONPATH=scripts python -u - <<'PY'
+          import json
+          from pathlib import Path
+          from read_official_f_hold_v2 import fetch
+          from urllib.request import urlopen
+          from bs4 import BeautifulSoup
+          from read_official_f_hold_v2 import CardIdentity
+          url='https://www.boatrace.jp/owpc/pc/race/racelist?hd=20261117&jcd=13&rno=10'
+          with urlopen(url,timeout=25) as response: html=response.read().decode()
+          identity=CardIdentity();identity.feed(html)
+          print('Selected identities:',identity.selected)
+          soup=BeautifulSoup(html,'html.parser')
+          print('Selected race links:',[(a.get_text(' ',strip=True),a.get('href'),a.get('class')) for a in soup.select('a.is-active, a.is-selected, .is-active a, .is-selected a')][:40])
+          for tr in soup.find_all('tr'):
+              if '5264' in tr.get_text(' ',strip=True):print('Target row:',[c.get_text(' ',strip=True) for c in tr.find_all('td',recursive=False)])
+          result=fetch('2026-11-17',13,10)
+          print(result)
+          assert type(result['f_hold']) is int and result['f_hold']>=0
+          assert result['observed_date']=='2026-11-17' and result['venue']==13 and result['race']==10
+          assert result['current_verified'] is False
+          Path('f-hold-evidence.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dated-f-hold-evidence
+          path: f-hold-evidence.json
+  gallery-video:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install playwright imageio-ffmpeg
+      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - run: |
+          "$(python -c 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())')" -hide_banner -loglevel error -f lavfi -i color=c=brown:s=320x240:d=1 -c:v libx264 -pix_fmt yuv420p -movflags +faststart /tmp/gallery-test.mp4
+          BROWSER=${{ matrix.browser }} python - <<'PY'
+          import os
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright,expect
+          with sync_playwright() as p:
+              browser=getattr(p,os.environ['BROWSER']).launch()
+              page=browser.new_page(viewport={'width':393,'height':852},is_mobile=True,has_touch=True)
+              page.goto(Path('gallery-admin.html').resolve().as_uri())
+              page.locator('#files').set_input_files('/tmp/gallery-test.mp4')
+              video=page.locator('#preview video')
+              assert video.count()==1
+              assert video.evaluate('(v)=>v.controls && v.playsInline && v.src.startsWith("blob:")')
+              page.wait_for_function('document.querySelector("#preview video").readyState >= 1')
+              assert video.evaluate('(v)=>v.videoWidth')==320
+              expect(page.locator('#preview small')).to_contain_text('320×240')
+              assert '容量上限内' in page.locator('#preview small').inner_text()
+              assert page.get_by_role('button',name='端末内で動画を圧縮（試験版）').count()==int(page.evaluate('GalleryCompressV2.supported()'))
+              assert page.get_by_role('button',name='圧縮して保存（JPEG）').count()==0
+              assert page.get_by_role('link',name='GitHubで写真・動画を追加').count()==1
+              page.locator('#files').set_input_files([])
+              assert page.locator('#preview video').count()==0
+              browser.close()
+          print('PASS: local MP4 preview, metadata load, clearing selection, upload navigation; no actual upload')
+          PY

@@ -1,0 +1,55 @@
+name: V2 Independent Deadline Cache Safety
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-deadline-cache-safety-v2.yml'
+permissions:
+  contents: read
+jobs:
+  expiry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import datetime as dt,json,tempfile,subprocess
+          from pathlib import Path
+          from unittest.mock import patch
+          import run_odds_delivery_v2 as runner
+          now=dt.datetime.now(runner.JST)
+          day=now.date().isoformat()
+          with tempfile.TemporaryDirectory() as tmp:
+              root=Path(tmp)
+              p=root/'data/deadlines'/(day.replace('-','')+'.json')
+              p.parent.mkdir(parents=True)
+              def put(age,**overrides):
+                  d={'date':day,'collected_at':(now-dt.timedelta(seconds=age)).isoformat(),'venues':{'1':{'status':'parsed'}}}
+                  d.update(overrides)
+                  p.write_text(json.dumps(d))
+              with patch.object(runner,'ROOT',root):
+                  put(0)
+                  with patch.object(runner.subprocess,'run',return_value=subprocess.CompletedProcess([],0)) as call,patch.object(runner,'publish',return_value=0):
+                      runner.cycle(day,root/'stage',refresh_deadlines=False)
+                      assert call.call_count==1
+                      assert 'collect_odds_v2_all.py' in call.call_args.args[0][1]
+                  for age,overrides in [(481,{}),(-60,{}),(0,{'date':'2000-01-01'}),(0,{'venues':{}}),(0,{'venues':{'1':{'status':'unverified'}}})]:
+                      put(age,**overrides)
+                      with patch.object(runner.subprocess,'run') as call,patch.object(runner,'publish') as publish:
+                          try: runner.cycle(day,root/'stage',refresh_deadlines=False)
+                          except RuntimeError: pass
+                          else: raise AssertionError('unsafe cache accepted')
+                          assert not call.called and not publish.called
+                  p.write_text('{broken')
+                  with patch.object(runner.subprocess,'run') as call:
+                      try: runner.validate_deadline_cache(day)
+                      except ValueError: pass
+                      else: raise AssertionError('malformed cache accepted')
+                      assert not call.called
+                  p.unlink()
+                  try: runner.validate_deadline_cache(day)
+                  except FileNotFoundError: pass
+                  else: raise AssertionError('missing cache accepted')
+              print('PASS: valid, expired, future, wrong date, unverified, malformed and missing cache')
+          PY

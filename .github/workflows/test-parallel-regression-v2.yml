@@ -1,0 +1,36 @@
+name: V2 Parallel Regression
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-parallel-regression-v2.yml'
+permissions:
+  contents: read
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [test_odds_ui_v2.cjs, test_saved_tickets_v2.cjs, test_deadline_ui_v2.cjs, test_allocation_ui_v2.cjs, test_course_history_v2.cjs]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node scripts/${{ matrix.test }}
+  python-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [test_stage_odds_v2.py, test_run_odds_delivery_v2.py, test_serve_odds_v2_dev.py, test_extract_video_chapters_v2.py, test_video_segments_v2.py, test_classify_race_field_v2.py]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s scripts -p "${{ matrix.test }}" -v

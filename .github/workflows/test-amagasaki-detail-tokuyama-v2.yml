@@ -1,0 +1,37 @@
+name: V2 Amagasaki Detail and Tokuyama Tide
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-amagasaki-detail-tokuyama-v2.yml'
+      - 'scripts/audit_amagasaki_exhibition_detail_v2.py'
+permissions:
+  contents: read
+jobs:
+  amagasaki:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: python scripts/audit_amagasaki_exhibition_detail_v2.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: amagasaki-detail-review
+          path: amagasaki-detail-review.json
+  tokuyama:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          from collect_venue_tide_v2 import attach_tides
+          s=dict(date='2026-11-01',races=[dict(venue=18,status='scheduled',deadline='12:30')])
+          attach_tides(s)
+          t=s['races'][0]['tide_context']
+          assert t['station']=='QA' and t['station_name']=='徳山' and len(t['samples'])==24
+          assert t['reference_only'] and t['actual_race_water_level'] is None
+          print('Tokuyama reference tide attachment passed')
+          PY

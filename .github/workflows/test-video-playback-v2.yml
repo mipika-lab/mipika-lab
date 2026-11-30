@@ -1,0 +1,31 @@
+name: V2 Live and Replay Playback Evidence
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-video-playback-v2.yml'
+      - 'scripts/audit_video_playback_v2.py'
+permissions:
+  contents: read
+jobs:
+  playback:
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [live, exhibition, result]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - run: |
+          set -o pipefail
+          python scripts/audit_video_playback_v2.py ${{ matrix.kind }} | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playback-${{ matrix.kind }}
+          path: playback-${{ matrix.kind }}/

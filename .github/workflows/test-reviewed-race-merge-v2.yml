@@ -1,0 +1,17 @@
+name: V2 Reviewed Race Merge
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-reviewed-race-merge-v2.yml'
+      - 'scripts/merge_reviewed_races_v2.py'
+      - 'scripts/test_merge_reviewed_races_v2.py'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest discover -s scripts -p test_merge_reviewed_races_v2.py -v

@@ -1,0 +1,66 @@
+name: V2 Incremental Analytics and Publication Safety
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-incremental-analytics-v2.yml'
+      - 'scripts/merge_incremental_analytics_v2.py'
+permissions:
+  contents: read
+jobs:
+  analytics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import json
+          from pathlib import Path
+          from append_verified_history_v2 import append_verified
+          from merge_incremental_analytics_v2 import prepare
+          html=Path('index.html').read_text()
+          field=json.load(open('data/field-analysis-v2.json'))
+          weather=json.load(open('data/weather-condition-analysis-v2.json'))
+          records=json.load(open('data/amagasaki-november-reviewed-v2.json'))['records']
+          def example(r,day,n):
+              return dict(r,date=day,race=n,official_verified=True,official_url=f'https://www.boatrace.jp/owpc/pc/race/raceresult?hd={day.replace("-","")}&jcd=13&rno={n}')
+          normal=example(records[0],'2026-12-01',1)
+          special=example(records[8],'2026-12-01',2)
+          rows=[normal,special]
+          registry={str(i):'female' for r in rows for i in r['field_racer_ids']}
+          observation=dict(date=normal['date'],venue=13,race=1,finish=int(normal['finish']),verified=True,weather_observation_verified=True,wind_speed_mps=4)
+          after,added=append_verified(html,rows)
+          result=prepare(html,after,rows,registry,field,weather,[observation])
+          f=result['field-analysis-v2.json'];w=result['weather-condition-analysis-v2.json']
+          assert f['all']['total']==191 and f['women']['total']==field['women']['total']+2
+          assert f['all']['courses']['4']['starts']==field['all']['courses']['4']['starts']+1
+          assert f['all']['courses']['3']['special']==field['all']['courses']['3']['special']+1
+          assert w['normal_total']==185 and result['winner-course-analysis-v2.json']==f['all']
+          assert sum(g['starts'] for g in w['groups'] if g['dimension']=='wind_speed')==185
+          for bad_rows,bad_obs in [(rows,[]),(rows,[dict(observation,verified=False)]),(rows+rows,[observation]),([normal],[observation]),(rows,[dict(observation,finish=1)])]:
+              try:prepare(html,after,bad_rows,registry,field,weather,bad_obs)
+              except ValueError:pass
+              else:raise AssertionError('Invalid delta accepted')
+          print('PASS: 189 to 191 history, 184 to 185 weather, exact delta, synthetic field classification and invalid input rejection')
+          PY
+  no-change:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import json
+          from pathlib import Path
+          from merge_incremental_analytics_v2 import prepare
+          html=Path('index.html').read_text()
+          f=json.load(open('data/field-analysis-v2.json'))
+          w=json.load(open('data/weather-condition-analysis-v2.json'))
+          result=prepare(html,html,[],{'5264':'female'},f,w,[])
+          assert result['field-analysis-v2.json']==f
+          assert result['weather-condition-analysis-v2.json']==w
+          try:prepare(html,html,[],{'5264':'female'},f,dict(w,normal_total=183),[])
+          except ValueError:pass
+          else:raise AssertionError('Stale baseline accepted')
+          print('PASS: no-race day unchanged; mismatched baseline rejected')
+          PY

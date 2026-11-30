@@ -1,0 +1,39 @@
+name: V2 Assignment Source Evidence
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-assignment-source-v2.yml'
+permissions:
+  contents: read
+jobs:
+  assignment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install beautifulsoup4
+      - run: python scripts/audit_assignment_source_v2.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: assignment-source-review
+          path: |
+            assignment-source-review.json
+            assignment-source.html
+  live-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install beautifulsoup4
+      - run: python scripts/collect_live_schedule_v2.py --output isolated-preview
+        env:
+          MIPIKA_OFFICIAL_EXHIBITION: '1'
+          MIPIKA_ORIGINAL_EXHIBITION_PREVIEW: '1'
+          MIPIKA_TIDE_CONTEXT: '1'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: integrated-live-preview
+          path: isolated-preview/

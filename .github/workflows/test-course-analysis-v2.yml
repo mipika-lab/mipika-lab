@@ -1,0 +1,24 @@
+name: V2 Course Analysis Tests
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - 'v2-course-history.js'
+      - 'scripts/test_course_history_v2.cjs'
+      - '.github/workflows/test-course-analysis-v2.yml'
+permissions:
+  contents: read
+jobs:
+  analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify course history
+        run: |
+          set -o pipefail
+          node scripts/test_course_history_v2.cjs | tee -a "$GITHUB_STEP_SUMMARY"

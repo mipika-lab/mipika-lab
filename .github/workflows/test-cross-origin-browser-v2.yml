@@ -1,0 +1,73 @@
+name: V2 Cross Origin Browser Rehearsal
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-cross-origin-browser-v2.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    env:
+      ENGINE: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install playwright
+          python -m playwright install --with-deps "$ENGINE"
+      - run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from datetime import datetime
+          from playwright.sync_api import sync_playwright,expect
+          html=Path('odds.html').read_text()
+          assert 'const V2_DELIVERY_ORIGIN="";' in html
+          html=html.replace('const V2_DELIVERY_ORIGIN="";','const V2_DELIVERY_ORIGIN="https://delivery.invalid";',1)
+          day='2026-11-30'
+          with sync_playwright() as pw:
+              browser=getattr(pw,os.environ['ENGINE']).launch()
+              page=browser.new_page(viewport={'width':375,'height':900},timezone_id='Asia/Tokyo')
+              page.clock.install(time=datetime.fromisoformat(day+'T12:00:00+09:00'))
+              state={'fail':False}
+              paths=[]
+              def api(route):
+                  url=route.request.url
+                  paths.append(url)
+                  if state['fail']: return route.abort()
+                  headers={'Access-Control-Allow-Origin':'https://frontend.invalid','Cache-Control':'no-store'}
+                  stamp=page.evaluate('new Date().toISOString()')
+                  if '/deadlines/' in url:
+                      route.fulfill(headers=headers,json=dict(date=day,collected_at=stamp,venues={'13':dict(status='parsed',races={'8':'12:05'},cancelled_races=[])}))
+                  else:
+                      route.fulfill(headers=headers,json=dict(schema_version=1,date=day,venue=13,race=8,is_fixed=False,checked_at=stamp,odds={'win':{'1':{'lower':2,'upper':2}}}))
+              page.route('https://frontend.invalid/odds.html',lambda r:r.fulfill(content_type='text/html',body=html))
+              page.route('https://delivery.invalid/data/**',api)
+              page.route('https://frontend.invalid/data/**',lambda r:r.abort())
+              page.goto('https://frontend.invalid/odds.html')
+              page.locator('#venue').select_option('尼崎')
+              page.locator('#race').select_option('8R')
+              page.locator('#type').select_option('単勝')
+              page.locator('#bets').fill('1')
+              page.locator('#generate').click()
+              page.locator('#fetchToday').click()
+              expect(page.locator('#todayStatus')).to_contain_text('V2保存値を反映')
+              assert float(page.locator('#results input').input_value())==2
+              assert any('/deadlines/' in p for p in paths),paths
+              assert any('/odds_v2/' in p for p in paths),paths
+              state['fail']=True
+              page.locator('#fetchToday').click()
+              expect(page.locator('#todayStatus')).to_contain_text('取得できません')
+              assert page.locator('#results input').input_value()==''
+              state['fail']=False
+              page.locator('#fetchToday').click()
+              expect(page.locator('#todayStatus')).to_contain_text('V2保存値を反映')
+              browser.close()
+          print('PASS: simulated HTTPS cross-origin routing, outage and recovery; actual TLS and production CORS not verified')
+          PY

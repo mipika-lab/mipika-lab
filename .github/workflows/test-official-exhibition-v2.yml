@@ -1,0 +1,27 @@
+name: V2 Official Exhibition Source Audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - 'scripts/probe_official_exhibition_v2.py'
+      - '.github/workflows/test-official-exhibition-v2.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          set -o pipefail
+          python scripts/probe_official_exhibition_v2.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: official-exhibition-markup-review
+          path: official-exhibition-markup-review.json
+          retention-days: 7
