@@ -90,3 +90,17 @@ jobs:
           if test "$(git rev-parse HEAD)" != "$(cat incremental-bundle/base-commit.txt)"; then
             git push origin HEAD:refs/heads/main
           fi
+  schedule-preview:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: pip install beautifulsoup4
+      - run: python scripts/collect_live_schedule_v2.py --output isolated-preview
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-live-schedule-preview
+          path: isolated-preview/data/live_v2/
