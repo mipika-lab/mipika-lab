@@ -65,6 +65,17 @@ jobs:
           print('Missing local assets:',missing)
           assert not missing
           PY
+  latest-ui-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node scripts/test_odds_ui_v2.cjs
+          node scripts/test_deadline_ui_v2.cjs
+          python -m py_compile scripts/supervise_odds_v2.py scripts/run_supplement_batch_v2.py scripts/collect_odds_v2_all.py
+          python scripts/supervise_odds_v2.py --destination /tmp/v2-release-check
+          test -f deploy/v2/nginx-preview.conf
+          test -f docs/production-release-runbook-v2.md
   delivery-contract:
     runs-on: ubuntu-latest
     steps:
