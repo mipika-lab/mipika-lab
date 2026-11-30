@@ -18,7 +18,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install beautifulsoup4
-      - run: python scripts/audit_tokuyama_wakamatsu_v2.py ${{ matrix.source }}
+      - run: |
+          set -o pipefail
+          python scripts/audit_tokuyama_wakamatsu_v2.py ${{ matrix.source }} 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
