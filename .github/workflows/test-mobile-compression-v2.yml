@@ -1,0 +1,42 @@
+name: V2 Mobile Gallery Compression Contract
+on:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - 'gallery-compress-v2.js'
+      - 'gallery-admin.html'
+      - '.github/workflows/test-mobile-compression-v2.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --check gallery-compress-v2.js
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - run: |
+          python - <<'PY'
+          import threading,os
+          from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+          from playwright.sync_api import sync_playwright
+          server=ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler)
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          with sync_playwright() as p:
+              b=getattr(p,'${{ matrix.browser }}').launch()
+              page=b.new_page(viewport={'width':393,'height':852})
+              errors=[]
+              page.on('pageerror',lambda e:errors.append(str(e)))
+              page.goto(f'http://127.0.0.1:{server.server_port}/gallery-admin.html')
+              assert page.evaluate('typeof GalleryCompressV2.compress')=='function'
+              print('Native MP4 recorder support:',page.evaluate('GalleryCompressV2.supported()'))
+              assert not errors,errors
+              b.close()
+          server.shutdown()
+          PY

@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/test-release-readiness-v2.yml'
       - 'gallery-admin.html'
+      - 'gallery-compress-v2.js'
+      - 'data/rating-reference-v2.json'
       - 'v2-history-stats.js'
       - 'data/f-hold-evidence-v2.json'
 permissions:
@@ -153,6 +155,12 @@ jobs:
                       if name=='index.html':
                           expect(page.locator('.v2-kpis > div').filter(has_text='F持ち数').locator('small')).to_contain_text('2026-11-17')
                           expect(page.locator('.v2-kpis > div').filter(has_text='F持ち数').locator('strong')).to_have_text('確認中')
+                          ref=json.loads(Path('data/rating-reference-v2.json').read_text())
+                          if ref['period_start']=='2026-11-01' and ref['starts']==10:
+                              page.clock.set_fixed_time(__import__('datetime').datetime(2026,11,30,12,tzinfo=__import__('datetime').timezone.utc))
+                              page.reload()
+                              expect(page.locator('.v2-period')).to_contain_text('外部参考値')
+                              expect(page.locator('.v2-period')).to_contain_text('公式確定値ではありません')
                           expect(page.locator('#v2-course-history')).to_contain_text('出走メンバー分類：取得済み')
                           expect(page.locator('#v2-winner-analysis')).to_contain_text(f'全レース｜対象 {total}走')
                           expect(page.locator('#v2-weather-analysis')).to_contain_text(f'照合済み {normal} / 通常着順 {normal}走')
