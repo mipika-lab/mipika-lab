@@ -16,6 +16,8 @@ jobs:
       - run: pip install playwright
       - run: python -m playwright install --with-deps chromium
       - run: |
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/f-hold-http.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/index.html >/dev/null && break; sleep 1; done
           python - <<'PY'
           from pathlib import Path
           from playwright.sync_api import sync_playwright
@@ -23,7 +25,7 @@ jobs:
               browser=p.chromium.launch()
               page=browser.new_page()
               page.route('**/data/f-hold-evidence-v2.json',lambda route:route.fulfill(json={'observed_date':'2026-11-17','venue':13,'race':10,'f_hold':0,'current_verified':False,'source_url':'https://www.boatrace.jp/owpc/pc/race/racelist?hd=20261117&jcd=13&rno=10'}))
-              page.goto(Path('index.html').resolve().as_uri())
+              page.goto('http://127.0.0.1:8765/index.html')
               cell=page.locator('.v2-kpis > div').filter(has_text='F持ち数')
               cell.locator('small').wait_for()
               assert cell.locator('strong').inner_text()=='確認中'
