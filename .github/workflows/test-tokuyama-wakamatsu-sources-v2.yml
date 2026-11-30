@@ -1,0 +1,28 @@
+name: V2 Tokuyama Original and Wakamatsu Tide Sources
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-tokuyama-wakamatsu-sources-v2.yml'
+permissions:
+  contents: read
+jobs:
+  evidence:
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [tokuyama, wakamatsu]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install beautifulsoup4
+      - run: python scripts/audit_tokuyama_wakamatsu_v2.py ${{ matrix.source }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.source }}-source-review
+          path: |
+            *-review.json
+            tokuyama-*.html
