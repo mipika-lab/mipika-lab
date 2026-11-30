@@ -38,6 +38,18 @@ jobs:
                   out.append(extract_candidates(Path(f'amagasaki-measurement-{i}.html').read_text(),day,int(q['race'][0]),r['url'],datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat()))
               except Exception as e:out.append({'error':str(e),'url':r['url']})
           Path('amagasaki-numeric-review.json').write_text(json.dumps(out,ensure_ascii=False,indent=2))
+          import os
+          lines=[]
+          for i,(r,result) in enumerate(zip(report,out)):
+              lines.append('Race '+str(i+1)+' '+r['url'])
+              lines.append(json.dumps(result,ensure_ascii=False))
+              for table in r.get('candidate_tables',[]):
+                  for row in table[:12]:
+                      lines.append(json.dumps([c['text'].strip() for c in row],ensure_ascii=False))
+          diagnostic='\n'.join(lines)
+          print(diagnostic,flush=True)
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf-8') as f:
+              f.write('### Original measurement diagnostic\n\n```text\n'+diagnostic+'\n```\n')
           assert any(r.get('status')=='complete' for r in out),'No complete six-boat measurement candidate'
           PY
       - uses: actions/upload-artifact@v4
@@ -45,5 +57,6 @@ jobs:
         with:
           name: amagasaki-numeric-review
           path: |
+            amagasaki-measurement-review.json
             amagasaki-numeric-review.json
             amagasaki-measurement-*.html
