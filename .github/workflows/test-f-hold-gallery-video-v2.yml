@@ -20,6 +20,17 @@ jobs:
           import json
           from pathlib import Path
           from read_official_f_hold_v2 import fetch
+          from urllib.request import urlopen
+          from bs4 import BeautifulSoup
+          from audit_result_weather_official_v2 import RaceIdentity
+          url='https://www.boatrace.jp/owpc/pc/race/racelist?hd=20261117&jcd=13&rno=10'
+          with urlopen(url,timeout=25) as response: html=response.read().decode()
+          identity=RaceIdentity();identity.feed(html)
+          print('Selected identities:',identity.selected)
+          soup=BeautifulSoup(html,'html.parser')
+          print('Selected race links:',[(a.get_text(' ',strip=True),a.get('href'),a.get('class')) for a in soup.select('a.is-active, a.is-selected, .is-active a, .is-selected a')][:40])
+          for tr in soup.find_all('tr'):
+              if '5264' in tr.get_text(' ',strip=True):print('Target row:',[c.get_text(' ',strip=True) for c in tr.find_all('td',recursive=False)])
           result=fetch('2026-11-17',13,10)
           print(result)
           assert result['f_hold']==2
@@ -38,10 +49,10 @@ jobs:
         browser: [chromium, webkit]
     steps:
       - uses: actions/checkout@v4
-      - run: pip install playwright
+      - run: pip install playwright imageio-ffmpeg
       - run: python -m playwright install --with-deps ${{ matrix.browser }}
       - run: |
-          ffmpeg -hide_banner -loglevel error -f lavfi -i color=c=brown:s=320x240:d=1 -c:v libx264 -pix_fmt yuv420p -movflags +faststart /tmp/gallery-test.mp4
+          "$(python -c 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())')" -hide_banner -loglevel error -f lavfi -i color=c=brown:s=320x240:d=1 -c:v libx264 -pix_fmt yuv420p -movflags +faststart /tmp/gallery-test.mp4
           BROWSER=${{ matrix.browser }} python - <<'PY'
           import os
           from pathlib import Path
