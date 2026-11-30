@@ -28,6 +28,10 @@ def main():
                         assert page.locator('a[href*="boatcast.jp"]').count()==0
                     else:
                         assert nav.locator('a').count()==1
+                        jo=f'{venue:02d}'
+                        assert page.locator('.v2-exhibition-links a[href*="race.boatcast.jp"]').get_attribute('href')==f'https://race.boatcast.jp/replay?jo={jo}&md=T&race=8&ymd=20261130'
+                        expected=f'https://race.boatcast.jp/replay?jo={jo}&race=8&ymd=20261130' if status=='finished' else f'https://race.boatcast.jp/?jo={jo}'
+                        assert page.locator('.v2-main-race-links > a').get_attribute('href')==expected
                         link=nav.locator('a')
                         assert link.get_attribute('href')=='https://boatcast.jp/'
                         assert link.get_attribute('target')=='_blank'

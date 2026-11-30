@@ -145,12 +145,12 @@ function render(){
   renderWeather(exhibition,r,date);
   renderTide(exhibition,r,date);
   const before=add("a","公式展示データ（外部）",exhibition);before.href="https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd="+ymd+"&jcd="+jo+"&rno="+r.race;before.target="_blank";before.rel="noopener noreferrer";
-  const replay=add("a","公式映像サイトで展示を選択（外部）",exhibition);replay.href="https://boatcast.jp/";replay.target="_blank";replay.rel="noopener noreferrer";
+  const replay=add("a","公式展示映像（外部）",exhibition);replay.href="https://race.boatcast.jp/replay?jo="+jo+"&md=T&race="+r.race+"&ymd="+ymd;replay.target="_blank";replay.rel="noopener noreferrer";
   add("small","展示映像の公開状況は公式ページで確認してください。",exhibition);
   const main=add("div","",card);main.className="v2-main-race-links";
   add("h4","本番研究",main);
   const video=add("a",r.status==="finished"?"公式本番リプレイ（外部）":"開催場の公式ライブ（外部）",main);
-  video.href="https://boatcast.jp/";video.target="_blank";video.rel="noopener noreferrer";
+  video.href=r.status==="finished"?"https://race.boatcast.jp/replay?jo="+jo+"&race="+r.race+"&ymd="+ymd:"https://race.boatcast.jp/?jo="+jo;video.target="_blank";video.rel="noopener noreferrer";
   const links=add("nav","",main);links.className="v2-video-navigation";links.setAttribute("aria-label","公式映像視聴");links.style.cssText="display:flex;flex-wrap:wrap;gap:12px;margin:8px 0";
   const official=add("a","BOATCAST公式トップ",links);official.href="https://boatcast.jp/";official.target="_blank";official.rel="noopener noreferrer";
   add("p",date+"｜"+venues[r.venue-1]+" "+r.race+"R｜公式サイトでライブ・展示"+(r.status==="finished"?"・本番リプレイ":"")+"を選択してください。",links);
