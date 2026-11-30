@@ -2,6 +2,7 @@ name: Research site browser checks
 on:
   push:
     branches: [live-odds-browser-probe]
+    paths: ['**.html', '**.js', 'data/**', 'gallery/**', '.github/workflows/research-site-browser-check.yml']
   workflow_dispatch:
 jobs:
   browser:
@@ -85,7 +86,11 @@ jobs:
               for(const url of links){
                 const response=await page.request.get(url,{timeout:20000,failOnStatusCode:false});
                 console.log('External link',response.status(),url);
-                assert.ok(response.status()<400,'External link failed: '+url);
+                if([401,403,429].includes(response.status())){
+                  console.warn('UNVERIFIED external link (access restricted): '+url);
+                }else{
+                  assert.ok(response.status()<400,'External link failed: '+url);
+                }
               }
               console.log('Annual race count:',metrics);
               await page.close();
