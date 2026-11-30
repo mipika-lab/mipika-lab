@@ -28,5 +28,6 @@ jobs:
           d=json.load(open('data/venue-tide-registry-v2.json'))['venues']
           assert [r['venue'] for r in d]==list(range(1,25))
           assert d[16]['station']=='Q8' and d[16]['reference_only']
-          assert all(r['tidal_influence'] is None and not r['reviewed'] for r in d if r['venue']!=17)
+          assert d[17]['station']=='QA' and d[17]['reference_only'] and d[17]['reviewed']
+          assert all(r['tidal_influence'] is None and not r['reviewed'] for r in d if r['venue'] not in (17,18))
           PY
