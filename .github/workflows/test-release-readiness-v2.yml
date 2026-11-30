@@ -1,0 +1,80 @@
+name: V2 Release Readiness
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - '.github/workflows/test-release-readiness-v2.yml'
+permissions:
+  contents: read
+jobs:
+  data-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inventory analysis dependencies
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          required=['data/field-analysis-v2.json','data/winner-course-analysis-v2.json','data/weather-condition-analysis-v2.json']
+          missing=[]
+          for name in required:
+              p=Path(name)
+              if not p.is_file():
+                  missing.append(name)
+                  print('MISSING',name)
+              else:
+                  assert isinstance(json.loads(p.read_text()),dict)
+                  print('PRESENT',name)
+          assert not missing,missing
+          PY
+  site-links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check local navigation and static assets
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from urllib.parse import urlsplit,unquote
+          from pathlib import Path
+          root=Path.cwd()
+          missing=[]
+          class Links(HTMLParser):
+              def handle_starttag(self,tag,attrs):
+                  for key,value in attrs:
+                      if key not in ('href','src') or not value or value.startswith('#'): continue
+                      u=urlsplit(value)
+                      if u.scheme or u.netloc or not u.path: continue
+                      p=(self.page.parent/unquote(u.path)).resolve()
+                      if root not in p.parents and p!=root: continue
+                      if not p.exists(): missing.append((self.page.name,u.path))
+          for name in ('index.html','odds.html','odds-status.html','odds-verify.html','nobori-mihika-data.html'):
+              p=Links()
+              p.page=root/name
+              p.feed(p.page.read_text(encoding='utf-8'))
+          print('Missing local assets:',missing)
+          assert not missing
+          PY
+  delivery-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m unittest discover -s scripts -p test_stage_odds_v2.py -v
+          python -m unittest discover -s scripts -p test_run_odds_delivery_v2.py -v
+          python -m unittest discover -s scripts -p test_serve_odds_v2_dev.py -v
+  video-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m unittest discover -s scripts -p test_extract_video_chapters_v2.py -v
+          python -m unittest discover -s scripts -p test_video_segments_v2.py -v
