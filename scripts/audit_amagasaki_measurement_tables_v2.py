@@ -29,7 +29,7 @@ def main():
     from urllib.parse import urlencode,urljoin
     day=re.search(r'init_day\s*=\s*"(\d{8})"',html)
     if not day or 'group-cyokuzen' not in html or '/modules/yosou/' not in html:raise ValueError('Official iframe navigation contract missing')
-    candidates=[dict(label='直前情報',url=urljoin(base,'/modules/yosou/group-cyokuzen.php?'+urlencode(dict(day=day[1],race=n,**{'if':1})))) for n in (1,6,12)]
+    candidates=[dict(label='オリジナル展示データ',url=urljoin(base,'/modules/yosou/group-cyokuzen.php?'+urlencode(dict(day=day[1],race=n,kind=2,**{'if':1})))) for n in (1,6,12)]
     report=[]
     Path('amagasaki-home.html').write_text(html,encoding='utf-8')
     # The homepage can use buttons or JavaScript rather than ordinary links.
@@ -41,6 +41,11 @@ def main():
     for i,link in enumerate(candidates[:6]):
         try:
             html,url=get(link['url'])
+            page=BeautifulSoup(html,'html.parser')
+            tabs=page.select('.js-sub_tabs a[data-kind="2"]')
+            expected=str((1,6,12)[i])
+            if len(tabs)!=1 or tabs[0].get('data-day')!=day[1] or tabs[0].get('data-race')!=expected:
+                raise ValueError('Original exhibition tab identity mismatch')
             p=Tables();p.feed(html)
             Path(f'amagasaki-measurement-{i}.html').write_text(html,encoding='utf-8')
             matches=[]
@@ -50,7 +55,7 @@ def main():
                 if any(k in s for k in ('1周','１周','一周','まわり足')):
                     matches.append(table)
             report.append(dict(url=url,label=link['label'],candidate_tables=matches,related_links=discover(html,url),verified=False))
-        except Exception as e:report.append(dict(url=link['url'],error=type(e).__name__))
+        except Exception as e:report.append(dict(url=link['url'],error=str(e)))
         time.sleep(1)
     Path('amagasaki-measurement-review.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
     for r in report:print(r['url'],'candidate tables:',len(r.get('candidate_tables',[])))
