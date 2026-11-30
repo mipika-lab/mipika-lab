@@ -16,3 +16,6 @@ jobs:
           node-version: '22'
       - run: node --check worker/odds-relay.mjs
       - run: node worker/official-odds-parser.test.mjs
+
+      - run: python -m scripts.test_worker_official_fixture
+      - run: node worker/official-odds-live.test.mjs
