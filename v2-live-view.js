@@ -151,7 +151,13 @@ function render(){
   add("h4","本番研究",main);
   const video=add("a",r.status==="finished"?"公式本番リプレイ（外部）":"開催場の公式ライブ（外部）",main);
   video.href=r.status==="finished"?"https://race.boatcast.jp/replay?jo="+jo+"&race="+r.race+"&ymd="+ymd:"https://race.boatcast.jp/?jo="+jo;video.target="_blank";video.rel="noopener noreferrer";
-  add("small","映像の公開状況は未確認です。",main);
+  const links=add("nav","",main);links.className="v2-video-navigation";links.setAttribute("aria-label","公式映像切り替え");links.style.cssText="display:flex;flex-wrap:wrap;gap:12px;margin:8px 0";
+  for(const [kind,label,url] of [
+   ["live","ライブ", "https://race.boatcast.jp/?jo="+jo],
+   ["exhibition","展示リプレイ","https://race.boatcast.jp/replay?jo="+jo+"&md=T&race="+r.race+"&ymd="+ymd],
+   ...(r.status==="finished"?[["result","本番リプレイ","https://race.boatcast.jp/replay?jo="+jo+"&race="+r.race+"&ymd="+ymd]]:[])
+  ]){const link=add("a",label,links);link.dataset.videoKind=kind;link.href=url;link.target="_blank";link.rel="noopener noreferrer";}
+  add("small","公式サイトで視聴｜公開状況・再生可否は公式側で確認してください。研究所内で再生できない場合もこのリンクを利用できます。",main);
   }
  }
  add("small","取得日時："+snapshot.collected_at+"｜映像配信状態は未確認");
