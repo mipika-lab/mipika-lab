@@ -8,11 +8,11 @@ const now=Date.parse(day+'T12:00:00+09:00');
 const race={venue:13,race:8,boat:3,status:'scheduled',deadline:'12:05'};
 const snapshot={schema_version:1,racer_id:5264,date:day,collected_at:day+'T11:59:00+09:00',races:[race]};
 function node(tag){
- return {tag,textContent:'',children:[],append(e){this.children.push(e)},replaceChildren(){this.children=[]}};
+ return {tag,textContent:'',style:{},setAttribute(k,v){this[k]=v},addEventListener(){},children:[],append(e){this.children.push(e)},replaceChildren(){this.children=[]}};
 }
 function flatten(n){return [n,...n.children.flatMap(flatten)]}
 async function run(data,ok=true){
- const root=node('root'),intervals=[];
+ const root=node('root'),intervals=[]; root.parentNode={insertBefore(){}};
  class Clock extends Date{constructor(...a){super(...(a.length?a:[now]))}static now(){return now}}
  const ctx={Date:Clock,document:{hidden:false,getElementById:()=>root,createElement:node,addEventListener(){}},fetch:async(url,opts)=>{assert.equal(url,'./data/live_v2/20261130.json');assert.equal(opts.cache,'no-store');return {ok,status:404,json:async()=>data}},setInterval:(f,ms)=>intervals.push(ms)};
  vm.runInNewContext(code,ctx);
