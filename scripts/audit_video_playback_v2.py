@@ -57,14 +57,31 @@ def main():
                 row['codec_support']=page.evaluate("""()=>{const v=document.createElement('video');return {h264:v.canPlayType('video/mp4; codecs="avc1.42E01E"'),aac:v.canPlayType('audio/mp4; codecs="mp4a.40.2"'),hls:v.canPlayType('application/vnd.apple.mpegurl'),webm:v.canPlayType('video/webm; codecs="vp9"')}}""")
                 row['cookie_action']='not_found'
                 for frame in page.frames:
-                    buttons=frame.get_by_role('button',name=re.compile(r'^(すべて(のCookieを)?(同意|許可|承諾)(する)?|同意する|同意|Accept all|Accept all cookies|Allow all cookies) Do not bypass authentication or embed restrictions.
+                    buttons=frame.get_by_role('button',name=re.compile(r'^(すべて(のCookieを)?(同意|許可|承諾)(する)?|同意する|同意|Accept all|Accept all cookies|Allow all cookies)$',re.I))
+                    try:
+                        if buttons.count() and buttons.first.is_visible():
+                            buttons.first.click(timeout=3000)
+                            row['cookie_action']='clicked'
+                            break
+                    except Exception:
+                        row['cookie_action']='click_failed'
+                if row['cookie_action']=='clicked':
+                    page.reload(wait_until='domcontentloaded',timeout=30000)
+                    page.wait_for_timeout(3000)
+                row['player_actions']=[]
                 for frame in page.frames:
                     try:
-                        controls=frame.get_by_role('button',name=re.compile(r'^(再生|Play|Play video)
+                        controls=frame.get_by_role('button',name=re.compile(r'^(再生|Play|Play video)$',re.I))
+                        if controls.count() and controls.first.is_visible():
+                            controls.first.click(timeout=1500)
+                            row['player_actions'].append('play_button')
+                            continue
+                        videos=frame.locator('video')
                         if videos.count():
                             videos.first.click(timeout=1500)
                             row['player_actions'].append('video_click')
-                    except Exception:pass
+                    except Exception:
+                        pass
                 page.wait_for_timeout(2000)
                 first=sample(page)
                 page.wait_for_timeout(5000)
