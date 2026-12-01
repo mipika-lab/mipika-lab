@@ -1,0 +1,242 @@
+"""Build pre-race analysis from validated result JSON; never use same-day outcomes."""
+import argparse
+import datetime as dt
+import json
+import math
+import re
+from collections import defaultdict
+from pathlib import Path
+from meeting_st import meeting_st, verified_meeting_start, reviewed_meeting_days
+
+def read_races(root):
+    seen=set()
+    for p in sorted(root.glob("*/*.json")):
+        d=json.loads(p.read_text(encoding="utf-8"))
+        date=dt.date.fromisoformat(d["date"])
+        v,r=d["venue"],d["race"]
+        key=(date,v,r)
+        if d.get("schema_version")!=1 or not 1<=v<=24 or not 1<=r<=12 or key in seen:
+            raise ValueError(f"invalid race: {p}")
+        if p.parent.name!=date.strftime("%Y%m%d") or p.name!=f"{v:02}-{r:02}.json":
+            raise ValueError(f"path mismatch: {p}")
+        entries=d["entries"]
+        if sorted(e["lane"] for e in entries)!=list(range(1,7)):
+            raise ValueError(f"invalid lanes: {p}")
+        if any(not re.fullmatch(r"\d{4}",str(e["registration"])) for e in entries):
+            raise ValueError(f"invalid registration: {p}")
+        seen.add(key)
+        yield date,d
+
+def outcome_patterns(rows):
+    """Winner course/method in classified losses; not direct attack attribution."""
+    wins = defaultdict(int)
+    losses = defaultdict(lambda: defaultdict(int))
+    unknown = 0
+    methods = {"逃げ":"逃げ","差し":"差し","まくり":"まくり","捲り":"まくり","まくり差し":"まくり差し","捲り差し":"まくり差し","抜き":"抜き","恵まれ":"恵まれ"}
+    for e in rows:
+        finish = e.get("finish")
+        if type(finish) is not int or not 1 <= finish <= 6:
+            continue
+        method = methods.get(e.get("_winner_method"))
+        course = e.get("_winner_course")
+        if not method or type(course) is not int or not 1 <= course <= 6:
+            unknown += 1
+            continue
+        if finish == 1:
+            wins[method] += 1
+        else:
+            losses[str(course)][method] += 1
+    return dict(winning_methods=dict(wins), loss_by_winner_course={k:dict(v) for k,v in sorted(losses.items())},
+                known_losses=sum(sum(v.values()) for v in losses.values()), unknown_outcomes=unknown,
+                attribution="race_winner_not_direct_attack")
+
+def summarize(rows):
+    # Only classified finishes; missing or disqualified finishes are reported separately.
+    finishes=[e["finish"] for e in rows if type(e.get("finish")) is int and 1<=e["finish"]<=6]
+    starts=[e["st"] for e in rows if e.get("start_status")=="normal" and type(e.get("st")) in (float,int) and math.isfinite(e["st"]) and e["st"]>=0]
+    n=len(finishes)
+    return dict(starts=len(rows),classified=n,unclassified=len(rows)-n,
+        top2=round(100*sum(x<=2 for x in finishes)/n,2) if n else None,
+        top3=round(100*sum(x<=3 for x in finishes)/n,2) if n else None,
+        wins=sum(x==1 for x in finishes),average_st=round(sum(starts)/len(starts),3) if starts else None,
+        st_samples=len(starts),denominator="classified_finishes", patterns=outcome_patterns(rows),
+        recent_finishes=[dict(date=e["_date"],venue=e["_venue"],race=e["_race"],finish=e.get("finish"),status=e.get("finish_status")) for e in sorted(rows,key=lambda e:(e["_date"],e["_race"],e["_venue"]),reverse=True)[:10]])
+
+def course_adjusted_performance(rows, prior_courses):
+    """Compare each classified finish to that racer's same-course history on other motors."""
+    residuals=[]
+    for e in rows:
+        c=e.get("course")
+        f=e.get("finish")
+        if type(c) is not int or not 1<=c<=6 or type(f) is not int or not 1<=f<=6:
+            continue
+        day=dt.date.fromisoformat(e["_date"])
+        prior=[x for x in prior_courses.get((str(e["registration"]),c),[])
+               if day-dt.timedelta(days=365)<=dt.date.fromisoformat(x["_date"])<day
+               and (x["_venue"],x.get("motor_number"))!=(e["_venue"],e.get("motor_number"))
+               and type(x.get("finish")) is int and 1<=x["finish"]<=6]
+        if len(prior)<10:
+            continue
+        expected=sum(x["finish"]<=2 for x in prior)/len(prior)
+        residuals.append(float(f<=2)-expected)
+    return dict(samples=len(residuals), mean_top2_residual=round(sum(residuals)/len(residuals),4) if residuals else None)
+
+def rating_level(score):
+    return 5 if score>=80 else 4 if score>=65 else 3 if score>=45 else 2 if score>=25 else 1
+
+def data_rating(stats, recent, adjusted, rows):
+    """Provisional descriptive index; not an isolated measure of motor power."""
+    out=dict(method="historical_proxy_v2",departure=None,acceleration=None,stretch=None,turn=None,overall=None,
+             classified_samples=stats["classified"],exhibition_samples=stats["exhibition_samples"],
+             top2=stats["top2"],average_exhibition_rank=stats["average_exhibition_rank"],
+             adjusted_samples=adjusted["samples"],recent_samples=recent["classified"])
+    n,m=stats["classified"],stats["exhibition_samples"]
+    if n<20 or m<20 or recent["classified"]<10 or adjusted["samples"]<20 or stats["top2"] is None or stats["average_exhibition_rank"] is None or recent["top2"] is None or adjusted["mean_top2_residual"] is None:
+        out["status"]="insufficient_samples"
+        return out
+    clamp=lambda v:max(0,min(100,v))
+    ranks=[e["_exhibition_rank"] for e in rows if e.get("_exhibition_rank") is not None]
+    mean=sum(ranks)/len(ranks)
+    sd=math.sqrt(sum((x-mean)**2 for x in ranks)/len(ranks))
+    # Stability is consistency of exhibition rank, not a direct motor measurement.
+    parts=dict(adjusted=clamp(50+100*adjusted["mean_top2_residual"]),
+               recent=clamp(50+recent["top2"]-100/3),
+               exhibition=clamp(20*(6-stats["average_exhibition_rank"])),
+               cycle=clamp(50+stats["top2"]-100/3),
+               stability=clamp(100-40*sd))
+    weights=dict(adjusted=30,recent=25,exhibition=20,cycle=15,stability=10)
+    score=sum(parts[k]*weights[k]/100 for k in weights)
+    out.update(status="provisional",components=parts,weights=weights,score_100=round(score,4),overall=rating_level(score))
+    return out
+
+def motor_summary(rows, since, as_of, prior_courses=None):
+    if since is None:
+        return {"status":"exchange_date_unverified"}
+    rows=[e for e in rows if since <= dt.date.fromisoformat(e["_date"]) < as_of]
+    recent=[e for e in rows if dt.date.fromisoformat(e["_date"]) >= as_of-dt.timedelta(days=30)]
+    def stats(items):
+        out=summarize(items)
+        times=[e["_exhibition_rank"] for e in items if e.get("_exhibition_rank") is not None]
+        out["average_exhibition_rank"]=round(sum(times)/len(times),2) if times else None
+        out["exhibition_samples"]=len(times)
+        return out
+    ordered=sorted(rows,key=lambda e:(e["_date"],e["_race"]),reverse=True)
+    history=[dict(date=e["_date"],race=e["_race"],registration=str(e["registration"]),
+                  name=e.get("name"),lane=e.get("lane"),course=e.get("course"),
+                  finish=e.get("finish"),finish_status=e.get("finish_status"),
+                  st=e.get("st"),start_status=e.get("start_status"),
+                  exhibition_time=e.get("exhibition_time"),exhibition_rank=e.get("_exhibition_rank"))
+             for e in ordered]
+    covered=stats(rows)
+    adjusted=course_adjusted_performance(rows,prior_courses or {})
+    recent_stats=stats(recent)
+    return {"status":"verified_cycle", "cycle_start":since.isoformat(), "covered":covered,
+            "ai_rating":data_rating(covered,recent_stats,adjusted,rows), "course_adjusted":adjusted,
+            "last_30_days":recent_stats,"previous_record":history[0] if history else None,
+            "usage_history":history,"usage_history_scope":"verified_cycle_before_target_date",
+            "first_observed_date":history[-1]["date"] if history else None,
+            "history_count":len(history),"completeness":"not_verified"}
+
+def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,meeting_calendars=None):
+    if days<1: raise ValueError("days must be positive")
+    start=as_of-dt.timedelta(days=days)
+    overall=defaultdict(list)
+    courses=defaultdict(list)
+    local=defaultdict(list)
+    dates=set()
+    motors=defaultdict(list)
+    prior_courses=defaultdict(list)
+    motor_cycles=motor_cycles or {}
+    results=list(results)
+    meeting_starts=meeting_starts or {}
+    meeting_calendars=meeting_calendars or {}
+    for day,d in results:
+        if day>=as_of: continue
+        in_window=day>=start
+        cycle=motor_cycles.get(d['venue'])
+        in_cycle=cycle is not None and day>=cycle
+        if day<min([start]+list(motor_cycles.values()))-dt.timedelta(days=365): continue
+        if in_window: dates.add(day)
+        winners=[e for e in d["entries"] if e.get("finish")==1]
+        winner=winners[0] if len(winners)==1 else {}
+        exhibition=[x["exhibition_time"] for x in d["entries"] if type(x.get("exhibition_time")) in (int,float) and math.isfinite(x["exhibition_time"]) and x["exhibition_time"]>0]
+        for entry in d["entries"]:
+            e=dict(entry, _date=day.isoformat(), _venue=d["venue"], _race=d["race"], _winner_course=winner.get("course"), _winner_method=d.get("winning_method") if winner else None)
+            reg=str(e["registration"])
+            if in_window: overall[reg].append(e)
+            t=e.get("exhibition_time")
+            e["_exhibition_rank"]=1+sum(x<t for x in exhibition) if len(exhibition)==6 and type(t) in (int,float) and t in exhibition else None
+            m=e.get("motor_number")
+            if in_cycle and type(m) is int and m>0 and e.get("start_status")!="absent":
+                motors[d["venue"],m].append(e)
+            c=e.get("course")
+            if type(c) is int and 1<=c<=6:
+                prior_courses[reg,c].append(e)
+            if in_window and type(c) is int and 1<=c<=6:
+                courses[reg,c].append(e)
+                local[reg,d["venue"],c].append(e)
+    for day,d in programs:
+        if day!=as_of: continue
+        entries=[]
+        meeting_start=meeting_starts.get(d['venue'])
+        number=d.get("meeting_day")
+        if meeting_start is None:
+            meeting_start=verified_meeting_start(results,d["venue"],day,d["race"],number)
+        eligible=[(rd,r) for rd,r in results if rd<day or (type(number) is int and r.get("meeting_day")==number)]
+        series_scope="before_target_race"
+        if meeting_start is None:
+            meeting_start=verified_meeting_start(results,d["venue"],day,1,number)
+            eligible=[(rd,r) for rd,r in eligible if rd<day]
+            series_scope="through_previous_day"
+        calendar=meeting_calendars.get(d["venue"])
+        if calendar is not None:
+            reviewed=reviewed_meeting_days(results,d["venue"],day,d["race"],number,calendar)
+            series_scope="before_target_race"
+            if reviewed is None:
+                reviewed=reviewed_meeting_days(results,d["venue"],day,1,number,calendar)
+                series_scope="through_previous_day"
+            meeting_start,eligible=reviewed if reviewed is not None else (None,[])
+        series=meeting_st(eligible,d['venue'],meeting_start,day,d['race']) if meeting_start is not None else {}
+        for stats in series.values():
+            stats["scope"]=series_scope
+        for e in d["entries"]:
+            reg=str(e["registration"]); lane=e["lane"]
+            entries.append(dict(lane=lane,registration=reg,motor_number=e.get('motor_number'),
+                motor_history=motor_summary(motors[d["venue"],e.get("motor_number")],motor_cycles.get(d["venue"]),as_of,prior_courses),
+                series_st=series.get(reg),
+                overall=summarize(overall[reg]),
+                courses={str(c):summarize(courses[reg,c]) for c in range(1,7)},
+                local_courses={str(c):summarize(local[reg,d["venue"],c]) for c in range(1,7)},
+                assumed_course=summarize(courses[reg,lane]),
+                local_assumed_course=summarize(local[reg,d["venue"],lane])))
+        yield dict(schema_version=1,date=day.isoformat(),venue=d["venue"],race=d["race"],
+            history_start=start.isoformat(),history_end_exclusive=as_of.isoformat(),
+            available_result_days=len(dates),course_basis="scheduled_lane_not_actual_entry",
+            entries=entries)
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("date",type=dt.date.fromisoformat)
+    p.add_argument("--programs",type=Path,default=Path("data/programs"))
+    p.add_argument("--results",type=Path,default=Path("data/results"))
+    p.add_argument("--output",type=Path,default=Path("data/analysis"))
+    p.add_argument("--days",type=int,default=365)
+    p.add_argument("--motor-cycles",type=Path,help="Verified venue-to-current-cycle-start date JSON, as of target date")
+    a=p.parse_args()
+    cycles={}
+    if a.motor_cycles:
+        for k,v in json.loads(a.motor_cycles.read_text(encoding="utf-8")).items():
+            venue=int(k)
+            day=dt.date.fromisoformat(v)
+            if not 1<=venue<=24 or day>a.date:
+                raise ValueError("invalid motor cycle")
+            cycles[venue]=day
+    records=list(build(read_races(a.programs),read_races(a.results),a.date,a.days,cycles))
+    if not records: raise ValueError("no program races for requested date")
+    dest=a.output/a.date.strftime("%Y%m%d");dest.mkdir(parents=True,exist_ok=True)
+    for d in records:
+        (dest/f'{d["venue"]:02}-{d["race"]:02}.json').write_text(json.dumps(d,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    print(f"{len(records)} analysis files")
+
+if __name__=="__main__":
+    main()

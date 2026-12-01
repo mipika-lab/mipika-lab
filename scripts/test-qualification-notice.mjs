@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import {qualificationNotice} from "./qualification-notice.mjs";
+const date="2026-12-01",now=Date.parse(date+"T12:00:00+09:00"),score=[10,8,6,4,2,1];
+const before={schema_version:1,date,data_date:date,meeting_id:"13:2026-11-29",venue:13,source:"official_standings",complete:true,rules_verified:true,observed_at:date+"T11:59:00+09:00",slots:1,rows:[{registration:5264,points:22,starts:4,excluded:false},{registration:5001,points:37,starts:6,excluded:false}],favorite_remaining:2,favorite_score_tables:[score,score]};
+const after={...before,observed_at:date+"T12:00:00+09:00",rows:[before.rows[0],{...before.rows[1],points:36}]};
+const n=qualificationNotice(before,after,now);
+assert.equal(n.status,"provisional");
+assert.equal(n.url,"mipika-qualification.html");
+assert.match(n.body,/緩和/);
+assert.match(n.body,/-1点/);
+assert.equal(qualificationNotice(null,after,now),null);
+assert.equal(qualificationNotice(before,before,now),null);
+assert.equal(qualificationNotice(before,{...after,meeting_id:"other"},now),null);
+assert.throws(()=>qualificationNotice(before,{...after,rules_verified:false},now));
+const own={...after,favorite_remaining:1,favorite_score_tables:[score],rows:[{...before.rows[0],points:32,starts:5},after.rows[1]]};
+assert.match(qualificationNotice(before,own,now).body,/残り走数/);
+console.log("PASS notification candidate regression");

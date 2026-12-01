@@ -1,0 +1,28 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>モーター機歴｜みぴか研究所</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f7f2eb;color:#574134;font:14px system-ui,sans-serif}header{background:#604638;color:white;padding:14px}header a{color:white}main{max-width:850px;margin:auto;padding:12px}h1{font-size:22px}article{background:white;border:1px solid #e6d7c8;border-radius:12px;padding:12px;margin:10px 0}table{width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed}td,th{padding:7px 2px;border-bottom:1px solid #e6d7c8;text-align:center;overflow-wrap:anywhere}th{background:#eee6dc}th:nth-child(2){width:23%}small{display:block}button{font:inherit;padding:10px;border:1px solid #604638;border-radius:8px;background:white;color:#604638}
+</style></head><body><header><a id="back" href="race-board.html">‹ 出走表</a><h1 id="title">モーター機歴</h1></header><main><p id="status" role="status">データ確認中</p><article id="summary" hidden></article><article id="history" hidden><h2>使用履歴</h2><table><thead><tr><th>日付・R</th><th>選手</th><th>進入</th><th>着順</th><th>ST</th><th>展示</th><th>展示順</th></tr></thead><tbody id="rows"></tbody></table><button id="more" hidden>さらに表示</button></article></main><script>
+"use strict";
+const p=new URLSearchParams(location.search),date=p.get("date")||"",venue=Number(p.get("venue")),race=Number(p.get("race")),lane=Number(p.get("lane")),el=id=>document.getElementById(id),names=["桐生","戸田","江戸川","平和島","多摩川","浜名湖","蒲郡","常滑","津","三国","びわこ","住之江","尼崎","鳴門","丸亀","児島","宮島","徳山","下関","若松","芦屋","福岡","唐津","大村"];
+let history=[],offset=0;
+const display=v=>typeof v==="string"&&v.trim()?v:typeof v==="number"&&Number.isFinite(v)?String(v):"—";
+function appendRows(){for(const h of history.slice(offset,offset+50)){const tr=document.createElement("tr");for(const v of [h.date+" "+h.race+"R",h.name||h.registration,h.course,h.finish??h.finish_status,h.start_status==="normal"?h.st:h.start_status,h.exhibition_time,h.exhibition_rank]){const td=document.createElement("td");td.textContent=display(v);tr.append(td);}el("rows").append(tr);}offset+=50;el("more").hidden=offset>=history.length;}
+async function load(){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||!Number.isInteger(venue)||venue<1||venue>24||!Number.isInteger(race)||race<1||race>12||!Number.isInteger(lane)||lane<1||lane>6)throw Error("レース指定が不正です");
+ el("back").href="race-detail.html?"+new URLSearchParams({date,venue:String(venue),race:String(race)});
+ const suffix=date.replaceAll("-","")+"/"+String(venue).padStart(2,"0")+"-"+String(race).padStart(2,"0")+".json";
+ const loadJSON=async path=>{const r=await fetch(path,{cache:"no-store"});if(!r.ok)throw Error("保存データ未取得");return r.json();};
+ const [b,a]=await Promise.all([loadJSON("./data/programs/"+suffix),loadJSON("./data/analysis/"+suffix)]);
+ for(const d of [b,a])if(d.schema_version!==1||d.date!==date||d.venue!==venue||d.race!==race||!Array.isArray(d.entries)||d.entries.length!==6||new Set(d.entries.map(e=>e.lane)).size!==6)throw Error("レースデータ不一致");
+ const e=b.entries.find(x=>x.lane===lane),x=a.entries.find(x=>x.lane===lane);
+ if(!e||!x||!/^\d{4}$/.test(String(e.registration))||String(e.registration)!==String(x.registration)||!Number.isInteger(e.motor_number)||e.motor_number<=0||x.motor_number!==e.motor_number||a.history_end_exclusive!==date)throw Error("選手・モーター識別情報が一致しません");
+ el("title").textContent=names[venue-1]+" "+e.motor_number+"号機";
+ const m=x.motor_history;
+ if(m?.status!=="verified_cycle"||typeof m.cycle_start!=="string"||m.cycle_start>date||!Array.isArray(m.usage_history))throw Error("交換日または機歴が未確認です");
+ if(m.history_count!==m.usage_history.length||m.usage_history.some(h=>typeof h.date!=="string"||h.date<m.cycle_start||h.date>=date||!Number.isInteger(h.race)||h.race<1||h.race>12))throw Error("機歴データ不整合");
+ const info=[["使用開始日",m.cycle_start],["最古の取得記録",m.first_observed_date],["保存使用記録数",m.history_count],["直近使用選手（前日まで）",m.previous_record?.name],["保存範囲2連率（%）",m.covered?.top2],["保存範囲3連率（%）",m.covered?.top3],["直近30日2連率（%）",m.last_30_days?.top2],["平均展示順位",m.covered?.average_exhibition_rank]];
+ for(const [k,v] of info){const line=document.createElement("p");line.textContent=k+"： "+display(v);el("summary").append(line);}
+ el("summary").hidden=false;history=m.usage_history.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.race-a.race);el("history").hidden=false;appendRows();
+ el("status").textContent="対象日 "+date+" の前日まで。初下ろし以降の全件取得は未確認。率は正常着順を分母とします。";
+}
+el("more").onclick=appendRows;load().catch(e=>{el("status").textContent=e.message;});
+</script></body></html>

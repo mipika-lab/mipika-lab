@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily cached program build at 06:00 JST
+
+[Timer]
+OnCalendar=*-*-* 06:00:00 Asia/Tokyo
+Persistent=true
+Unit=mipika-daily-local.service
+
+[Install]
+WantedBy=timers.target

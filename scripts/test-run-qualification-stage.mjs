@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import {mkdtemp,mkdir,writeFile,readFile,readdir,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {runLocalStage} from "./run-qualification-stage.mjs";
+const local=await mkdtemp(join(tmpdir(),"qual-run-"));
+try{
+ const date="2026-12-01",now=Date.parse(date+"T12:00:00+09:00"),score=[10,8,6,4,2,1];
+ const args={local,now,enabled:true};
+ assert.equal((await runLocalStage({local,now})).status,"dry_run");
+ assert.equal((await runLocalStage(args)).status,"source_or_path_missing");
+ await mkdir(join(local,"qualification"),{recursive:true});
+ const source=join(local,"qualification","20261201.json");
+ const before={schema_version:1,date,data_date:date,meeting_id:"13:2026-11-29",venue:13,source:"official_standings",complete:true,rules_verified:true,observed_at:date+"T11:59:00+09:00",slots:1,rows:[{registration:5264,points:22,starts:4,excluded:false},{registration:5001,points:37,starts:6,excluded:false}],favorite_remaining:2,favorite_score_tables:[score,score]};
+ await writeFile(source,JSON.stringify(before));
+ assert.equal((await runLocalStage(args)).candidate,null);
+ const after={...before,observed_at:date+"T12:00:00+09:00",rows:[before.rows[0],{...before.rows[1],points:36}]};
+ await writeFile(source,JSON.stringify(after));
+ const staged=await runLocalStage(args);
+ assert.equal(staged.status,"staged");
+ const n=JSON.parse(await readFile(staged.candidate,"utf8"));
+ assert.equal(n.delivery_status,"pending");
+ assert.equal(n.status,"provisional");
+ await writeFile(staged.candidate,JSON.stringify({...n,delivery_status:"prepared"}));
+ const repeated=await runLocalStage(args);
+ assert.equal(repeated.status,"unchanged_or_mismatched");
+ assert.equal(repeated.recovery.recovered,1);
+ assert.equal(JSON.parse(await readFile(staged.candidate,"utf8")).delivery_status,"pending");
+ assert.equal((await readdir(join(local,"notice-queue"))).length,1);
+ await writeFile(join(local,"qualification-stage.lock"),"");
+ assert.equal((await runLocalStage(args)).status,"locked");
+ console.log("PASS qualification runner staging and recovery");
+}finally{await rm(local,{recursive:true,force:true});}

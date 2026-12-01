@@ -1,0 +1,120 @@
+"""Collect a single official pre-race exhibition snapshot after permission review.
+
+Requires beautifulsoup4. No automatic polling or publication is enabled.
+"""
+import argparse
+import datetime as dt
+import json
+import re
+from pathlib import Path
+from urllib.request import Request, urlopen
+from urllib.parse import urlencode, urlparse, parse_qs
+from bs4 import BeautifulSoup
+
+JST=dt.timezone(dt.timedelta(hours=9))
+
+def verify_race_identity(html, program):
+    """Require matching race navigation links in the returned official page."""
+    soup=BeautifulSoup(html,"html.parser")
+    expected={"hd":dt.date.fromisoformat(program["date"]).strftime("%Y%m%d"),
+              "jcd":f'{program["venue"]:02}',"rno":str(program["race"])}
+    for endpoint in ("racelist","raceresult"):
+        links=soup.select(".tab3 a[href]")
+        matches=[parse_qs(urlparse(a["href"]).query) for a in links
+                 if urlparse(a["href"]).path=="/owpc/pc/race/"+endpoint]
+        if len(matches)!=1 or any(matches[0].get(k)!=[v] for k,v in expected.items()):
+            raise ValueError("race identity mismatch: "+endpoint)
+
+def parse(html, program):
+    soup=BeautifulSoup(html,"html.parser")
+    expected={e["lane"]:e for e in program["entries"]}
+    if set(expected)!=set(range(1,7)) or len(program["entries"])!=6:
+        raise ValueError("invalid program lanes")
+    candidates=[]
+    for table in soup.find_all("table"):
+        header="".join(t.get_text("",strip=True) for t in table.find_all("th"))
+        if "展示タイム" not in header or "ボートレーサー" not in header:
+            continue
+        rows=[]
+        for body in table.find_all("tbody",recursive=False):
+            for tr in body.find_all("tr",recursive=False):
+                cells=tr.find_all("td",recursive=False)
+                if len(cells)<6: continue
+                lane=cells[0].get_text(strip=True)
+                if lane not in "123456" or len(lane)!=1: continue
+                lane=int(lane)
+                links=cells[2].find_all("a",href=True)
+                regs=[parse_qs(urlparse(a["href"]).query).get("toban",[""])[0] for a in links]
+                reg=str(expected[lane]["registration"])
+                if reg not in regs: raise ValueError("racer mismatch")
+                value=cells[4].get_text(strip=True)
+                if not re.fullmatch(r"[0-9]+\.[0-9]{2}",value):
+                    raise ValueError("exhibition unavailable")
+                motor=expected[lane].get("motor_number")
+                if type(motor) is not int or motor<=0: raise ValueError("invalid motor")
+                rows.append(dict(lane=lane,registration=reg,motor_number=motor,
+                    exhibition_time=float(value),straight_time=None,lap_time=None,turn_time=None))
+        if len(rows)==6 and {r["lane"] for r in rows}==set(range(1,7)):
+            candidates.append(sorted(rows,key=lambda r:r["lane"]))
+    if len(candidates)!=1: raise ValueError("missing or ambiguous exhibition table")
+    return candidates[0]
+
+def parse_start_order(html):
+    """Read only explicit start-exhibition boat rows; never infer dash from ST."""
+    soup=BeautifulSoup(html,"html.parser")
+    candidates=[]
+    for table in soup.find_all("table"):
+        header="".join(th.get_text("",strip=True) for th in table.find_all("th"))
+        if "ST" not in header or not ("進入" in header or all(k in header for k in ("スタート展示","コース","並び"))):
+            continue
+        rows=[]
+        for tr in table.select("tbody > tr"):
+            # Official start-exhibition layout marker; verify against saved HTML.
+            boats=tr.select(".table1_boatImage1Number")
+            if len(boats)!=1:
+                continue
+            number=boats[0].get_text(strip=True)
+            if not re.fullmatch("[1-6]",number):
+                continue
+            rows.append(int(number))
+        if len(rows)==6 and set(rows)==set(range(1,7)):
+            candidates.append(rows)
+    if len(candidates)!=1:
+        return dict(status="unverified",order=None,slow_count=None)
+    return dict(status="order_only",order=candidates[0],slow_count=None)
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("program",type=Path)
+    p.add_argument("--deadline",required=True,help="Confirmed local deadline HH:MM")
+    p.add_argument("--allow-download",action="store_true")
+    p.add_argument("--output",type=Path,default=Path(".local/exhibition"))
+    a=p.parse_args()
+    if not a.allow_download: p.error("Confirm official data usage conditions before enabling download")
+    d=json.loads(a.program.read_text(encoding="utf-8"))
+    day=dt.date.fromisoformat(d["date"])
+    v,r=d["venue"],d["race"]
+    if d.get("schema_version")!=1 or type(v) is not int or not 1<=v<=24 or type(r) is not int or not 1<=r<=12: raise ValueError("invalid race")
+    deadline=dt.datetime.combine(day,dt.time.fromisoformat(a.deadline),JST)
+    now=dt.datetime.now(JST)
+    if now.date()!=day or now>=deadline: raise ValueError("only current pre-deadline snapshots allowed")
+    url="https://www.boatrace.jp/owpc/pc/race/beforeinfo?"+urlencode(dict(hd=day.strftime("%Y%m%d"),jcd=f"{v:02}",rno=r))
+    with urlopen(Request(url,headers={"User-Agent":"mipika-lab exhibition research"}),timeout=20) as response:
+        actual,target=urlparse(response.geturl()),urlparse(url)
+        if (actual.scheme,actual.netloc,actual.path,parse_qs(actual.query))!=(target.scheme,target.netloc,target.path,parse_qs(target.query)): raise ValueError("unexpected redirect")
+        html=response.read(2000001)
+        if len(html)>2000000: raise ValueError("response too large")
+    now=dt.datetime.now(JST)
+    if now>=deadline: raise ValueError("deadline passed")
+    verify_race_identity(html,d)
+    entries=parse(html,d)
+    out=dict(schema_version=1,date=d["date"],venue=v,race=r,source="official_pre_race",source_url=url,observed_at=now.isoformat(),entries=entries,entry=parse_start_order(html))
+    dest=a.output/day.strftime("%Y%m%d")/f"{v:02}-{r:02}.json"
+    dest.parent.mkdir(parents=True,exist_ok=True)
+    tmp=dest.with_suffix(".tmp")
+    tmp.write_text(json.dumps(out,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    tmp.replace(dest)
+    print(dest)
+
+if __name__=="__main__":
+    main()
