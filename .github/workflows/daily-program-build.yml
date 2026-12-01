@@ -7,7 +7,7 @@ on:
     - cron: '15 21 * * *' # 06:15 JST, final morning refresh
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: daily-program-build
   cancel-in-progress: false
@@ -44,6 +44,28 @@ jobs:
         run: |
           python scripts/run_daily_local.py --allow-download
           python -c 'import datetime as d; import subprocess; day=d.datetime.now(d.timezone(d.timedelta(hours=9))).date(); subprocess.check_call(["python","scripts/validate_race_pairs.py",str(day)])'
+      - name: Validate target race data
+        run: |
+          python -c 'import datetime as d, os, subprocess; day=d.datetime.now(d.timezone(d.timedelta(hours=9))).date(); evening=os.environ["EVENT_SCHEDULE"] in ("15 9 * * *","15 12 * * *","15 14 * * *"); day+=d.timedelta(days=int(evening)); subprocess.check_call(["python","scripts/validate_race_pairs.py",str(day)]); open(os.environ["GITHUB_ENV"],"a").write("TARGET_DATE="+day.strftime("%Y%m%d")+"\n")'
+        env:
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+      - name: Publish validated race data to production branch
+        if: vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git worktree add --detach "$RUNNER_TEMP/publish-main" origin/main
+          for dataset in programs analysis; do
+            mkdir -p "$RUNNER_TEMP/publish-main/data/$dataset/$TARGET_DATE"
+            cp ".local/$dataset/$TARGET_DATE/"*.json "$RUNNER_TEMP/publish-main/data/$dataset/$TARGET_DATE/"
+          done
+          cd "$RUNNER_TEMP/publish-main"
+          git config user.name "mipika-lab automation"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "data/programs/$TARGET_DATE" "data/analysis/$TARGET_DATE"
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Update validated race data $TARGET_DATE"
+          git push origin HEAD:main
       - name: Store validated build for review
         uses: actions/upload-artifact@v4
         with:
