@@ -28,7 +28,7 @@ def parse(raw, date):
         day = re.search(r'(\d{4})年\s*(\d{1,2})月\s*(\d{1,2})日', norm)
         if day and dt.date(*map(int, day.groups())).isoformat() != date:
             raise ValueError('date mismatch')
-        meeting = re.match(r'^\s*第\s*(\d+)日\s+\d{4}年', norm)
+        meeting = re.match(r'^\s*第\s*(\d+)\s*日\s+\d{4}年', norm)
         if meeting:
             number = int(meeting[1])
             if not 1 <= number <= 15 or (meeting_day is not None and meeting_day != number):
