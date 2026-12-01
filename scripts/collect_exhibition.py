@@ -47,6 +47,30 @@ def parse(html, program):
     if len(candidates)!=1: raise ValueError("missing or ambiguous exhibition table")
     return candidates[0]
 
+def parse_start_order(html):
+    """Read only explicit start-exhibition boat rows; never infer dash from ST."""
+    soup=BeautifulSoup(html,"html.parser")
+    candidates=[]
+    for table in soup.find_all("table"):
+        header="".join(th.get_text("",strip=True) for th in table.find_all("th"))
+        if "進入" not in header or "ST" not in header:
+            continue
+        rows=[]
+        for tr in table.select("tbody > tr"):
+            # Official start-exhibition layout marker; verify against saved HTML.
+            boats=tr.select(".table1_boatImage1Number")
+            if len(boats)!=1:
+                continue
+            number=boats[0].get_text(strip=True)
+            if not re.fullmatch("[1-6]",number):
+                continue
+            rows.append(int(number))
+        if len(rows)==6 and set(rows)==set(range(1,7)):
+            candidates.append(rows)
+    if len(candidates)!=1:
+        return dict(status="unverified",order=None,slow_count=None)
+    return dict(status="order_only",order=candidates[0],slow_count=None)
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("program",type=Path)
@@ -70,7 +94,7 @@ def main():
     now=dt.datetime.now(JST)
     if now>=deadline: raise ValueError("deadline passed")
     entries=parse(html,d)
-    out=dict(schema_version=1,date=d["date"],venue=v,race=r,source="official_pre_race",source_url=url,observed_at=now.isoformat(),entries=entries)
+    out=dict(schema_version=1,date=d["date"],venue=v,race=r,source="official_pre_race",source_url=url,observed_at=now.isoformat(),entries=entries,entry=parse_start_order(html))
     dest=a.output/day.strftime("%Y%m%d")/f"{v:02}-{r:02}.json"
     dest.parent.mkdir(parents=True,exist_ok=True)
     tmp=dest.with_suffix(".tmp")
