@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ODDS LAB｜みぴか研究所</title>
+<style>
+:root{--brown:#604638;--cream:#f7f2eb;--pink:#e9b8ca;--line:#e6d7c8;--ink:#574134}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:system-ui,-apple-system,sans-serif;line-height:1.6}
+header{padding:19px 17px;background:var(--brown);color:white;border-bottom:3px solid var(--pink)}
+header h1{margin:0;font-size:25px}header p{margin:4px 0 0;font-size:12px}
+main{max-width:1050px;margin:auto;padding:14px 13px 85px}
+section{margin:13px 0;padding:17px;background:#fffdfa;border:1px solid var(--line);border-radius:17px}
+h2{margin:0 0 13px;font-size:19px;color:var(--brown)}h3{font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:11px;align-items:end}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;min-width:0}
+input,select,textarea,button{font:inherit;border-radius:10px;padding:10px;max-width:100%}
+input,select,textarea{border:1px solid #cab9ae;background:white;color:var(--ink)}
+input[type=checkbox]{accent-color:var(--brown)}
+button{background:var(--brown);border:0;color:white;font-weight:700;cursor:pointer}
+button.secondary{background:#eee5dc;color:var(--brown)}button:disabled{opacity:.5;cursor:default}
+textarea{display:block;width:100%;min-height:80px;resize:vertical}
+.note{font-size:12px;color:#806b5f;line-height:1.75}.status{font-size:13px;font-weight:700;overflow-wrap:anywhere;white-space:pre-line}
+.panel{padding:13px;background:#f9f4ee;border:1px solid var(--line);border-radius:13px;margin:12px 0}
+.pick{display:flex;gap:7px;flex-wrap:wrap}.pick label{position:relative;cursor:pointer}.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.pick span{display:grid;place-items:center;width:44px;height:44px;border:2px solid #cbbfb7;border-radius:10px;font-size:18px;font-weight:800}
+.pick input:checked+span{outline:3px solid var(--pink);outline-offset:1px;border-color:var(--brown)}
+.pick label:nth-child(1) span{background:#fff;color:#252525}.pick label:nth-child(2) span{background:#242424;color:white}.pick label:nth-child(3) span{background:#e43d43;color:white}.pick label:nth-child(4) span{background:#2885d3;color:white}.pick label:nth-child(5) span{background:#f0d345;color:#292929}.pick label:nth-child(6) span{background:#43a65a;color:white}
+[hidden]{display:none!important}.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;min-width:530px;width:100%;font-size:13px}th,td{padding:9px;border-bottom:1px solid var(--line);text-align:left}th{background:#f0e8df}td input{width:92px;padding:8px;font-size:16px}
+.links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.links a{display:block;text-decoration:none;text-align:center;color:var(--brown);background:#eee5dc;border-radius:11px;padding:12px 7px;font-size:13px;font-weight:800}
+.inline{display:flex;align-items:center;gap:6px;flex-direction:row;font-weight:500}.inline input{margin:0}
+#message{color:#9a4365}#total{font-weight:800;color:var(--brown)}
+@media(min-width:760px){.links{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body><div style="padding:8px;text-align:center;background:#fff4df;color:#604638;font-size:13px"><a href="index.html">改修版プレビュー</a> ｜ 開発中・未取得データあり</div>
+<header><h1>🤎 ODDS LAB</h1><p>みぴか研究所｜買い目生成・過去オッズ・資金分配</p></header>
+<main>
+<section><h2>🚤 レースを選ぶ</h2><div class="row">
+<label>競艇場<select id="venue"></select></label><label>レース<select id="race"></select></label><label>舟券種<select id="type"></select></label>
+</div><div id="deadlineClock" aria-live="off" style="margin-top:14px;padding:12px;border-radius:10px;background:#142236;color:#80b5ff;font-weight:800;font-variant-numeric:tabular-nums">締切予定時刻を確認中</div><p id="deadlineSource" class="note"></p></section>
+<section><h2>🎯 買い目を作る</h2><label>買い方<select id="method"><option value="manual">直接入力</option><option value="box">BOX</option><option value="formation">フォーメーション</option><option value="flow">流し</option></select></label>
+<div class="panel" id="manualPanel"><label>買い目（カンマ・改行区切り）<textarea id="bets" placeholder="例：1-2-3,1-3-2"></textarea></label></div>
+<div class="panel" id="boxPanel" hidden><h3>BOXに入れる艇</h3><div class="pick" id="boxPick"></div></div>
+<div class="panel" id="formationPanel" hidden><div id="formationPicks"></div></div>
+<div class="panel" id="flowPanel" hidden><label>軸の位置<select id="axisPosition"></select></label><h3>軸の艇</h3><div class="pick" id="axisPick"></div><h3>相手の艇</h3><div class="pick" id="partnerPick"></div></div>
+<div class="row"><button id="generate">買い目を生成</button><button class="secondary" id="reset">入力をクリア</button><strong id="count">0点</strong></div><p id="message" class="status" role="status"></p>
+</section>
+<section><h2>📚 過去3連単オッズ</h2><p class="note">保存済みBoatcast JSON → 保存済みCSV → 外部過去JSONの順に確認。過去データであり、リアルタイムオッズではありません。</p><div class="row"><label>日付<input type="date" id="oddsDate" value="2026-10-29"></label><button id="fetchOdds">保存オッズを取得</button></div><p id="oddsStatus" class="status" role="status">未取得</p></section>
+<section><h2>📡 当日オッズ（参考値）</h2><p class="note">全7券種のV2保存データを確認。公式補完は取得時刻が異なる参考値として表示し、計算には混ぜません。現在は専用配信サーバー未接続のため、当日オッズの自動配信は未提供です。30秒ごとの確認は保存データの確認であり、リアルタイム更新ではありません。取得できない場合は公式オッズを確認して手入力してください。</p><div class="row"><button id="fetchToday">当日データを確認</button><label class="inline"><input type="checkbox" id="autoToday">30秒ごとに確認</label></div><div id="oddsFreshness" class="note"><div id="oddsCaptured">データ取得日時：未取得</div><div id="oddsChecked">最終確認：未確認</div><div id="oddsNext">自動更新：停止中</div></div><p id="todayStatus" class="status" role="status">未取得</p></section>
+<section><h2>💰 資金分配</h2><div class="row"><label>予算（円）<input id="budget" type="number" min="0" step="100" value="3000"></label><label>分配方法<select id="mode"><option value="return">均等払戻</option><option value="equal">均等購入額</option><option value="odds">高オッズ重視</option></select></label></div><p class="note">全買い目に最低100円を確保し、残額を選択した方式で配分します。未取得オッズがある場合は計算を停止します。表示する差引は、その買い目が的中した場合の払戻額から総投資額を引いた金額です。</p><div class="scroll"><table><thead><tr><th>買い目</th><th>区分</th><th>オッズ</th><th>前回比</th><th>購入額</th><th>差引</th></tr></thead><tbody id="results"></tbody></table></div><div id="syntheticOdds" class="note" style="padding:12px;background:#142236;color:#edf3fa;border-radius:10px"></div><p id="total">買い目未設定</p><button id="calculate">資金分配を計算</button> <button id="copyBets" type="button" class="secondary">買い目を一括コピー</button><p id="copyStatus" role="status" class="note"></p><textarea id="copyFallback" readonly hidden aria-label="コピー用テキスト"></textarea></section>
+<section><h2>買い目保存</h2><p class="note">このブラウザに最大20件保存します。オッズは保存しません。端末間の同期はありません。</p><div class="row"><button id="saveTicket" type="button">現在の買い目を保存</button><label>保存済み<select id="savedTicket"></select></label><button id="loadTicket" type="button">呼び出し</button><button id="deleteTicket" type="button" class="secondary">削除</button></div><p id="savedStatus" role="status" class="note"></p></section><section><h2>🤎 データ管理</h2><div class="links"><a href="./index.html">🏠 HOME</a><a href="../odds-status.html">📊 収集状況</a><a href="../odds-verify.html">🔎 詳細検証</a></div></section>
+</main>
+<script>
+// Empty means same-origin development/static data. Set only after HTTPS endpoint approval.
+const V2_DELIVERY_ORIGIN="";
+function v2DeliveryURL(path){
+ if(!/^data\/(?:odds_v2\/\d{8}\/(?:0[1-9]|1[0-9]|2[0-4])-(?:0[1-9]|1[0-2])\.json|deadlines\/\d{8}\.json)$/.test(path))throw Error("Invalid V2 delivery route");
+ if(!V2_DELIVERY_ORIGIN)return "./"+path;
+ const origin=new URL(V2_DELIVERY_ORIGIN);
+ if(origin.protocol!=="https:"||origin.username||origin.password||origin.pathname!=="/"||origin.search||origin.hash)throw Error("Invalid V2 HTTPS origin");
+ return origin.origin+"/"+path;
+}
+
+"use strict";
+const $=id=>document.getElementById(id);
+const venues=["桐生","戸田","江戸川","平和島","多摩川","浜名湖","蒲郡","常滑","津","三国","びわこ","住之江","尼崎","鳴門","丸亀","児島","宮島","徳山","下関","若松","芦屋","福岡","唐津","大村"];
+const types=["3連単","3連複","2連単","2連複","拡連複","単勝","複勝"];
+$("venue").innerHTML=venues.map(v=>`<option>${v}</option>`).join("");$("venue").value="尼崎";
+$("race").innerHTML=Array.from({length:12},(_,i)=>`<option>${i+1}R</option>`).join("");
+$("type").innerHTML=types.map(t=>`<option>${t}</option>`).join("");
+let tickets=[],imported=false,timer=null,busyToday=false,nextOddsCheck=0;const clockJST=()=>new Date().toLocaleTimeString("ja-JP",{timeZone:"Asia/Tokyo",hour12:false});function freshnessReset(){$("oddsCaptured").textContent="データ取得日時：未取得";$("oddsChecked").textContent="最終確認：未確認";}function tickOdds(){const auto=$("autoToday").checked;$("oddsNext").textContent=!auto?"自動更新：停止中":document.hidden?"自動更新：画面非表示中は停止":busyToday?"自動更新：確認中":"次回確認まで "+Math.max(0,Math.ceil((nextOddsCheck-Date.now())/1000))+"秒";}
+function config(){const t=$("type").value;return {n:t.startsWith("3")?3:(["単勝","複勝"].includes(t)?1:2),ordered:["3連単","2連単"].includes(t)};}
+function pick(id){$(id).innerHTML=Array.from({length:6},(_,i)=>`<label><input type="checkbox" value="${i+1}"><span>${i+1}</span></label>`).join("");}
+function selected(id){return [...$(id).querySelectorAll("input:checked")].map(x=>Number(x.value));}
+function permutations(v,n){const out=[];function walk(a){if(a.length===n){out.push(a);return;}for(const x of v)if(!a.includes(x))walk([...a,x]);}walk([]);return out;}
+function combinations(v,n){const out=[];function walk(a,start){if(a.length===n){out.push(a);return;}for(let i=start;i<v.length;i++)walk([...a,v[i]],i+1);}walk([],0);return out;}
+function setup(){const {n,ordered}=config();pick("boxPick");pick("axisPick");pick("partnerPick");$("axisPosition").innerHTML=ordered?Array.from({length:n},(_,i)=>`<option value="${i}">${i+1}着固定</option>`).join(""):'<option value="0">軸固定</option>';$("formationPicks").innerHTML=Array.from({length:n},(_,i)=>`<h3>${ordered?`${i+1}着`:`グループ${i+1}`}</h3><div id="form${i}" class="pick"></div>`).join("");for(let i=0;i<n;i++)pick("form"+i);}
+function changeMethod(){for(const m of ["manual","box","formation","flow"])$(m+"Panel").hidden=$("method").value!==m;}
+function generate(){const {n,ordered}=config(),method=$("method").value;let all=[];
+ if(method==="manual"){for(const s of $("bets").value.split(/[,、\s]+/).filter(Boolean)){const a=s.split("-").map(Number);if(a.length!==n||a.some(v=>!Number.isInteger(v)||v<1||v>6)||new Set(a).size!==n)throw Error("買い目を確認："+s);all.push(a);}}
+ if(method==="box"){const a=selected("boxPick");if(a.length<n)throw Error(`${n}艇以上選んでね`);all=ordered?permutations(a,n):combinations(a,n);}
+ if(method==="formation"){const groups=Array.from({length:n},(_,i)=>selected("form"+i));if(groups.some(a=>!a.length))throw Error("各グループの艇を選んでね");function walk(a,i){if(i===n){all.push(a);return;}for(const v of groups[i])if(!a.includes(v))walk([...a,v],i+1);}walk([],0);}
+ if(method==="flow"){const axes=selected("axisPick"),partners=selected("partnerPick"),pos=Number($("axisPosition").value);if(!axes.length)throw Error("軸を選んでね");for(const axis of axes){if(n===1){all.push([axis]);continue;}const p=partners.filter(v=>v!==axis),groups=ordered?permutations(p,n-1):combinations(p,n-1);for(const g of groups){const a=[...g];if(ordered)a.splice(pos,0,axis);else a.unshift(axis);all.push(a);}}}
+ const unique=[...new Set(all.map(a=>(ordered?a:[...a].sort((x,y)=>x-y)).join("-")))];if(!unique.length)throw Error("買い目がありません");if(unique.length>120)throw Error("120点を超えています");return unique;
+}
+function calculate(){updateSynthetic();const budget=Number($("budget").value),rows=[...document.querySelectorAll("#results tr")];const clear=msg=>{rows.forEach(r=>{r.querySelector(".stake").textContent="—";r.querySelector(".profit").textContent="—";});$("total").textContent=msg;};if(!$("budget").value.trim()||!Number.isSafeInteger(budget)||budget<100||budget%100!==0){clear("予算は100円以上、100円単位で入力してください");return;}if(!rows.length){$("total").textContent="買い目未設定";return;}
+ const units=Math.floor(budget/100),valid=rows.map((r,i)=>({i,raw:r.querySelector("input").value,odd:Number(r.querySelector("input").value)})).filter(x=>x.raw.trim()!==""&&Number.isFinite(x.odd)&&x.odd>0),amounts=rows.map(()=>0);
+ if(valid.length!==rows.length){clear("未取得オッズがあります。全買い目のオッズを確認してください");return;}if(units<rows.length){clear("予算不足：全買い目に100円ずつ配分できません");return;}
+ if(valid.length&&units){const weights=valid.map(x=>$("mode").value==="return"?1/x.odd:$("mode").value==="odds"?x.odd:1),sum=weights.reduce((a,b)=>a+b,0),ideal=weights.map(w=>(units-valid.length)*w/sum),whole=ideal.map(v=>1+Math.floor(v));let left=units-whole.reduce((a,b)=>a+b,0);const order=ideal.map((v,i)=>({i,f:v-Math.floor(v)})).sort((a,b)=>b.f-a.f);for(let i=0;i<left;i++)whole[order[i].i]++;valid.forEach((x,i)=>amounts[x.i]=whole[i]*100);}
+ const spent=amounts.reduce((a,b)=>a+b,0);rows.forEach((r,i)=>{const raw=r.querySelector("input").value,odd=Number(raw),a=amounts[i];r.querySelector(".stake").textContent=a.toLocaleString()+"円";r.querySelector(".profit").textContent=raw.trim()!==""&&odd>0&&a>0?Math.round(a*odd-spent).toLocaleString()+"円":"—";});$("total").textContent=`投資額：${spent.toLocaleString()}円 / 予算：${budget.toLocaleString()}円`+(valid.length<rows.length?"（未入力オッズあり）":"")+(units<valid.length?"（0円の買い目あり）":"");}
+function render(){const groups=Object.fromEntries([...document.querySelectorAll("#results tr")].map(r=>[r.dataset.bet,r.querySelector("select")?.value]));const old={};document.querySelectorAll("#results tr").forEach(r=>old[r.dataset.bet]=r.querySelector("input").value);$("results").replaceChildren();for(const bet of tickets){const tr=document.createElement("tr");tr.dataset.bet=bet;const td=document.createElement("td");td.textContent=bet;tr.append(td);const group=document.createElement("td"),sel=document.createElement("select");sel.innerHTML='<option value="main">本線</option><option value="cover">押さえ</option>';sel.value=groups[bet]||"main";sel.addEventListener("change",updateSynthetic);group.append(sel);tr.append(group);const odds=document.createElement("td"),input=document.createElement("input");input.type="number";input.min="0.01";input.step="0.01";input.placeholder="入力";input.value=old[bet]||"";input.addEventListener("input",()=>{resetOddsDelta();imported=false;$("oddsStatus").textContent="手入力で変更しました";$("todayStatus").textContent="手入力で変更しました";calculate();});odds.append(input);tr.append(odds);const delta=document.createElement("td");delta.className="odds-delta";delta.textContent="—";tr.append(delta);for(const cls of ["stake","profit"]){const cell=document.createElement("td");cell.className=cls;cell.textContent="—";tr.append(cell);}$("results").append(tr);}$("count").textContent=tickets.length+"点";calculate();}
+function updateSynthetic(){const root=$("syntheticOdds");if(!root)return;const rows=[...document.querySelectorAll("#results tr")];root.replaceChildren();for(const [label,key] of [["本線","main"],["押さえ","cover"],["全体","all"]]){const group=rows.filter(r=>key==="all"||r.querySelector("select").value===key);const odds=group.map(r=>Number(r.querySelector("input").value));const valid=odds.every(n=>Number.isFinite(n)&&n>0);const line=document.createElement("div");line.textContent=label+"｜"+group.length+"点｜"+(!group.length?"—":!valid?"未確定":(["拡連複","複勝"].includes($("type").value)?"複数的中券種：単純合成参考 ":"合成 ")+(1/odds.reduce((a,n)=>a+1/n,0)).toFixed(2)+"倍");root.append(line);}}
+function clearOdds(){resetOddsDelta();if(!imported)return;document.querySelectorAll("#results tr input").forEach(x=>x.value="");imported=false;calculate();}
+let previousOdds=new Map(),previousKey="";function resetOddsDelta(){freshnessReset();previousOdds.clear();previousKey="";document.querySelectorAll(".odds-delta").forEach(x=>x.textContent="—");}
+function applyOdds(found,sourceKey){if(found.size!==tickets.length)throw Error(`${found.size}/${tickets.length}点しか取得できません。入力値は変更していません`);document.querySelectorAll("#results tr").forEach(tr=>tr.querySelector("input").value=String(found.get(tr.dataset.bet)));const key=sourceKey||"";if(key!==previousKey)resetOddsDelta();document.querySelectorAll("#results tr").forEach(tr=>{const n=Number(found.get(tr.dataset.bet)),old=previousOdds.get(tr.dataset.bet),cell=tr.querySelector(".odds-delta");if(cell){const d=old===undefined?null:n-old;cell.textContent=d===null?"—":Math.abs(d)<0.005?"±0.00":(d>0?"↑ +":"↓ ")+d.toFixed(2);cell.style.color=d===null||Math.abs(d)<0.005?"":d>0?"#167344":"#b32c46";}});previousOdds=new Map(found);previousKey=key;imported=true;calculate();}
+function fromRecord(record){const found=new Map();for(const bet of tickets){const [a,b,c]=bet.split("-");const raw=record.trifecta_odds?.[a]?.[b]?.[c],n=Number(raw);if(raw!==null&&raw!==undefined&&raw!==""&&Number.isFinite(n)&&n>0)found.set(bet,n);}return found;}
+function csvLine(line){const out=[];let value="",quoted=false;for(let i=0;i<line.length;i++){const ch=line[i];if(ch==='"'&&quoted&&line[i+1]==='"'){value+='"';i++;}else if(ch==='"')quoted=!quoted;else if(ch===","&&!quoted){out.push(value);value="";}else value+=ch;}out.push(value);return out;}
+function fromCSV(csv,date,venueNo,race){const lines=csv.split(/\r?\n/).filter(Boolean);if(lines.length<2)throw Error("CSVが空です");const headers=csvLine(lines[0]),di=headers.indexOf("レース日"),vi=headers.indexOf("レース場"),ri=headers.indexOf("レース回"),ci=headers.indexOf("取得日時");if([di,vi,ri].some(x=>x<0))throw Error("CSVの列構成が異なります");const row=lines.slice(1).map(csvLine).find(c=>c[di]===date&&Number(c[vi])===venueNo&&Number.parseInt(c[ri],10)===race);if(!row)throw Error("該当レースがありません");const found=new Map();for(const bet of tickets){const ix=headers.indexOf("3連単_"+bet),raw=ix>=0?row[ix]:"",n=Number(raw);if(raw!==""&&raw!==undefined&&Number.isFinite(n)&&n>0)found.set(bet,n);}return {found,captured:row[ci]||"不明"};}
+async function getJSON(url){const res=await fetch(url,{cache:"no-store"});if(!res.ok)throw Error("HTTP "+res.status);const data=await res.json();if(!Array.isArray(data.odds))throw Error("JSON形式が異なります");return data;}
+async function fetchPast(){const date=$("oddsDate").value,venueNo=venues.indexOf($("venue").value)+1,race=Number.parseInt($("race").value,10),status=$("oddsStatus"),btn=$("fetchOdds");if($("type").value!=="3連単"){status.textContent="保存オッズの自動取得は3連単のみ対応しています";return;}if(!date||!tickets.length){status.textContent="日付と買い目を設定してください";return;}const ymd=date.replaceAll("-","");btn.disabled=true;status.textContent="保存データを検索中…";try{const sources=[{name:"Boatcast保存JSON",url:`../data/boatcast_odds/${ymd}.json`,kind:"json"},{name:"保存済みCSV",url:`../data/csv_odds/${ymd}.csv`,kind:"csv"},{name:"外部過去JSON",url:`https://lamrongol.github.io/BoatraceOdds/v3/${ymd.slice(0,4)}/${ymd}.json`,kind:"json"}],errors=[];for(const source of sources){try{let found,captured="";if(source.kind==="json"){const data=await getJSON(source.url),record=data.odds.find(r=>r.date===date&&Number(r.stadium_number)===venueNo&&Number(r.number)===race);if(!record)throw Error("該当レースなし");found=fromRecord(record);}else{const res=await fetch(source.url,{cache:"no-store"});if(!res.ok)throw Error("HTTP "+res.status);const parsed=fromCSV(await res.text(),date,venueNo,race);found=parsed.found;captured=parsed.captured;}if(found.size!==tickets.length)throw Error(`有効オッズ ${found.size}/${tickets.length}点`);applyOdds(found,"past:"+date+":"+venueNo+":"+race+":"+source.name);status.textContent=`取得成功【${source.name}】 ${date} ${$("venue").value}${race}R／${found.size}点反映。`+(captured?`取得日時：${captured}。`:"")+"過去データです。";return;}catch(e){errors.push(`${source.name}: ${e.message}`);}}throw Error(errors.join(" / "));}catch(e){status.textContent="取得できません："+e.message;}finally{btn.disabled=false;}}
+function tokyoDate(){const p=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const get=t=>p.find(x=>x.type===t).value;return `${get("year")}-${get("month")}-${get("day")}`;}
+async function fetchToday(){
+ if(busyToday)return;
+ const status=$("todayStatus"),btn=$("fetchToday"),date=tokyoDate(),venueNo=venues.indexOf($("venue").value)+1,race=Number.parseInt($("race").value,10),type=$("type").value;
+ const kind=["trifecta","trio","exacta","quinella","quinella_place","win","place"][types.indexOf(type)],selected=tickets.slice();
+ if(!kind||!selected.length){status.textContent="先に買い目を生成してください";return;}
+ const stillCurrent=()=>date===tokyoDate()&&venueNo===venues.indexOf($("venue").value)+1&&race===Number.parseInt($("race").value,10)&&type===$("type").value&&JSON.stringify(selected)===JSON.stringify(tickets);
+ busyToday=true;btn.disabled=true;status.textContent="V2保存データを確認中…";
+ try{
+  const url=v2DeliveryURL("data/odds_v2/"+date.replaceAll("-","")+"/"+String(venueNo).padStart(2,"0")+"-"+String(race).padStart(2,"0")+".json");
+  const res=await fetch(url,{cache:"no-store"});
+  if(!res.ok)throw Error(res.status===404?"当日のV2公開データは準備中です":"HTTP "+res.status);
+  const d=await res.json();
+  if(d.schema_version!==1||d.date!==date||d.venue!==venueNo||d.race!==race||!d.odds||!Number.isFinite(Date.parse(d.checked_at)))throw Error("データ形式・レース識別情報が不正です");
+  if(!stillCurrent())return;
+  const found=new Map(),details=[];
+  const valid=e=>e&&typeof e.lower==="number"&&typeof e.upper==="number"&&Number.isFinite(e.lower)&&Number.isFinite(e.upper)&&e.lower>0&&e.upper>=e.lower;
+  const format=e=>e.lower===e.upper?String(e.lower):e.lower+"〜"+e.upper;
+  for(const bet of selected){
+   const primary=d.odds[kind]?.[bet],extra=d.official_supplement?.[kind]?.[bet],raw=d.diagnostics?.[kind]?.rejected?.[bet];
+   if(valid(primary)){found.set(bet,primary.lower);details.push(bet+"｜"+format(primary)+"倍｜通常取得");}
+   else if(extra?.source==="boatrace.jp"&&Number.isFinite(Date.parse(extra.observed_at))){
+    const stamp=extra.observed_at;
+    if(extra.status==="numeric"&&valid(extra))details.push(bet+"｜"+format(extra)+"倍｜公式補完・参考｜"+stamp);
+    else if(extra.status==="withdrawn"&&extra.raw==="欠場")details.push(bet+"｜欠場（公式補完）｜"+stamp);
+    else if(extra.status==="zero_display"&&["0.0","0.0-0.0"].includes(extra.raw))details.push(bet+"｜公式ゼロ表示｜"+stamp);
+    else details.push(bet+"｜未取得");
+   }else if(raw==="欠場")details.push(bet+"｜欠場");
+   else if(raw==="0.0"||raw==="0.0-0.0")details.push(bet+"｜ゼロ表示");
+   else details.push(bet+"｜未取得");
+  }
+  const age=Date.now()-Date.parse(d.checked_at);
+  const usable=age>=0&&age<=30000&&found.size===selected.length&&d.is_fixed===false;
+  if(usable){applyOdds(found,"v2:"+date+":"+venueNo+":"+race+":"+kind);if(["place","quinella_place"].includes(kind))details.unshift("複勝・拡連複の計算には下限値を使用");}
+  else{document.querySelectorAll("#results tr input").forEach(x=>x.value="");resetOddsDelta();imported=true;calculate();}
+  $("oddsCaptured").textContent="データ取得日時："+d.checked_at;
+  status.textContent=(usable?"V2保存値を反映":"参考表示のみ（時刻差・欠損・確定状態を確認）")+"\n"+details.join("\n");
+ }catch(e){
+  if(stillCurrent()){document.querySelectorAll("#results tr input").forEach(x=>x.value="");resetOddsDelta();imported=true;calculate();status.textContent="取得できません："+e.message;}
+ }finally{busyToday=false;btn.disabled=false;if(stillCurrent())$("oddsChecked").textContent="最終確認："+clockJST()+" JST";tickOdds();}
+}
+$("generate").onclick=()=>{try{clearOdds();tickets=generate();render();$("message").textContent="買い目を生成しました";}catch(e){$("message").textContent=e.message;}};
+$("reset").onclick=()=>{resetOddsDelta();$("bets").value="";document.querySelectorAll(".pick input").forEach(x=>x.checked=false);tickets=[];imported=false;render();$("message").textContent="入力をクリアしました";$("oddsStatus").textContent="未取得";$("todayStatus").textContent="未取得";};
+$("method").onchange=changeMethod;$("type").onchange=()=>{resetOddsDelta();tickets=[];imported=false;setup();render();$("message").textContent="舟券種を変更しました。買い目を生成してください";};
+$("venue").onchange=clearOdds;$("race").onchange=clearOdds;$("oddsDate").onchange=clearOdds;
+$("budget").oninput=calculate;$("mode").onchange=calculate;$("calculate").onclick=calculate;$("fetchOdds").onclick=fetchPast;$("fetchToday").onclick=fetchToday;
+function scheduleOdds(){nextOddsCheck=Date.now()+30000;if(!document.hidden)fetchToday();tickOdds();}$("autoToday").onchange=()=>{if(timer){clearInterval(timer);timer=null;}if($("autoToday").checked){scheduleOdds();timer=setInterval(scheduleOdds,30000);}else{nextOddsCheck=0;tickOdds();}};setInterval(tickOdds,1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden&&$("autoToday").checked){clearInterval(timer);scheduleOdds();timer=setInterval(scheduleOdds,30000);}tickOdds();});
+setup();changeMethod();render();
+
+const savedKey="mipika.odds.saved.v1";
+function validSaved(x){
+ if(!x||typeof x.id!=="string"||typeof x.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(x.date)||!venues.includes(x.venue)||!/^([1-9]|1[0-2])R$/.test(x.race)||!types.includes(x.type)||!["return","equal","odds"].includes(x.mode)||!Number.isSafeInteger(x.budget)||x.budget<100||x.budget%100||!Array.isArray(x.bets)||!x.bets.length||x.bets.length>120)return false;
+ const n=x.type.startsWith("3")?3:["単勝","複勝"].includes(x.type)?1:2;
+ const ordered=["3連単","2連単"].includes(x.type);
+ const keys=new Set();
+ for(const b of x.bets){
+  if(!b||typeof b.bet!=="string"||!["main","cover"].includes(b.group))return false;
+  const a=b.bet.split("-");
+  if(a.length!==n||a.some(v=>!/^[1-6]$/.test(v))||new Set(a).size!==n||(!ordered&&a.slice().sort().join("-")!==b.bet)||keys.has(b.bet))return false;
+  keys.add(b.bet);
+ }
+ return true;
+}
+function readSaved(){const a=JSON.parse(localStorage.getItem(savedKey)||"[]");if(!Array.isArray(a))throw Error("保存形式が不正です");return a.filter(validSaved).slice(0,20);}
+function listSaved(){const list=readSaved(),select=$("savedTicket");select.replaceChildren();for(const x of list){const opt=document.createElement("option");opt.value=x.id;opt.textContent=x.date+" "+x.venue+x.race+" "+x.type+" "+x.bets.length+"点";select.append(opt);}$("loadTicket").disabled=$("deleteTicket").disabled=!list.length;return list;}
+function saveAction(fn){try{fn();}catch(e){$("savedStatus").textContent="保存操作ができません："+e.message;}}
+$("saveTicket").onclick=()=>saveAction(()=>{
+ const x={id:Date.now()+"-"+Math.random().toString(36).slice(2),date:tokyoDate(),venue:$("venue").value,race:$("race").value,type:$("type").value,mode:$("mode").value,budget:Number($("budget").value),bets:[...document.querySelectorAll("#results tr")].map(r=>({bet:r.dataset.bet,group:r.querySelector("select").value}))};
+ if(!validSaved(x))throw Error("買い目と予算を確認してください");
+ localStorage.setItem(savedKey,JSON.stringify([x,...readSaved()].slice(0,20)));listSaved();$("savedStatus").textContent="保存しました";
+});
+$("loadTicket").onclick=()=>saveAction(()=>{
+ if(busyToday||$("fetchOdds").disabled)throw Error("オッズ取得中です");
+ const x=readSaved().find(v=>v.id===$("savedTicket").value);if(!x)throw Error("保存データがありません");
+ $("venue").value=x.venue;$("race").value=x.race;$("type").value=x.type;$("oddsDate").value=x.date;$("budget").value=String(x.budget);$("mode").value=x.mode;$("method").value="manual";$("bets").value=x.bets.map(b=>b.bet).join(",");setup();changeMethod();$("results").replaceChildren();resetOddsDelta();imported=false;tickets=generate();render();
+ const groups=new Map(x.bets.map(b=>[b.bet,b.group]));document.querySelectorAll("#results tr").forEach(r=>r.querySelector("select").value=groups.get(r.dataset.bet));calculate();
+ $("oddsStatus").textContent="未取得";$("todayStatus").textContent="未取得";$("savedStatus").textContent="呼び出しました。オッズは再取得してください";
+ if(x.date===tokyoDate())fetchToday();else if(x.type==="3連単")fetchPast();
+});
+$("deleteTicket").onclick=()=>saveAction(()=>{const id=$("savedTicket").value;if(!id)return;localStorage.setItem(savedKey,JSON.stringify(readSaved().filter(x=>x.id!==id)));listSaved();$("savedStatus").textContent="削除しました";});
+saveAction(listSaved);
+</script>
+<script>(()=>{"use strict";
+const el=id=>document.getElementById(id);
+let snapshot=null,loading=false,error=false;
+const day=()=>new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Tokyo"});
+function renderDeadline(){
+ const date=day(),venue=el("venue").selectedIndex+1,race=parseInt(el("race").value,10),box=el("deadlineClock"),source=el("deadlineSource");
+ const v=snapshot?.date===date?snapshot.venues?.[String(venue)]:null;
+ const t=v?.races?.[String(race)];
+ box.style.color="#80b5ff";
+ if(v?.cancelled_races?.includes(race)){box.textContent="レース中止";box.style.color="#ffb0b0";source.textContent="公式中止情報｜取得 "+snapshot.collected_at;return;}
+ if(v?.status!=="parsed"||v?.cancellation_check_error){box.textContent=loading?"締切予定時刻を確認中":"締切情報未確認";source.textContent="公式情報を確認してください";return;}
+ source.textContent=snapshot?.date===date?"公式掲載予定時刻の保存データ｜取得 "+snapshot.collected_at+"｜変更・中止は公式情報を確認":"当日データ未確認";
+ if(!t||!/^([01]\d|2[0-3]):[0-5]\d$/.test(t)){box.textContent=loading?"締切予定時刻を確認中":error?"締切データ取得不可":"締切予定時刻未取得";return;}
+ const age=Date.now()-Date.parse(snapshot.collected_at);
+ if(!Number.isFinite(age)||age<0||age>300000){box.textContent="締切予定 "+t+"｜更新確認が必要";box.style.color="#ffd48a";return;}
+ const n=Math.ceil((Date.parse(date+"T"+t+":00+09:00")-Date.now())/1000);
+ if(n<=60)box.style.color="#ffb0b0";
+ box.textContent=n<=0?"締切予定時刻経過｜"+t:"締切予定 "+t+"｜残り "+[Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(x=>String(x).padStart(2,"0")).join(":");
+}
+async function refresh(){
+ if(loading)return;loading=true;error=false;renderDeadline();
+ const date=day();
+ try{const r=await fetch(v2DeliveryURL("data/deadlines/"+date.replaceAll("-","")+".json"),{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);const data=await r.json();if(data.date!==date||!data.venues||typeof data.collected_at!=="string")throw Error("invalid data");snapshot=data;}catch(e){snapshot=null;error=true;}finally{loading=false;renderDeadline();}
+}
+for(const id of ["venue","race"])el(id).addEventListener("change",renderDeadline);
+setInterval(renderDeadline,1000);setInterval(refresh,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});refresh();
+})();</script>
+<script>(()=>{const el=id=>document.getElementById(id);el("copyBets").addEventListener("click",async()=>{const rows=[...document.querySelectorAll("#results tr")];const status=el("copyStatus"),fallback=el("copyFallback");fallback.hidden=true;if(!rows.length){status.textContent="買い目を生成してください";return;}const lines=[el("venue").value+" "+el("race").value+"｜"+el("type").value];for(const [label,key] of [["本線","main"],["押さえ","cover"]]){const group=rows.filter(r=>r.querySelector("select")?.value===key);if(group.length)lines.push("", "【"+label+"】",group.map(r=>r.dataset.bet).join("、"));}lines.push("",...Array.from(el("syntheticOdds").children,x=>x.textContent));const value=lines.join("\n");try{await navigator.clipboard.writeText(value);status.textContent="コピーしました";}catch(e){fallback.value=value;fallback.hidden=false;fallback.focus();fallback.select();status.textContent="自動コピーできません。表示された文章を手動でコピーしてください。";}});})();</script>
+</body>
+</html>
