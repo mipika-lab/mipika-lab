@@ -1,6 +1,7 @@
 import datetime as dt
 import unittest
-from meeting_st import meeting_st, verified_meeting_start
+from meeting_st import meeting_st, verified_meeting_start, reviewed_meeting_days
+from build_analysis import build
 
 DAY = dt.date(2026, 12, 1)
 def race(number, meeting_day=1, venue=13):
@@ -31,6 +32,28 @@ class MeetingSTTest(unittest.TestCase):
     def test_other_meet_and_future(self):
         rows=[(DAY-dt.timedelta(days=1),race(1)),(DAY,race(1,venue=12)),(DAY,race(2))]
         self.assertEqual(meeting_st(rows,13,DAY,DAY,2),{})
+    def test_analysis_integration(self):
+        prev=DAY-dt.timedelta(days=1)
+        rows=[(prev,race(i)) for i in range(1,13)]
+        program=race(2,2)
+        result=list(build([(DAY,program)],rows,DAY))[0]
+        self.assertEqual(result["entries"][0]["series_st"],
+                         dict(average_st=.1,average_rank=1,samples=12,scope="through_previous_day"))
+        rows.append((DAY,race(1,2)))
+        result=list(build([(DAY,program)],rows,DAY))[0]
+        self.assertEqual(result["entries"][0]["series_st"]["samples"],13)
+        self.assertEqual(result["entries"][0]["series_st"]["scope"],"before_target_race")
+        self.assertEqual(result["entries"][0]["overall"]["starts"],12)
+        self.assertIsNone(result["entries"][3]["series_st"])
+    def test_postponement_integration(self):
+        first=DAY-dt.timedelta(days=2)
+        rows=[(first,race(i)) for i in range(1,13)]
+        calendar={first:1,DAY:2}
+        self.assertEqual(reviewed_meeting_days(rows,13,DAY,1,2,calendar)[0],first)
+        result=list(build([(DAY,race(2,2))],rows,DAY,meeting_calendars={13:calendar}))[0]
+        self.assertEqual(result["entries"][0]["series_st"]["samples"],12)
+        self.assertEqual(result["entries"][0]["series_st"]["scope"],"through_previous_day")
+        self.assertIsNone(reviewed_meeting_days(rows[1:],13,DAY,1,2,calendar))
     def test_duplicate(self):
         with self.assertRaises(ValueError):
             meeting_st([(DAY,race(1)),(DAY,race(1))],13,DAY,DAY,2)
