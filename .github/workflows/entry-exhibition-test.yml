@@ -40,6 +40,8 @@ on:
       - 'scripts/test_update_qualification_once.py'
       - 'scripts/qualification_result_totals.py'
       - 'scripts/test_qualification_result_totals.py'
+      - 'scripts/load_qualification_results.py'
+      - 'scripts/test_load_qualification_results.py'
       - 'scripts/collect_amagasaki_standings.py'
       - '.github/workflows/entry-exhibition-test.yml'
   workflow_dispatch:
@@ -86,5 +88,7 @@ jobs:
         run: python3 scripts/test_update_qualification_once.py
       - name: Qualification cumulative results regression
         run: python3 scripts/test_qualification_result_totals.py
+      - name: Qualification result loader integration
+        run: python3 scripts/test_load_qualification_results.py
       - name: Official host DNS check only
         run: python3 -c "import socket; print(socket.getaddrinfo('www.boatrace.jp', 443))"
