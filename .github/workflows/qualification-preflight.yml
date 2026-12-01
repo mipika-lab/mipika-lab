@@ -1,0 +1,35 @@
+name: Qualification runner preflight
+on:
+  workflow_dispatch:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - 'scripts/run_qualification_update.py'
+      - '.github/workflows/qualification-preflight.yml'
+permissions:
+  contents: read
+concurrency:
+  group: qualification-preflight
+  cancel-in-progress: false
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install beautifulsoup4==4.13.4
+      - name: Validate runner without network acquisition
+        run: |
+          python scripts/test_run_qualification_update.py
+          python scripts/test_update_qualification_once.py
+          python scripts/test_update_qualification_from_results.py
+          python scripts/test_load_qualification_results.py
+      - name: Collector dry run
+        run: python scripts/collect_amagasaki_standings.py
+      - name: Report activation prerequisites
+        run: |
+          echo "No live collection or publication enabled." >> "$GITHUB_STEP_SUMMARY"
+          echo "Requires source permission, reviewed meeting inputs, persistent state and a suitable scheduler." >> "$GITHUB_STEP_SUMMARY"
