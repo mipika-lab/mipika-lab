@@ -53,7 +53,7 @@ def parse_start_order(html):
     candidates=[]
     for table in soup.find_all("table"):
         header="".join(th.get_text("",strip=True) for th in table.find_all("th"))
-        if "進入" not in header or "ST" not in header:
+        if "ST" not in header or not ("進入" in header or all(k in header for k in ("スタート展示","コース","並び"))):
             continue
         rows=[]
         for tr in table.select("tbody > tr"):
