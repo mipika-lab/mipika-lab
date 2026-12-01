@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import {mkdtemp,writeFile,readFile,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {stageQualification} from "./stage-qualification.mjs";
+const root=await mkdtemp(join(tmpdir(),"qualification-stage-"));
+try{
+ const now=Date.parse("2026-12-01T12:00:00+09:00"),date="2026-12-01";
+ const source=join(root,"input.json"),out=join(root,"data");
+ const feed={schema_version:1,date,data_date:date,meeting_id:"13:2026-11-29",venue:13,source:"official_standings",complete:true,rules_verified:true,observed_at:"2026-12-01T11:59:00+09:00",slots:1,rows:[{registration:5264,points:22,starts:4,excluded:false},{registration:5001,points:36,starts:6,excluded:false}],favorite_remaining:1,favorite_score_tables:[[10,8,6,4,2,1]]};
+ const write=async d=>writeFile(source,JSON.stringify(d));
+ const stage=()=>stageQualification({source,root:out,now,allowPublication:true});
+ assert.equal(await stageQualification({source,root:out,now}),"dry_run");
+ await write(feed);
+ const target=await stage();
+ assert.equal(target,join(out,"qualification","20261201.json"));
+ assert.deepEqual(JSON.parse(await readFile(target,"utf8")),feed);
+ await assert.rejects(stage,/stale or mismatched/);
+ await write({...feed,observed_at:"2026-12-01T11:59:30+09:00",meeting_id:"other"});
+ await assert.rejects(stage,/stale or mismatched/);
+ await write({...feed,observed_at:"2026-12-01T11:50:00+09:00"});
+ await assert.rejects(stage,/stale/);
+ await write({...feed,rules_verified:false});
+ await assert.rejects(stage,/unverified/);
+ await write({...feed,observed_at:"2026-12-01T11:59:30+09:00",data_date:"2026-11-30"});
+ await assert.rejects(stage,/missing current meeting identity/);
+ assert.deepEqual(JSON.parse(await readFile(target,"utf8")),feed);
+ const newer={...feed,observed_at:"2026-12-01T11:59:30+09:00"};
+ await write(newer);
+ await stage();
+ assert.deepEqual(JSON.parse(await readFile(target,"utf8")),newer);
+ console.log("PASS qualification staging");
+}finally{await rm(root,{recursive:true,force:true});}
