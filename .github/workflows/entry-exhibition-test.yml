@@ -62,6 +62,7 @@ on:
       - 'scripts/run_daily_local.py'
       - 'scripts/test_run_daily_local.py'
       - 'scripts/parse_results.py'
+      - 'scripts/test_parse_results_late.py'
       - 'scripts/collect_daily_programs.py'
       - 'scripts/stage-qualification-notice.mjs'
       - 'scripts/recover-qualification-notices.mjs'
@@ -124,6 +125,8 @@ jobs:
         run: node scripts/test-qualification-notice.mjs
       - name: All-venue data coverage regression
         run: python3 scripts/test_audit_all_venues.py
+      - name: Late start archive regression
+        run: python3 scripts/test_parse_results_late.py
       - name: Meeting ST regression
         run: python3 scripts/test_meeting_st.py
       - name: Daily data pipeline syntax
