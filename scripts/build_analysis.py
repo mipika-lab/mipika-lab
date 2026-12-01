@@ -179,6 +179,8 @@ def build(programs,results,as_of,days=365,motor_cycles=None):
             entries.append(dict(lane=lane,registration=reg,motor_number=e.get('motor_number'),
                 motor_history=motor_summary(motors[d["venue"],e.get("motor_number")],motor_cycles.get(d["venue"]),as_of,prior_courses),
                 overall=summarize(overall[reg]),
+                courses={str(c):summarize(courses[reg,c]) for c in range(1,7)},
+                local_courses={str(c):summarize(local[reg,d["venue"],c]) for c in range(1,7)},
                 assumed_course=summarize(courses[reg,lane]),
                 local_assumed_course=summarize(local[reg,d["venue"],lane])))
         yield dict(schema_version=1,date=day.isoformat(),venue=d["venue"],race=d["race"],
