@@ -61,6 +61,29 @@ def summarize(rows):
         st_samples=len(starts),denominator="classified_finishes", patterns=outcome_patterns(rows),
         recent_finishes=[dict(date=e["_date"],venue=e["_venue"],race=e["_race"],finish=e.get("finish"),status=e.get("finish_status")) for e in sorted(rows,key=lambda e:(e["_date"],e["_race"],e["_venue"]),reverse=True)[:10]])
 
+def data_rating(stats):
+    """Provisional descriptive score, not an isolated estimate of motor power."""
+    out=dict(method="historical_proxy_v1",departure=None,acceleration=None,stretch=None,turn=None,overall=None)
+    n=stats.get("classified",0)
+    m=stats.get("exhibition_samples",0)
+    top2=stats.get("top2")
+    rank=stats.get("average_exhibition_rank")
+    out["classified_samples"]=n
+    out["exhibition_samples"]=m
+    out["top2"]=top2
+    out["average_exhibition_rank"]=rank
+    if n<20 or m<20 or top2 is None or rank is None:
+        out["status"]="insufficient_samples"
+        return out
+    # Equal weighting of finish and exhibition proxies, shrunk toward neutral.
+    finish_score=max(0,min(1,0.5+(top2-100/3)/100))
+    exhibition_score=max(0,min(1,(6-rank)/5))
+    confidence=min(n,m)/(min(n,m)+20)
+    score=0.5+confidence*((finish_score+exhibition_score)/2-0.5)
+    out["overall"]=min(5,max(1,1+int(score*5)))
+    out["status"]="provisional"
+    return out
+
 def motor_summary(rows, since, as_of):
     if since is None:
         return {"status":"exchange_date_unverified"}
@@ -79,7 +102,9 @@ def motor_summary(rows, since, as_of):
                   st=e.get("st"),start_status=e.get("start_status"),
                   exhibition_time=e.get("exhibition_time"),exhibition_rank=e.get("_exhibition_rank"))
              for e in ordered]
-    return {"status":"verified_cycle", "cycle_start":since.isoformat(), "covered":stats(rows),
+    covered=stats(rows)
+    return {"status":"verified_cycle", "cycle_start":since.isoformat(), "covered":covered,
+            "ai_rating":data_rating(covered),
             "last_30_days":stats(recent),"previous_record":history[0] if history else None,
             "usage_history":history,"usage_history_scope":"verified_cycle_before_target_date",
             "first_observed_date":history[-1]["date"] if history else None,
