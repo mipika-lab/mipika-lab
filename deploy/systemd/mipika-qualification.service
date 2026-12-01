@@ -9,6 +9,7 @@ Type=oneshot
 User=mipika
 WorkingDirectory=/opt/mipika-lab
 ExecStart=/opt/mipika-lab/.venv/bin/python scripts/run_qualification_update.py .local/manifest.json .local/attestation.json .local/review.json
+ExecStartPost=/usr/bin/node scripts/run-qualification-stage.mjs
 TimeoutStartSec=55
 NoNewPrivileges=true
 PrivateTmp=true
