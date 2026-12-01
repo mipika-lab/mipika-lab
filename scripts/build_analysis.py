@@ -1,0 +1,87 @@
+"""Build pre-race analysis from validated result JSON; never use same-day outcomes."""
+import argparse
+import datetime as dt
+import json
+import math
+import re
+from collections import defaultdict
+from pathlib import Path
+
+def read_races(root):
+    seen=set()
+    for p in sorted(root.glob("*/*.json")):
+        d=json.loads(p.read_text(encoding="utf-8"))
+        date=dt.date.fromisoformat(d["date"])
+        v,r=d["venue"],d["race"]
+        key=(date,v,r)
+        if d.get("schema_version")!=1 or not 1<=v<=24 or not 1<=r<=12 or key in seen:
+            raise ValueError(f"invalid race: {p}")
+        if p.parent.name!=date.strftime("%Y%m%d") or p.name!=f"{v:02}-{r:02}.json":
+            raise ValueError(f"path mismatch: {p}")
+        entries=d["entries"]
+        if sorted(e["lane"] for e in entries)!=list(range(1,7)):
+            raise ValueError(f"invalid lanes: {p}")
+        if any(not re.fullmatch(r"\d{4}",str(e["registration"])) for e in entries):
+            raise ValueError(f"invalid registration: {p}")
+        seen.add(key)
+        yield date,d
+
+def summarize(rows):
+    # Only classified finishes; missing or disqualified finishes are reported separately.
+    finishes=[e["finish"] for e in rows if type(e.get("finish")) is int and 1<=e["finish"]<=6]
+    starts=[e["st"] for e in rows if e.get("start_status")=="normal" and type(e.get("st")) in (float,int) and math.isfinite(e["st"]) and e["st"]>=0]
+    n=len(finishes)
+    return dict(starts=len(rows),classified=n,unclassified=len(rows)-n,
+        top2=round(100*sum(x<=2 for x in finishes)/n,2) if n else None,
+        top3=round(100*sum(x<=3 for x in finishes)/n,2) if n else None,
+        wins=sum(x==1 for x in finishes),average_st=round(sum(starts)/len(starts),3) if starts else None,
+        st_samples=len(starts),denominator="classified_finishes")
+
+def build(programs,results,as_of,days=365):
+    if days<1: raise ValueError("days must be positive")
+    start=as_of-dt.timedelta(days=days)
+    overall=defaultdict(list)
+    courses=defaultdict(list)
+    local=defaultdict(list)
+    dates=set()
+    for day,d in results:
+        if not start<=day<as_of: continue
+        dates.add(day)
+        for e in d["entries"]:
+            reg=str(e["registration"])
+            overall[reg].append(e)
+            c=e.get("course")
+            if type(c) is int and 1<=c<=6:
+                courses[reg,c].append(e)
+                local[reg,d["venue"],c].append(e)
+    for day,d in programs:
+        if day!=as_of: continue
+        entries=[]
+        for e in d["entries"]:
+            reg=str(e["registration"]); lane=e["lane"]
+            entries.append(dict(lane=lane,registration=reg,
+                overall=summarize(overall[reg]),
+                assumed_course=summarize(courses[reg,lane]),
+                local_assumed_course=summarize(local[reg,d["venue"],lane])))
+        yield dict(schema_version=1,date=day.isoformat(),venue=d["venue"],race=d["race"],
+            history_start=start.isoformat(),history_end_exclusive=as_of.isoformat(),
+            available_result_days=len(dates),course_basis="scheduled_lane_not_actual_entry",
+            entries=entries)
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("date",type=dt.date.fromisoformat)
+    p.add_argument("--programs",type=Path,default=Path("data/programs"))
+    p.add_argument("--results",type=Path,default=Path("data/results"))
+    p.add_argument("--output",type=Path,default=Path("data/analysis"))
+    p.add_argument("--days",type=int,default=365)
+    a=p.parse_args()
+    records=list(build(read_races(a.programs),read_races(a.results),a.date,a.days))
+    if not records: raise ValueError("no program races for requested date")
+    dest=a.output/a.date.strftime("%Y%m%d");dest.mkdir(parents=True,exist_ok=True)
+    for d in records:
+        (dest/f'{d["venue"]:02}-{d["race"]:02}.json').write_text(json.dumps(d,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    print(f"{len(records)} analysis files")
+
+if __name__=="__main__":
+    main()
