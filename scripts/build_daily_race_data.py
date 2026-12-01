@@ -23,7 +23,20 @@ def run(source,day,root,cycles_path=None):
     parsed=parse(raw,day.isoformat())
     programs=[(day,d) for d in parsed.values()]
     program_report={"date":day.isoformat(),"race_total":len(parsed),"race_counts":{str(v):sum(k[0]==v for k in parsed) for v in range(1,25)},"coverage":"archive_only_not_live"}
-    records=list(build(programs,history,day,motor_cycles=cycles))
+    calendars={}
+    calendar_path=root/"meeting-calendars"/day.strftime("%Y%m%d.json")
+    if calendar_path.exists():
+        payload=json.loads(calendar_path.read_text(encoding="utf-8"))
+        if payload.get("date")!=day.isoformat() or payload.get("reviewed") is not True:
+            raise ValueError("meeting calendar not reviewed or wrong target date")
+        for key, dates in payload["venues"].items():
+            venue=int(key)
+            if not 1<=venue<=24:
+                raise ValueError("invalid meeting calendar venue")
+            calendars[venue]={dt.date.fromisoformat(k):v for k,v in dates.items()}
+            if any(type(v) is not int or not 1<=v<=15 for v in calendars[venue].values()):
+                raise ValueError("invalid meeting day")
+    records=list(build(programs,history,day,motor_cycles=cycles,meeting_calendars=calendars))
     if len(records)!=program_report["race_total"]: raise ValueError("program/analysis count mismatch; check old local snapshots")
     for folder in ("programs","analysis"):
         dest=root/folder/day.strftime("%Y%m%d")
@@ -35,7 +48,7 @@ def run(source,day,root,cycles_path=None):
     for d in records:
         dest=root/"analysis"/day.strftime("%Y%m%d")/f'{d["venue"]:02}-{d["race"]:02}.json'
         atomic(dest,(json.dumps(d,ensure_ascii=False,indent=2)+"\n").encode())
-    return {"date":day.isoformat(),"programs":program_report,"analysis_races":len(records),"historical_races_before_date":sum(date<day for date,_ in history),"verified_motor_cycle_venues":sorted(cycles),"mode":"local_only","history_completeness":"not_verified"}
+    return {"date":day.isoformat(),"programs":program_report,"analysis_races":len(records),"historical_races_before_date":sum(date<day for date,_ in history),"verified_motor_cycle_venues":sorted(cycles),"reviewed_calendar_venues":sorted(calendars),"mode":"local_only","history_completeness":"not_verified"}
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
