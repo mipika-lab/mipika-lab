@@ -49,6 +49,14 @@ on:
       - 'scripts/stage-qualification.mjs'
       - 'scripts/test-stage-qualification.mjs'
       - 'scripts/collect_amagasaki_standings.py'
+      - 'scripts/qualification-notice.mjs'
+      - 'scripts/test-qualification-notice.mjs'
+      - 'scripts/audit_all_venues.py'
+      - 'scripts/test_audit_all_venues.py'
+      - 'scripts/build_daily_race_data.py'
+      - 'scripts/import_all_programs.py'
+      - 'scripts/collect_results.py'
+      - 'scripts/parse_program.py'
       - '.github/workflows/entry-exhibition-test.yml'
   workflow_dispatch:
 permissions:
@@ -102,5 +110,11 @@ jobs:
         run: python3 scripts/test_run_qualification_update.py
       - name: Qualification staging regression
         run: node scripts/test-stage-qualification.mjs
+      - name: Qualification notification candidates
+        run: node scripts/test-qualification-notice.mjs
+      - name: All-venue data coverage regression
+        run: python3 scripts/test_audit_all_venues.py
+      - name: Daily data pipeline syntax
+        run: python3 -m py_compile scripts/build_daily_race_data.py scripts/import_all_programs.py scripts/collect_results.py scripts/parse_program.py scripts/audit_all_venues.py
       - name: Official host DNS check only
         run: python3 -c "import socket; print(socket.getaddrinfo('www.boatrace.jp', 443))"
