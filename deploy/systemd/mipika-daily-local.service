@@ -1,0 +1,14 @@
+[Unit]
+Description=Mipika Lab daily cached all-venue program and analysis build
+ConditionPathIsDirectory=/opt/mipika-lab/.local
+
+[Service]
+Type=oneshot
+User=mipika
+WorkingDirectory=/opt/mipika-lab
+ExecStart=/opt/mipika-lab/.venv/bin/python scripts/run_daily_local.py
+TimeoutStartSec=900
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/opt/mipika-lab/.local
