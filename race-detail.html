@@ -14,12 +14,12 @@ function drawAIRating(entries=[]){
  for(let i=1;i<=6;i++){const th=document.createElement("th");th.scope="col";th.textContent=i;th.style.background=colors[i-1];th.style.color=i===1||i===5?"#222":"white";hr.append(th);}
  head.append(hr);table.append(head);
  const body=document.createElement("tbody");
- for(const [label,field] of [["出足","departure"],["行き足","acceleration"],["伸び足","stretch"],["回り足","turn"],["総合","overall"]]){
+ for(const [label,field] of [["出足","departure"],["行き足","acceleration"],["伸び足","stretch"],["回り足","turn"],["展示前総合","overall"],["展示後総合","post_overall"],["変動","change"]]){
  const tr=document.createElement("tr"),th=document.createElement("th");th.scope="row";th.textContent=label;tr.append(th);
- for(let i=1;i<=6;i++){const td=document.createElement("td"),a=entries.find(e=>e.lane===i)?.ai_rating,v=a?.[field];td.textContent=a?.method==="historical_proxy_v1"&&a.status==="provisional"&&Number.isInteger(v)&&v>=1&&v<=5?String(v):"—";if(field==="overall"&&td.textContent!=="—"){td.title="正常着順 "+a.classified_samples+"件・展示 "+a.exhibition_samples+"件・2連率 "+a.top2+"%・平均展示順位 "+a.average_exhibition_rank; }tr.append(td);}
+ for(let i=1;i<=6;i++){const td=document.createElement("td"),a=entries.find(e=>e.lane===i)?.ai_rating,v=a?.[field];td.textContent=a?.method==="historical_proxy_v1"&&a.status==="provisional"&&Number.isInteger(v)&&v>=1&&v<=5?String(v):"—";if(field==="change"&&Number.isInteger(a?.post_overall)&&Number.isInteger(a?.overall)){const d=a.post_overall-a.overall;td.textContent=d>0?"▲"+d:d<0?"▼"+Math.abs(d):"0";td.style.color=d>0?"#168044":d<0?"#bb2333":"#574134";}if(field==="overall"&&td.textContent!=="—"){td.title="正常着順 "+a.classified_samples+"件・展示 "+a.exhibition_samples+"件・2連率 "+a.top2+"%・平均展示順位 "+a.average_exhibition_rank; }tr.append(td);}
  body.append(tr);}
  table.append(body);root.replaceChildren(table);
- el("aiRatingStatus").textContent="総合は過去2連率と展示順位の暫定データ指標（各20件以上）。選手・進入等の影響を含み、個別の足は未評価。独自評価とは別枠です。";
+ el("aiRatingStatus").textContent="展示前は暫定過去指標（各20件以上）。展示後は過去指標60%・当日展示順位40%の試験方式。個別足・選手補正は未実装。";
 }
 
 const ratingFields=[["出足","departure"],["行き足","acceleration"],["伸び足","stretch"],["回り足","turn"],["総合","overall"]];
@@ -50,6 +50,31 @@ function drawPersonalRating(entries){
 function draw(entries=[]){const body=el("data");body.replaceChildren();for(const [title,rows] of sections){const tr=document.createElement("tr"),th=document.createElement("th");tr.className="section";th.colSpan=7;th.textContent=title;tr.append(th);body.append(tr);for(const [label,key] of rows){const row=document.createElement("tr"),head=document.createElement("th");head.scope="row";head.textContent=label;row.append(head);for(let i=1;i<=6;i++){const td=document.createElement("td"),v=entries.find(x=>x.lane===i)?.[key];if(key==="motor_number"&&valid&&Number.isInteger(v)&&v>0){const a=document.createElement("a");a.href="motor-detail.html?"+new URLSearchParams({date,venue:String(venue),race:String(race),lane:String(i)});a.textContent=String(v);td.append(a);}else td.textContent=typeof v==="string"||typeof v==="number"?String(v):"—";row.append(td);}body.append(row);}}}
 function tick(){const v=snapshot?.venues?.[String(venue)],t=v?.races?.[String(race)],age=Date.now()-Date.parse(snapshot?.collected_at);let msg="締切情報未確認";if(v?.cancelled_races?.includes(race))msg="レース中止";else if(v?.status==="parsed"&&!v.cancellation_check_error&&typeof t==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t)){const n=Math.ceil((Date.parse(date+"T"+t+":00+09:00")-Date.now())/1000);msg="締切予定 "+t;if(date===today()&&age>=0&&age<=300000)msg+=n<=0?"｜予定時刻経過":"｜残り "+Math.floor(n/60)+"分"+n%60+"秒";else msg+="｜最新状況未確認";}el("deadline").textContent=msg;}
 async function deadline(){try{const r=await fetch("./data/deadlines/"+date.replaceAll("-","")+".json",{cache:"no-store"});if(!r.ok)throw Error();const d=await r.json();if(d.date!==date||!d.venues)throw Error();snapshot=d;}catch{snapshot=null;}tick();}
+let ratingEntries=[], exhibitionRequest=0;
+async function refreshExhibition(){
+ if(!valid||ratingEntries.length!==6||date!==today())return;
+ const request=++exhibitionRequest;
+ const base=ratingEntries.map(e=>({...e,ai_rating:e.ai_rating?{...e.ai_rating,post_overall:null}:null}));
+ try{
+ const suffix=date.replaceAll("-","")+"/"+String(venue).padStart(2,"0")+"-"+String(race).padStart(2,"0")+".json";
+ const res=await fetch("./data/exhibition/"+suffix,{cache:"no-store"});
+ if(!res.ok)throw Error("unavailable");
+ const d=await res.json(),observed=Date.parse(d.observed_at),deadlineAt=Date.parse(date+"T"+snapshot?.venues?.[String(venue)]?.races?.[String(race)]+":00+09:00");
+ const v=snapshot?.venues?.[String(venue)];
+ if(d.schema_version!==1||d.date!==date||d.venue!==venue||d.race!==race||d.source!=="official_pre_race"||!Number.isFinite(observed)||!Number.isFinite(deadlineAt)||observed>Math.min(Date.now(),deadlineAt)||observed<Date.parse(date+"T00:00:00+09:00")||snapshot?.date!==date||v?.status!=="parsed"||v.cancellation_check_error||v.cancelled_races?.includes(race)||!Array.isArray(d.entries)||d.entries.length!==6||new Set(d.entries.map(e=>e.lane)).size!==6)throw Error("invalid exhibition");
+ const matched=base.map(e=>{const x=d.entries.find(z=>z.lane===e.lane&&String(z.registration)===String(e.registration)&&z.motor_number===e.motor_number);if(!x||typeof x.exhibition_time!=="number"||!Number.isFinite(x.exhibition_time)||x.exhibition_time<=0)throw Error("entry mismatch");return x.exhibition_time;});
+ for(let i=0;i<base.length;i++){
+ const a=base[i].ai_rating;
+ if(a?.method!=="historical_proxy_v1"||a.status!=="provisional"||typeof a.score_100!=="number"||!Number.isFinite(a.score_100)||a.score_100<0||a.score_100>100)continue;
+ const rank=1+matched.filter(t=>t<matched[i]).length+(matched.filter(t=>t===matched[i]).length-1)/2;
+ const score=.6*a.score_100+.4*(6-rank)*20;
+ a.post_overall=score>=80?5:score>=65?4:score>=45?3:score>=25?2:1;
+ }
+ if(request!==exhibitionRequest)return;
+ drawAIRating(base);
+ el("aiRatingStatus").textContent+="｜展示取得 "+d.observed_at;
+ }catch{if(request===exhibitionRequest)drawAIRating(base);}
+}
 async function attachAnalysis(entries){
  const res=await fetch("./data/analysis/"+date.replaceAll("-","")+"/"+String(venue).padStart(2,"0")+"-"+String(race).padStart(2,"0")+".json",{cache:"no-store"});
  if(!res.ok)throw Error("analysis unavailable");
@@ -71,10 +96,10 @@ async function attachAnalysis(entries){
  if(Array.isArray(c?.recent_finishes))c.recent_finishes.slice(0,10).forEach((h,i)=>{if(h&&typeof h.date==="string"&&h.date<date){extra["recent_"+i]=Number.isInteger(h.finish)&&h.finish>=1&&h.finish<=6?String(h.finish):typeof h.status==="string"?h.status:"—";}});
  return {...e,...extra,ai_rating:x.motor_number===e.motor_number&&x.motor_history?.status==="verified_cycle"?x.motor_history.ai_rating:null,average_st:n(x.overall?.average_st),course_samples:n(c?.starts),course_wins:n(c?.wins),course_top2:rate(c?.top2),course_top3:rate(c?.top3),course_st:n(c?.average_st),local_samples:n(l?.starts),local_course_top2:rate(l?.top2),local_course_top3:rate(l?.top3),local_course_st:n(l?.average_st)};
  });
- draw(merged);drawAIRating(merged);
+ draw(merged);drawAIRating(merged);ratingEntries=merged;refreshExhibition();
  el("status").textContent+="｜独自集計 "+a.history_start+"〜"+date+"（当日除外・保存結果 "+a.available_result_days+"日分）";
 }
 async function loadEntries(){try{const res=await fetch("./data/programs/"+date.replaceAll("-","")+"/"+String(venue).padStart(2,"0")+"-"+String(race).padStart(2,"0")+".json",{cache:"no-store"});if(!res.ok)throw Error("HTTP "+res.status);const d=await res.json();if(d.schema_version!==1||d.date!==date||d.venue!==venue||d.race!==race||!Array.isArray(d.entries)||d.entries.length!==6||new Set(d.entries.map(x=>x.lane)).size!==6||d.entries.some(x=>!Number.isInteger(x.lane)||x.lane<1||x.lane>6||typeof x.name!=="string"||!x.name.trim()||!/^\d{4}$/.test(String(x.registration))))throw Error("invalid program");draw(d.entries);drawPersonalRating(d.entries);el("status").textContent="保存番組表｜"+date+"｜変更・欠場は公式情報を確認してください。";try{await attachAnalysis(d.entries);}catch{el("status").textContent+="｜独自分析は未取得・未検証";}}catch{draw();drawPersonalRating([]);el("status").textContent="番組表データ未取得・未検証です。";}}
 for(let i=1;i<=6;i++){const th=document.createElement("th");th.scope="col";th.textContent=i;th.style.background=colors[i-1];th.style.color=i===1||i===5?"#222":"white";el("boats").append(th);}draw();drawAIRating();
-if(valid){el("title").textContent=names[venue-1]+" "+race+"R｜"+date;el("back").href="race-board.html?date="+encodeURIComponent(date);for(let i=1;i<=12;i++){const a=document.createElement("a");a.textContent=i+"R";a.href="?"+new URLSearchParams({date,venue:String(venue),race:String(i)});if(i===race)a.setAttribute("aria-current","page");el("races").append(a);}el("status").textContent="選手・成績データは未接続です。比較表の表示枠を先行公開しています。";loadEntries();deadline();setInterval(tick,1000);setInterval(()=>{if(!document.hidden)deadline()},60000);}else{el("status").textContent="開催一覧からレースを選択してください。";el("deadline").textContent="レース未選択";}
+if(valid){el("title").textContent=names[venue-1]+" "+race+"R｜"+date;el("back").href="race-board.html?date="+encodeURIComponent(date);for(let i=1;i<=12;i++){const a=document.createElement("a");a.textContent=i+"R";a.href="?"+new URLSearchParams({date,venue:String(venue),race:String(i)});if(i===race)a.setAttribute("aria-current","page");el("races").append(a);}el("status").textContent="選手・成績データは未接続です。比較表の表示枠を先行公開しています。";loadEntries();deadline();setInterval(tick,1000);setInterval(()=>{if(!document.hidden){deadline().then(refreshExhibition);}},60000);}else{el("status").textContent="開催一覧からレースを選択してください。";el("deadline").textContent="レース未選択";}
 </script></body></html>
