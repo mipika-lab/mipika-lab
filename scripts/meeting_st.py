@@ -1,0 +1,32 @@
+"""Meeting ST statistics from confirmed results and explicit verified meeting boundaries."""
+import datetime as dt
+import math
+from collections import defaultdict
+
+def meeting_st(results, venue, start, day, race):
+    if not isinstance(start, dt.date) or start > day:
+        raise ValueError("invalid meeting start")
+    samples = defaultdict(list)
+    seen = set()
+    for date, record in results:
+        if record["venue"] != venue or not start <= date <= day:
+            continue
+        if date == day and record["race"] >= race:
+            continue
+        key = (date, record["race"])
+        if key in seen:
+            raise ValueError("duplicate meeting result")
+        seen.add(key)
+        entries = record["entries"]
+        if sorted(e["lane"] for e in entries) != list(range(1, 7)):
+            raise ValueError("incomplete result")
+        valid = [e for e in entries if e.get("start_status") == "normal"
+                 and type(e.get("st")) in (int, float)
+                 and math.isfinite(e["st"]) and e["st"] >= 0]
+        for e in valid:
+            rank = 1 + sum(other["st"] < e["st"] for other in valid)
+            samples[str(e["registration"])].append((e["st"], rank))
+    return {reg: {"average_st": round(sum(s for s, _ in rows)/len(rows), 3),
+                  "average_rank": round(sum(r for _, r in rows)/len(rows), 2),
+                  "samples": len(rows)}
+            for reg, rows in samples.items()}
