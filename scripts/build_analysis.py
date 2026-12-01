@@ -182,7 +182,14 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None)
         if meeting_start is None:
             meeting_start=verified_meeting_start(results,d["venue"],day,d["race"],number)
         eligible=[(rd,r) for rd,r in results if rd<day or (type(number) is int and r.get("meeting_day")==number)]
+        series_scope="before_target_race"
+        if meeting_start is None:
+            meeting_start=verified_meeting_start(results,d["venue"],day,1,number)
+            eligible=[(rd,r) for rd,r in eligible if rd<day]
+            series_scope="through_previous_day"
         series=meeting_st(eligible,d['venue'],meeting_start,day,d['race']) if meeting_start is not None else {}
+        for stats in series.values():
+            stats["scope"]=series_scope
         for e in d["entries"]:
             reg=str(e["registration"]); lane=e["lane"]
             entries.append(dict(lane=lane,registration=reg,motor_number=e.get('motor_number'),
