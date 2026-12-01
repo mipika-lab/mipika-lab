@@ -46,34 +46,7 @@ def parse(raw, date):
             status,lane,reg,name,motor,boat,exhibition,course,flag,st,race_time=m.groups()
             current['entries'].append(dict(lane=int(lane),registration=reg,name=''.join(name.split()),finish=int(status) if status.isdigit() and 1<=int(status)<=6 else None,finish_status=status,motor_number=int(motor),boat_number=int(boat),exhibition_time=float(exhibition),course=int(course),st=float(st) if not flag else None,start_status=flag or 'normal',start_raw=flag+st,race_time=race_time if re.fullmatch(r'\d+\.\d+\.\d+',race_time) else None))
             continue
-        missing = re.match(r'^(K[0-9])\s+([1-6])\s+(\d{4})\s+(.+?)\s+(\d+)\s+(\d+)\s+K\s+\.\s+K\s+\.\s+\.\s+\.\s+([1-6]-[1-6]-[1-6])\s+(\d+)\s+人気\s+(\d+)',line)
-        if m:
-            current['trifecta']=dict(combination=m[1],payout=int(m[2]),popularity=int(m[3]))
-    if not records:
-        raise ValueError('no results')
-    for d in records.values():
-        if sorted(e['lane'] for e in d['entries']) != list(range(1,7)):
-            raise ValueError(f'incomplete race {d["venue"]}-{d["race"]}')
-        if not d.get('winning_method'):
-            raise ValueError('winning method missing')
-    return records
-
-def main():
-    p=argparse.ArgumentParser()
-    p.add_argument('source',type=Path)
-    p.add_argument('date')
-    p.add_argument('--output',type=Path,default=Path('data/results'))
-    a=p.parse_args()
-    records=parse(a.source.read_bytes(),a.date)
-    dest=a.output/a.date.replace('-','')
-    dest.mkdir(parents=True,exist_ok=True)
-    for (v,r),d in records.items():
-        (dest/f'{v:02}-{r:02}.json').write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-    print(f'{len(records)} races; {sum(len(d["entries"]) for d in records.values())} entries')
-
-if __name__=='__main__':
-    main()
-,line)
+        missing = re.match(r'^(K[0-9])\s+([1-6])\s+(\d{4})\s+(.+?)\s+(\d+)\s+(\d+)\s+K\s+\.\s+K\s+\.\s+\.\s+\.$',line)
         if missing:
             status,lane,reg,name,motor,boat=missing.groups()
             current['entries'].append(dict(lane=int(lane),registration=reg,name=''.join(name.split()),finish=None,finish_status=status,motor_number=int(motor),boat_number=int(boat),exhibition_time=None,course=None,st=None,start_status='absent',start_raw=None,race_time=None))
