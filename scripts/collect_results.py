@@ -2,8 +2,6 @@
 import argparse
 import datetime as dt
 import json
-import subprocess
-import tempfile
 import time
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -28,12 +26,8 @@ def acquire(day, cache):
     return path
 
 def unpack(path, day):
-    # lha must be installed; extract only the expected member to stdout.
-    member=day.strftime("K%y%m%d.TXT")
-    proc=subprocess.run(["lha","pq",str(path.resolve()),member],capture_output=True,timeout=30,check=True)
-    if not proc.stdout or len(proc.stdout)>10_000_000:
-        raise ValueError("empty or oversized extracted text")
-    return proc.stdout
+    from unpack_lzh import unpack_lzh
+    return unpack_lzh(path, day.strftime("K%y%m%d.TXT"))
 
 def main():
     p=argparse.ArgumentParser()
