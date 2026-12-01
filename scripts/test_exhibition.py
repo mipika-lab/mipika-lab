@@ -1,6 +1,6 @@
 """Offline integration fixture: synthetic HTML, not a captured official page."""
 import unittest
-from collect_exhibition import parse, parse_start_order
+from collect_exhibition import parse, parse_start_order, verify_race_identity
 
 class ExhibitionTest(unittest.TestCase):
     def setUp(self):
@@ -26,6 +26,31 @@ class ExhibitionTest(unittest.TestCase):
         self.assertEqual(parse_start_order(self.html),dict(status="order_only",order=[1,6,2,3,4,5],slow_count=None))
     def test_unknown_order(self):
         self.assertEqual(parse_start_order("<html></html>")["status"],"unverified")
+
+    def race_fixture(self):
+        self.program.update(date="2026-12-01",venue=13,race=1)
+        return '<ul class="tab3">'+''.join(f'<li><a href="/owpc/pc/race/{name}?rno=1&amp;jcd=13&amp;hd=20261201">link</a></li>' for name in ("racelist","raceresult"))+'</ul>'
+    def test_race_identity_valid(self):
+        verify_race_identity(self.race_fixture(),self.program)
+    def test_wrong_date(self):
+        html=self.race_fixture().replace("20261201","20261130")
+        with self.assertRaises(ValueError):
+            verify_race_identity(html,self.program)
+    def test_wrong_venue(self):
+        html=self.race_fixture().replace("jcd=13","jcd=12")
+        with self.assertRaises(ValueError):
+            verify_race_identity(html,self.program)
+    def test_wrong_race(self):
+        html=self.race_fixture().replace("rno=1","rno=2")
+        with self.assertRaises(ValueError):
+            verify_race_identity(html,self.program)
+    def test_missing_identity(self):
+        self.race_fixture()
+        with self.assertRaises(ValueError):
+            verify_race_identity("<html></html>",self.program)
+    def test_official_start_headings(self):
+        html=self.html.replace("<th>進入</th>","<th>スタート展示</th><th>コース</th><th>並び</th>")
+        self.assertEqual(parse_start_order(html)["order"],[1,6,2,3,4,5])
 
 if __name__=="__main__":
     unittest.main(verbosity=2)
