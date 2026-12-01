@@ -72,7 +72,16 @@ def motor_summary(rows, since, as_of):
         out["average_exhibition_rank"]=round(sum(times)/len(times),2) if times else None
         out["exhibition_samples"]=len(times)
         return out
-    return {"status":"verified_cycle", "cycle_start":since.isoformat(), "covered":stats(rows), "last_30_days":stats(recent)}
+    ordered=sorted(rows,key=lambda e:(e["_date"],e["_race"]),reverse=True)
+    history=[dict(date=e["_date"],race=e["_race"],registration=str(e["registration"]),
+                  name=e.get("name"),lane=e.get("lane"),course=e.get("course"),
+                  finish=e.get("finish"),finish_status=e.get("finish_status"),
+                  st=e.get("st"),start_status=e.get("start_status"),
+                  exhibition_time=e.get("exhibition_time"),exhibition_rank=e.get("_exhibition_rank"))
+             for e in ordered[:30]]
+    return {"status":"verified_cycle", "cycle_start":since.isoformat(), "covered":stats(rows),
+            "last_30_days":stats(recent),"previous_record":history[0] if history else None,
+            "usage_history":history,"usage_history_scope":"before_target_date_only"}
 
 def build(programs,results,as_of,days=365,motor_cycles=None):
     if days<1: raise ValueError("days must be positive")
