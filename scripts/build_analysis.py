@@ -6,7 +6,7 @@ import math
 import re
 from collections import defaultdict
 from pathlib import Path
-from meeting_st import meeting_st, verified_meeting_start
+from meeting_st import meeting_st, verified_meeting_start, reviewed_meeting_days
 
 def read_races(root):
     seen=set()
@@ -137,7 +137,7 @@ def motor_summary(rows, since, as_of, prior_courses=None):
             "first_observed_date":history[-1]["date"] if history else None,
             "history_count":len(history),"completeness":"not_verified"}
 
-def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None):
+def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,meeting_calendars=None):
     if days<1: raise ValueError("days must be positive")
     start=as_of-dt.timedelta(days=days)
     overall=defaultdict(list)
@@ -149,6 +149,7 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None)
     motor_cycles=motor_cycles or {}
     results=list(results)
     meeting_starts=meeting_starts or {}
+    meeting_calendars=meeting_calendars or {}
     for day,d in results:
         if day>=as_of: continue
         in_window=day>=start
@@ -187,6 +188,14 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None)
             meeting_start=verified_meeting_start(results,d["venue"],day,1,number)
             eligible=[(rd,r) for rd,r in eligible if rd<day]
             series_scope="through_previous_day"
+        calendar=meeting_calendars.get(d["venue"])
+        if calendar is not None:
+            reviewed=reviewed_meeting_days(results,d["venue"],day,d["race"],number,calendar)
+            series_scope="before_target_race"
+            if reviewed is None:
+                reviewed=reviewed_meeting_days(results,d["venue"],day,1,number,calendar)
+                series_scope="through_previous_day"
+            meeting_start,eligible=reviewed if reviewed is not None else (None,[])
         series=meeting_st(eligible,d['venue'],meeting_start,day,d['race']) if meeting_start is not None else {}
         for stats in series.values():
             stats["scope"]=series_scope
