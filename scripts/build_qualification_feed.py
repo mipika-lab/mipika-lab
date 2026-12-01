@@ -2,6 +2,7 @@
 Local preparation only; no download, publication or assumed eligibility.
 """
 from datetime import date, datetime, timedelta, timezone
+from qualification_rules import scores_for_remaining
 JST=timezone(timedelta(hours=9))
 
 def build_feed(parsed, review, now):
@@ -27,9 +28,11 @@ def build_feed(parsed, review, now):
     result=[dict(registration=r["registration"],points=r["points"],starts=r["starts"],excluded=not eligibility[str(r["registration"])]) for r in rows]
     if not any(r["registration"]==5264 and not r["excluded"] for r in result):
         raise ValueError("favorite absent or excluded; no active calculation")
-    slots=review["slots"]
-    remaining=review["favorite_remaining"]
-    tables=review["favorite_score_tables"]
+    if not isinstance(review.get("rules"),dict): raise ValueError("reviewed rules required")
+    slots,tables=scores_for_remaining(review["rules"],review["meeting_id"],today,review.get("favorite_remaining_race_types"))
+    remaining=len(tables)
+    if review.get("slots")!=slots or review.get("favorite_remaining")!=remaining or review.get("favorite_score_tables")!=tables:
+        raise ValueError("review does not match meeting rules")
     if type(slots) is not int or not 1<=slots<=sum(not r["excluded"] for r in result): raise ValueError("invalid slots")
     if type(remaining) is not int or not 0<=remaining<=4 or not isinstance(tables,list) or len(tables)!=remaining or any(not isinstance(t,list) or len(t)!=6 or any(type(n) is not int or not 0<=n<=99 for n in t) for t in tables):
         raise ValueError("invalid remaining races or scoring rules")
