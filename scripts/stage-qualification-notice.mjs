@@ -3,6 +3,7 @@ import {readFile,mkdir,writeFile,rename,unlink} from "node:fs/promises";
 import {join} from "node:path";
 import {randomUUID,createHash} from "node:crypto";
 import {qualificationNotice} from "./qualification-notice.mjs";
+import {recoverNotices} from "./recover-qualification-notices.mjs";
 import {stageQualification} from "./stage-qualification.mjs";
 export async function stageWithNotice({source,root,queue,now=Date.now(),allowPublication=false}){
  if(!allowPublication)return {status:"dry_run"};
@@ -11,6 +12,7 @@ export async function stageWithNotice({source,root,queue,now=Date.now(),allowPub
  const target=join(root,"qualification",date.replaceAll("-","")+".json");
  let old=null;
  try{old=JSON.parse(await readFile(target,"utf8"));}catch(e){if(e.code!=="ENOENT")throw e;}
+ await recoverNotices({root,queue,now});
  const notice=qualificationNotice(old,current,now);
  const snapshot_hash=createHash("sha256").update(JSON.stringify(current)).digest("hex");
  // Serialize the staging and queue operations in the caller. A candidate is not a sent message.
