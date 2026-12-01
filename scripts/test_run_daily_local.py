@@ -22,6 +22,13 @@ class DailyRunnerTest(unittest.TestCase):
             def build(source,day,root,cycles):
                 self.assertEqual(json.loads((root/"results/20261130/13-01.json").read_text()),record)
                 self.assertFalse((root/"results/20261201").exists())
+                entries=[dict(lane=i,registration=str(5000+i),motor_number=i) for i in range(1,7)]
+                program=dict(schema_version=1,date=day.isoformat(),venue=13,race=1,entries=entries)
+                analysis=dict(program,history_end_exclusive=day.isoformat(),course_basis="scheduled_lane_not_actual_entry")
+                for folder,payload in (("programs",program),("analysis",analysis)):
+                    target=root/folder/day.strftime("%Y%m%d")/"13-01.json"
+                    target.parent.mkdir(parents=True,exist_ok=True)
+                    target.write_text(json.dumps(payload),encoding="utf-8")
                 return {"analysis_races":1}
             with patch("run_daily_local.acquire",return_value=b), patch("run_daily_local.unpack",return_value=b"x"), patch("run_daily_local.parse_results",return_value={(13,1):record}), patch("run_daily_local.run",side_effect=build), patch("run_daily_local.acquire_results") as download:
                 result=run_today(root,now)
