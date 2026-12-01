@@ -122,7 +122,7 @@ def build(programs,results,as_of,days=365,motor_cycles=None):
         entries=[]
         for e in d["entries"]:
             reg=str(e["registration"]); lane=e["lane"]
-            entries.append(dict(lane=lane,registration=reg,
+            entries.append(dict(lane=lane,registration=reg,motor_number=e.get('motor_number'),
                 motor_history=motor_summary(motors[d["venue"],e.get("motor_number")],motor_cycles.get(d["venue"]),as_of),
                 overall=summarize(overall[reg]),
                 assumed_course=summarize(courses[reg,lane]),
