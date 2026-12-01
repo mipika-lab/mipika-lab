@@ -78,10 +78,12 @@ def motor_summary(rows, since, as_of):
                   finish=e.get("finish"),finish_status=e.get("finish_status"),
                   st=e.get("st"),start_status=e.get("start_status"),
                   exhibition_time=e.get("exhibition_time"),exhibition_rank=e.get("_exhibition_rank"))
-             for e in ordered[:30]]
+             for e in ordered]
     return {"status":"verified_cycle", "cycle_start":since.isoformat(), "covered":stats(rows),
             "last_30_days":stats(recent),"previous_record":history[0] if history else None,
-            "usage_history":history,"usage_history_scope":"before_target_date_only"}
+            "usage_history":history,"usage_history_scope":"verified_cycle_before_target_date",
+            "first_observed_date":history[-1]["date"] if history else None,
+            "history_count":len(history),"completeness":"not_verified"}
 
 def build(programs,results,as_of,days=365,motor_cycles=None):
     if days<1: raise ValueError("days must be positive")
@@ -93,22 +95,26 @@ def build(programs,results,as_of,days=365,motor_cycles=None):
     motors=defaultdict(list)
     motor_cycles=motor_cycles or {}
     for day,d in results:
-        if not start<=day<as_of: continue
-        dates.add(day)
+        if day>=as_of: continue
+        in_window=day>=start
+        cycle=motor_cycles.get(d['venue'])
+        in_cycle=cycle is not None and day>=cycle
+        if not (in_window or in_cycle): continue
+        if in_window: dates.add(day)
         winners=[e for e in d["entries"] if e.get("finish")==1]
         winner=winners[0] if len(winners)==1 else {}
         exhibition=[x["exhibition_time"] for x in d["entries"] if type(x.get("exhibition_time")) in (int,float) and math.isfinite(x["exhibition_time"]) and x["exhibition_time"]>0]
         for entry in d["entries"]:
             e=dict(entry, _date=day.isoformat(), _venue=d["venue"], _race=d["race"], _winner_course=winner.get("course"), _winner_method=d.get("winning_method") if winner else None)
             reg=str(e["registration"])
-            overall[reg].append(e)
+            if in_window: overall[reg].append(e)
             t=e.get("exhibition_time")
             e["_exhibition_rank"]=1+sum(x<t for x in exhibition) if len(exhibition)==6 and type(t) in (int,float) and t in exhibition else None
             m=e.get("motor_number")
-            if type(m) is int and m>0 and e.get("start_status")!="absent":
+            if in_cycle and type(m) is int and m>0 and e.get("start_status")!="absent":
                 motors[d["venue"],m].append(e)
             c=e.get("course")
-            if type(c) is int and 1<=c<=6:
+            if in_window and type(c) is int and 1<=c<=6:
                 courses[reg,c].append(e)
                 local[reg,d["venue"],c].append(e)
     for day,d in programs:
