@@ -1,8 +1,11 @@
-"""Local collection batch planner. Network access remains disabled."""
+"""Local collection batch planner. Dry run by default; execution requires explicit permission."""
 import argparse
 import datetime as dt
 import json
 import math
+import subprocess
+import sys
+import time
 from pathlib import Path
 from plan_exhibition import plan,JST
 
@@ -51,7 +54,10 @@ def main():
     p.add_argument("deadlines",type=Path)
     p.add_argument("program_directory",type=Path)
     p.add_argument("--output",type=Path,default=Path(".local/exhibition"))
+    p.add_argument("--execute",action="store_true")
+    p.add_argument("--allow-download",action="store_true")
     a=p.parse_args()
+    if a.execute and not a.allow_download: p.error("Confirm source permission before execution")
     now=dt.datetime.now(JST)
     programs={}
     for f in a.program_directory.glob("??-??.json"):
@@ -59,7 +65,24 @@ def main():
         programs[(d["venue"],d["race"])]=d
     targets=plan(json.loads(a.deadlines.read_text(encoding="utf-8")),programs,now)
     todo=pending(targets,a.output,now,programs)
-    print(json.dumps({"mode":"dry_run","eligible":len(targets),"skipped":len(targets)-len(todo),"pending":todo},ensure_ascii=False,indent=2))
+    print(json.dumps({"mode":"execute" if a.execute else "dry_run","eligible":len(targets),"skipped":len(targets)-len(todo),"pending":todo},ensure_ascii=False,indent=2))
+    if not a.execute: return
+    failed=0
+    for t in todo:
+        current=dt.datetime.now(JST)
+        # Re-read deadlines before each request; fail closed on stale data.
+        latest=json.loads(a.deadlines.read_text(encoding="utf-8"))
+        try: eligible=plan(latest,programs,current)
+        except ValueError: break
+        if t not in eligible or not pending([t],a.output,current,programs): continue
+        program_path=a.program_directory/f'{t["venue"]:02}-{t["race"]:02}.json'
+        command=[sys.executable,str(Path(__file__).with_name("collect_exhibition.py")),str(program_path),"--deadline",t["deadline"],"--output",str(a.output),"--allow-download"]
+        try: 
+            result=subprocess.run(command,timeout=35,check=False)
+            failed+=int(result.returncode!=0)
+        except subprocess.TimeoutExpired: failed+=1
+        time.sleep(5)
+    if failed: raise SystemExit(1)
 
 if __name__=="__main__":
     main()
