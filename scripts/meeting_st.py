@@ -46,3 +46,24 @@ def verified_meeting_start(results, venue, day, race, number):
         if any(r.get("meeting_day") != offset + 1 for r in records):
             return None
     return start
+
+def reviewed_meeting_days(results, venue, day, race, number, calendar):
+    """Accept postponements only with explicit verified calendar, never infer across gaps.
+    calendar maps each actual racing date to its official meeting day number.
+    """
+    if type(number) is not int or not 1 <= number <= 15 or calendar.get(day) != number:
+        return None
+    dates = sorted(calendar)
+    if not dates or dates[-1] != day or [calendar[d] for d in dates] != list(range(1, number+1)):
+        return None
+    selected = []
+    for date in dates:
+        expected = set(range(1, race if date == day else 13))
+        rows = [(rd,r) for rd,r in results if rd == date and r["venue"] == venue
+                and (date != day or r["race"] < race)]
+        if len(rows) != len(expected) or {r["race"] for _,r in rows} != expected:
+            return None
+        if any(r.get("meeting_day") != calendar[date] for _,r in rows):
+            return None
+        selected.extend(rows)
+    return dates[0], selected
