@@ -50,7 +50,7 @@ def run_once(*,root,results,manifest,attestation,review,allow_download=False):
                     raise ValueError("refusing stale or mismatched replacement")
             atomic_write(target,feed)
         try:
-            return update_from_results(root=results,manifest=manifest,attestation=attestation,review=review,state=state,now=datetime.now(JST),collect=collect,save=save)
+            return update_from_results(root=results,manifest=manifest,attestation=attestation,review=review,state=state,now=datetime.now(JST),collect=collect,save=save,clock=lambda:datetime.now(JST))
         finally:
             atomic_write(state_path,state)
     finally:
