@@ -80,28 +80,32 @@ def course_adjusted_performance(rows, prior_courses):
         residuals.append(float(f<=2)-expected)
     return dict(samples=len(residuals), mean_top2_residual=round(sum(residuals)/len(residuals),4) if residuals else None)
 
-def data_rating(stats):
-    """Provisional descriptive score, not an isolated estimate of motor power."""
-    out=dict(method="historical_proxy_v1",departure=None,acceleration=None,stretch=None,turn=None,overall=None)
-    n=stats.get("classified",0)
-    m=stats.get("exhibition_samples",0)
-    top2=stats.get("top2")
-    rank=stats.get("average_exhibition_rank")
-    out["classified_samples"]=n
-    out["exhibition_samples"]=m
-    out["top2"]=top2
-    out["average_exhibition_rank"]=rank
-    if n<20 or m<20 or top2 is None or rank is None:
+def rating_level(score):
+    return 5 if score>=80 else 4 if score>=65 else 3 if score>=45 else 2 if score>=25 else 1
+
+def data_rating(stats, recent, adjusted, rows):
+    """Provisional descriptive index; not an isolated measure of motor power."""
+    out=dict(method="historical_proxy_v2",departure=None,acceleration=None,stretch=None,turn=None,overall=None,
+             classified_samples=stats["classified"],exhibition_samples=stats["exhibition_samples"],
+             top2=stats["top2"],average_exhibition_rank=stats["average_exhibition_rank"],
+             adjusted_samples=adjusted["samples"],recent_samples=recent["classified"])
+    n,m=stats["classified"],stats["exhibition_samples"]
+    if n<20 or m<20 or recent["classified"]<10 or adjusted["samples"]<20 or stats["top2"] is None or stats["average_exhibition_rank"] is None or recent["top2"] is None or adjusted["mean_top2_residual"] is None:
         out["status"]="insufficient_samples"
         return out
-    # Equal weighting of finish and exhibition proxies, shrunk toward neutral.
-    finish_score=max(0,min(1,0.5+(top2-100/3)/100))
-    exhibition_score=max(0,min(1,(6-rank)/5))
-    confidence=min(n,m)/(min(n,m)+20)
-    score=0.5+confidence*((finish_score+exhibition_score)/2-0.5)
-    out["score_100"]=round(score*100,4)
-    out["overall"]=min(5,max(1,1+int(score*5)))
-    out["status"]="provisional"
+    clamp=lambda v:max(0,min(100,v))
+    ranks=[e["_exhibition_rank"] for e in rows if e.get("_exhibition_rank") is not None]
+    mean=sum(ranks)/len(ranks)
+    sd=math.sqrt(sum((x-mean)**2 for x in ranks)/len(ranks))
+    # Stability is consistency of exhibition rank, not a direct motor measurement.
+    parts=dict(adjusted=clamp(50+100*adjusted["mean_top2_residual"]),
+               recent=clamp(50+recent["top2"]-100/3),
+               exhibition=clamp(20*(6-stats["average_exhibition_rank"])),
+               cycle=clamp(50+stats["top2"]-100/3),
+               stability=clamp(100-40*sd))
+    weights=dict(adjusted=30,recent=25,exhibition=20,cycle=15,stability=10)
+    score=sum(parts[k]*weights[k]/100 for k in weights)
+    out.update(status="provisional",components=parts,weights=weights,score_100=round(score,4),overall=rating_level(score))
     return out
 
 def motor_summary(rows, since, as_of, prior_courses=None):
@@ -124,9 +128,10 @@ def motor_summary(rows, since, as_of, prior_courses=None):
              for e in ordered]
     covered=stats(rows)
     adjusted=course_adjusted_performance(rows,prior_courses or {})
+    recent_stats=stats(recent)
     return {"status":"verified_cycle", "cycle_start":since.isoformat(), "covered":covered,
-            "ai_rating":data_rating(covered), "course_adjusted":adjusted,
-            "last_30_days":stats(recent),"previous_record":history[0] if history else None,
+            "ai_rating":data_rating(covered,recent_stats,adjusted,rows), "course_adjusted":adjusted,
+            "last_30_days":recent_stats,"previous_record":history[0] if history else None,
             "usage_history":history,"usage_history_scope":"verified_cycle_before_target_date",
             "first_observed_date":history[-1]["date"] if history else None,
             "history_count":len(history),"completeness":"not_verified"}
