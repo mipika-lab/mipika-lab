@@ -1,7 +1,9 @@
 name: Daily program build
 on:
   schedule:
-    - cron: '15 21 * * *'
+    - cron: '15 9 * * *' # 18:15 JST, next-day daytime programs
+    - cron: '15 12 * * *' # 21:15 JST, next-day night programs
+    - cron: '15 21 * * *' # 06:15 JST, final morning refresh
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,10 +30,16 @@ jobs:
           path: .local/k-archives
           key: results-${{ github.run_id }}
           restore-keys: results-
+      - name: Acquire next-day program in evening
+        if: github.event.schedule == '15 9 * * *' || github.event.schedule == '15 12 * * *'
+        run: |
+          python -c 'import datetime as d; import subprocess; today=d.datetime.now(d.timezone(d.timedelta(hours=9))).date(); subprocess.check_call(["python","scripts/collect_daily_programs.py",str(today+d.timedelta(days=1)),"--allow-download"])'
       - name: Acquire recent completed results
+        if: github.event.schedule != '15 9 * * *' && github.event.schedule != '15 12 * * *'
         run: |
           python -c 'import datetime as d; import subprocess; today=d.datetime.now(d.timezone(d.timedelta(hours=9))).date(); subprocess.check_call(["python","scripts/collect_results.py","--start",str(today-d.timedelta(days=14)),"--end",str(today-d.timedelta(days=1)),"--venue","0","--allow-download"])'
       - name: Build and validate daily data
+        if: github.event.schedule != '15 9 * * *' && github.event.schedule != '15 12 * * *'
         run: |
           python scripts/run_daily_local.py --allow-download
           python -c 'import datetime as d; import subprocess; day=d.datetime.now(d.timezone(d.timedelta(hours=9))).date(); subprocess.check_call(["python","scripts/validate_race_pairs.py",str(day)])'
