@@ -1,12 +1,13 @@
 // Qualification threshold calculator. Scores and threshold must be supplied per meeting.
 // Integer arithmetic avoids rounding the required points down.
-export function qualification({points,starts,remaining,threshold,scoreTables,excluded=false}){
+export function qualification({points,starts,remaining,threshold,scoreTables,excluded=false,exactBorder=null}){
  if(excluded)return {status:"excluded"};
  if(!Number.isSafeInteger(points)||!Number.isInteger(starts)||starts<0||!Number.isInteger(remaining)||remaining<0||remaining>4||starts+remaining===0||!Array.isArray(scoreTables)||scoreTables.length!==remaining||!scoreTables.every(t=>Array.isArray(t)&&t.length===6&&t.every(n=>Number.isSafeInteger(n)&&n>=0)))throw Error("invalid scoring inputs");
  if(typeof threshold!=="string"||!/^\d{1,2}(\.\d{1,2})?$/.test(threshold))throw Error("invalid threshold");
  const [whole,fraction=""]=threshold.split(".");
  const hundredths=Number(whole)*100+Number(fraction.padEnd(2,"0"));
- const required=Math.max(0,Math.ceil(hundredths*(starts+remaining)/100)-points);
+ if(exactBorder!==null&&(!Number.isSafeInteger(exactBorder.points)||!Number.isInteger(exactBorder.starts)||exactBorder.starts<1||exactBorder.starts>30||Math.abs(exactBorder.points)>1000))throw Error("invalid exact border");
+ const required=Math.max(0,Math.ceil(exactBorder===null?hundredths*(starts+remaining)/100:exactBorder.points*(starts+remaining)/exactBorder.starts)-points);
  const combinations=[];
  function visit(round,finishes,total){
   if(round===remaining){if(total>=required)combinations.push({finishes,points:total});return;}
