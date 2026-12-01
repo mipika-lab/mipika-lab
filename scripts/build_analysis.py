@@ -111,7 +111,9 @@ def data_rating(stats, recent, adjusted, rows):
 
 def motor_summary(rows, since, as_of, prior_courses=None):
     if since is None:
-        return {"status":"exchange_date_unverified"}
+        records=sorted((e for e in rows if as_of-dt.timedelta(days=365) <= dt.date.fromisoformat(e["_date"]) < as_of),key=lambda e:(e["_date"],e["_race"]),reverse=True)
+        history=[dict(date=e["_date"],race=e["_race"],registration=str(e["registration"]),name=e.get("name"),course=e.get("course"),finish=e.get("finish"),finish_status=e.get("finish_status"),st=e.get("st"),start_status=e.get("start_status"),exhibition_time=e.get("exhibition_time"),exhibition_rank=e.get("_exhibition_rank")) for e in records]
+        return {"status":"exchange_date_unverified","unverified_usage_history":history,"unverified_history_scope":"same_venue_number_last_365_days"}
     rows=[e for e in rows if since <= dt.date.fromisoformat(e["_date"]) < as_of]
     recent=[e for e in rows if dt.date.fromisoformat(e["_date"]) >= as_of-dt.timedelta(days=30)]
     def stats(items):
@@ -167,7 +169,7 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
             t=e.get("exhibition_time")
             e["_exhibition_rank"]=1+sum(x<t for x in exhibition) if len(exhibition)==6 and type(t) in (int,float) and t in exhibition else None
             m=e.get("motor_number")
-            if in_cycle and type(m) is int and m>0 and e.get("start_status")!="absent":
+            if (in_cycle or (cycle is None and day>=as_of-dt.timedelta(days=365))) and type(m) is int and m>0 and e.get("start_status")!="absent":
                 motors[d["venue"],m].append(e)
             c=e.get("course")
             if type(c) is int and 1<=c<=6:
