@@ -1,7 +1,7 @@
 name: Entry and exhibition regression
 on:
   push:
-    branches: [redesign-v2]
+    branches: [redesign-v2, release-v2]
     paths:
       - 'race-detail.html'
       - 'race-board.html'
@@ -69,6 +69,8 @@ on:
       - 'scripts/run-qualification-stage.mjs'
       - 'scripts/test-run-qualification-stage.mjs'
       - '.github/workflows/entry-exhibition-test.yml'
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
