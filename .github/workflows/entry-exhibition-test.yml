@@ -31,6 +31,8 @@ on:
       - 'scripts/qualification_rules.py'
       - 'scripts/test_build_qualification_feed.py'
       - 'scripts/parse_amagasaki_standings.py'
+      - 'scripts/prepare_qualification_snapshot.py'
+      - 'scripts/test_prepare_qualification_snapshot.py'
       - '.github/workflows/entry-exhibition-test.yml'
   workflow_dispatch:
 permissions:
@@ -68,5 +70,7 @@ jobs:
         run: python3 scripts/test_batch_exhibition.py
       - name: Qualification feed conversion
         run: python3 scripts/test_build_qualification_feed.py
+      - name: Qualification snapshot integration
+        run: python3 scripts/test_prepare_qualification_snapshot.py
       - name: Official host DNS check only
         run: python3 -c "import socket; print(socket.getaddrinfo('www.boatrace.jp', 443))"
