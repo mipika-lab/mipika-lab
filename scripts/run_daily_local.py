@@ -5,6 +5,7 @@ from pathlib import Path
 from collect_daily_programs import acquire
 from build_daily_race_data import run
 from audit_all_venues import audit
+from validate_race_pairs import check
 from collect_results import atomic, acquire as acquire_results, unpack
 from parse_results import parse as parse_results
 
@@ -31,8 +32,9 @@ def run_today(root=Path(".local"),now=None,allow_download=False):
                    (json.dumps(record,ensure_ascii=False,indent=2)+"\n").encode())
         imported.append(date.isoformat())
     report=run(source,day,root,cycles if cycles.exists() else None)
+    validation=check(root,day.isoformat())
     coverage=audit(root,day.isoformat())
-    result={"status":"local_build_complete","build":report,"coverage":coverage,"imported_result_dates":imported}
+    result={"status":"local_build_complete" if validation["passed"] else "validation_failed","validation":validation,"build":report,"coverage":coverage,"imported_result_dates":imported}
     atomic(root/"reports"/f"{day:%Y%m%d}.json",(json.dumps(result,ensure_ascii=False,indent=2)+"\n").encode())
     return result
 
