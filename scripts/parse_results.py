@@ -9,6 +9,7 @@ def parse(raw, date):
     dt.date.fromisoformat(date)
     venue = None
     current = None
+    meeting_day = None
     records = {}
     for raw_line in raw.decode('cp932').splitlines():
         line = unicodedata.normalize('NFKC', raw_line).strip()
@@ -18,6 +19,7 @@ def parse(raw, date):
             if not 1 <= venue <= 24:
                 raise ValueError('invalid venue')
             current = None
+            meeting_day = None
             continue
         if re.fullmatch(r'\d{2}KEND', line):
             venue = current = None
@@ -27,13 +29,19 @@ def parse(raw, date):
         m = re.search(r'\b(\d{4}/\d{2}/\d{2})\b', line)
         if m and m[1].replace('/', '-') != date:
             raise ValueError('date mismatch')
+        meeting = re.match(r'^第\s*(\d+)日\s+\d{4}/\d{2}/\d{2}', line)
+        if meeting:
+            number = int(meeting[1])
+            if not 1 <= number <= 15 or (meeting_day is not None and meeting_day != number):
+                raise ValueError("invalid meeting day")
+            meeting_day = number
         m = re.match(r'^(\d{1,2})R\s+(.+?)\s+H(\d+)m\s+(\S+)\s+風\s+(\S+)\s+(\d+)m\s+波\s+(\d+)cm$', line)
         if m:
             race = int(m[1])
             key = (venue, race)
             if not 1 <= race <= 12 or key in records:
                 raise ValueError('invalid or duplicate race')
-            current = dict(schema_version=1,date=date,venue=venue,race=race,title=m[2].strip(),distance=int(m[3]),weather=m[4],wind_direction=m[5],wind_speed=int(m[6]),wave_height=int(m[7]),entries=[])
+            current = dict(schema_version=1,date=date,venue=venue,race=race,title=m[2].strip(),distance=int(m[3]),weather=m[4],wind_direction=m[5],wind_speed=int(m[6]),wave_height=int(m[7]),meeting_day=meeting_day,entries=[])
             records[key] = current
             continue
         if current is None:
