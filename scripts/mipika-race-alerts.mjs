@@ -23,3 +23,23 @@ export function upcomingMipikaRaces(programs,deadlines,now=Date.now()){
   return [{...r,deadline:t,deadline_at:deadline,url:"race-detail.html?"+new URLSearchParams({date,venue:String(r.venue),race:String(r.race)})}];
  });
 }
+
+ // At most one pending reminder per race per pass. Persist keys only after delivery.
+ // A changed deadline does not repeat a previously delivered threshold.
+export function dueMipikaReminders(races,enabledMinutes,deliveredKeys,now=Date.now()){
+ const minutes=[...new Set(enabledMinutes)].filter(n=>[30,10,5].includes(n)).sort((a,b)=>a-b);
+ const out=[];
+ for(const r of races){
+  if(r.registration!==5264||!Number.isFinite(r.deadline_at))continue;
+  const remaining=(r.deadline_at-now)/60000;
+  if(remaining<=0)continue;
+  const threshold=minutes.find(n=>remaining<=n);
+  if(threshold===undefined)continue;
+  const key=r.key+":deadline:"+threshold;
+  if(deliveredKeys.has(key))continue;
+  // Suppress obsolete earlier reminders when the first check is late.
+  out.push({...r,notification_key:key,threshold_minutes:threshold,remaining_minutes:Math.ceil(remaining),
+   superseded_keys:minutes.filter(n=>n>threshold).map(n=>r.key+":deadline:"+n)});
+ }
+ return out;
+}
