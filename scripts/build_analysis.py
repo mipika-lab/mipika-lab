@@ -61,22 +61,43 @@ def summarize(rows):
         st_samples=len(starts),denominator="classified_finishes", patterns=outcome_patterns(rows),
         recent_finishes=[dict(date=e["_date"],venue=e["_venue"],race=e["_race"],finish=e.get("finish"),status=e.get("finish_status")) for e in sorted(rows,key=lambda e:(e["_date"],e["_race"],e["_venue"]),reverse=True)[:10]])
 
-def build(programs,results,as_of,days=365):
+def motor_summary(rows, since, as_of):
+    if since is None:
+        return {"status":"exchange_date_unverified"}
+    rows=[e for e in rows if since <= dt.date.fromisoformat(e["_date"]) < as_of]
+    recent=[e for e in rows if dt.date.fromisoformat(e["_date"]) >= as_of-dt.timedelta(days=30)]
+    def stats(items):
+        out=summarize(items)
+        times=[e["_exhibition_rank"] for e in items if e.get("_exhibition_rank") is not None]
+        out["average_exhibition_rank"]=round(sum(times)/len(times),2) if times else None
+        out["exhibition_samples"]=len(times)
+        return out
+    return {"status":"verified_cycle", "cycle_start":since.isoformat(), "covered":stats(rows), "last_30_days":stats(recent)}
+
+def build(programs,results,as_of,days=365,motor_cycles=None):
     if days<1: raise ValueError("days must be positive")
     start=as_of-dt.timedelta(days=days)
     overall=defaultdict(list)
     courses=defaultdict(list)
     local=defaultdict(list)
     dates=set()
+    motors=defaultdict(list)
+    motor_cycles=motor_cycles or {}
     for day,d in results:
         if not start<=day<as_of: continue
         dates.add(day)
         winners=[e for e in d["entries"] if e.get("finish")==1]
         winner=winners[0] if len(winners)==1 else {}
+        exhibition=[x["exhibition_time"] for x in d["entries"] if type(x.get("exhibition_time")) in (int,float) and math.isfinite(x["exhibition_time"]) and x["exhibition_time"]>0]
         for entry in d["entries"]:
             e=dict(entry, _date=day.isoformat(), _venue=d["venue"], _race=d["race"], _winner_course=winner.get("course"), _winner_method=d.get("winning_method") if winner else None)
             reg=str(e["registration"])
             overall[reg].append(e)
+            t=e.get("exhibition_time")
+            e["_exhibition_rank"]=1+sum(x<t for x in exhibition) if len(exhibition)==6 and type(t) in (int,float) and t in exhibition else None
+            m=e.get("motor_number")
+            if type(m) is int and m>0 and e.get("start_status")!="absent":
+                motors[d["venue"],m].append(e)
             c=e.get("course")
             if type(c) is int and 1<=c<=6:
                 courses[reg,c].append(e)
@@ -87,6 +108,7 @@ def build(programs,results,as_of,days=365):
         for e in d["entries"]:
             reg=str(e["registration"]); lane=e["lane"]
             entries.append(dict(lane=lane,registration=reg,
+                motor_history=motor_summary(motors[d["venue"],e.get("motor_number")],motor_cycles.get(d["venue"]),as_of),
                 overall=summarize(overall[reg]),
                 assumed_course=summarize(courses[reg,lane]),
                 local_assumed_course=summarize(local[reg,d["venue"],lane])))
@@ -102,8 +124,17 @@ def main():
     p.add_argument("--results",type=Path,default=Path("data/results"))
     p.add_argument("--output",type=Path,default=Path("data/analysis"))
     p.add_argument("--days",type=int,default=365)
+    p.add_argument("--motor-cycles",type=Path,help="Verified venue-to-current-cycle-start date JSON, as of target date")
     a=p.parse_args()
-    records=list(build(read_races(a.programs),read_races(a.results),a.date,a.days))
+    cycles={}
+    if a.motor_cycles:
+        for k,v in json.loads(a.motor_cycles.read_text(encoding="utf-8")).items():
+            venue=int(k)
+            day=dt.date.fromisoformat(v)
+            if not 1<=venue<=24 or day>a.date:
+                raise ValueError("invalid motor cycle")
+            cycles[venue]=day
+    records=list(build(read_races(a.programs),read_races(a.results),a.date,a.days,cycles))
     if not records: raise ValueError("no program races for requested date")
     dest=a.output/a.date.strftime("%Y%m%d");dest.mkdir(parents=True,exist_ok=True)
     for d in records:
