@@ -80,6 +80,7 @@ def data_rating(stats):
     exhibition_score=max(0,min(1,(6-rank)/5))
     confidence=min(n,m)/(min(n,m)+20)
     score=0.5+confidence*((finish_score+exhibition_score)/2-0.5)
+    out["score_100"]=round(score*100,4)
     out["overall"]=min(5,max(1,1+int(score*5)))
     out["status"]="provisional"
     return out
