@@ -1,0 +1,39 @@
+import unittest
+from datetime import datetime
+from copy import deepcopy
+from build_qualification_feed import build_feed,JST
+
+class FeedTest(unittest.TestCase):
+    def setUp(self):
+        self.now=datetime(2026,12,1,12,0,tzinfo=JST)
+        self.parsed={"source":"official_amagasaki_saved_html","venue":13,"data_date":"2026-12-01","phase":"unverified","rows":[{"registration":5264,"points":22,"starts":4},{"registration":5001,"points":36,"starts":6}]}
+        self.review={"date":"2026-12-01","venue":13,"meeting_id":"synthetic-test","phase":"qualification_active","complete":True,"rules_verified":True,"observed_at":self.now.isoformat(),"eligibility":{"5264":True,"5001":True},"slots":1,"favorite_remaining":2,"favorite_score_tables":[[10,8,6,4,2,1]]*2}
+    def test_valid(self):
+        d=build_feed(self.parsed,self.review,self.now)
+        self.assertEqual(d["rows"][0]["points"],22)
+        self.assertEqual(d["favorite_remaining"],2)
+    def test_final(self):
+        self.parsed["phase"]="qualification_finished"
+        with self.assertRaises(ValueError): build_feed(self.parsed,self.review,self.now)
+    def test_stale(self):
+        self.review["observed_at"]="2026-12-01T11:54:00+09:00"
+        with self.assertRaises(ValueError): build_feed(self.parsed,self.review,self.now)
+    def test_rules(self):
+        self.review["rules_verified"]=False
+        with self.assertRaises(ValueError): build_feed(self.parsed,self.review,self.now)
+    def test_roster(self):
+        del self.review["eligibility"]["5001"]
+        with self.assertRaises(ValueError): build_feed(self.parsed,self.review,self.now)
+    def test_excluded(self):
+        self.review["eligibility"]["5264"]=False
+        with self.assertRaises(ValueError): build_feed(self.parsed,self.review,self.now)
+    def test_other_date(self):
+        self.parsed["data_date"]="2026-11-30"
+        with self.assertRaises(ValueError): build_feed(self.parsed,self.review,self.now)
+    def test_invalid_slots(self):
+        self.review["slots"]=3
+        with self.assertRaises(ValueError): build_feed(self.parsed,self.review,self.now)
+    def test_invalid_tables(self):
+        self.review["favorite_score_tables"]=[]
+        with self.assertRaises(ValueError): build_feed(self.parsed,self.review,self.now)
+if __name__=="__main__": unittest.main(verbosity=2)
