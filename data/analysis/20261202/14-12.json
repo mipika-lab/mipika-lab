@@ -5,7 +5,7 @@
   "race": 12,
   "history_start": "2025-12-02",
   "history_end_exclusive": "2026-12-02",
-  "available_result_days": 12,
+  "available_result_days": 13,
   "course_basis": "scheduled_lane_not_actual_entry",
   "entries": [
     {
@@ -17,18 +17,18 @@
       },
       "series_st": null,
       "overall": {
-        "starts": 10,
-        "classified": 10,
+        "starts": 12,
+        "classified": 12,
         "unclassified": 0,
         "top2": 50.0,
-        "top3": 60.0,
-        "wins": 3,
-        "average_st": 0.118,
-        "st_samples": 10,
+        "top3": 58.33,
+        "wins": 4,
+        "average_st": 0.123,
+        "st_samples": 12,
         "denominator": "classified_finishes",
         "patterns": {
           "winning_methods": {
-            "逃げ": 1,
+            "逃げ": 2,
             "差し": 1,
             "まくり差し": 1
           },
@@ -40,14 +40,29 @@
               "差し": 1
             },
             "3": {
-              "まくり差し": 1
+              "まくり差し": 1,
+              "まくり": 1
             }
           },
-          "known_losses": 7,
+          "known_losses": 8,
           "unknown_outcomes": 0,
           "attribution": "race_winner_not_direct_attack"
         },
         "recent_finishes": [
+          {
+            "date": "2026-12-01",
+            "venue": 14,
+            "race": 12,
+            "finish": 1,
+            "status": "01"
+          },
+          {
+            "date": "2026-12-01",
+            "venue": 14,
+            "race": 4,
+            "finish": 5,
+            "status": "05"
+          },
           {
             "date": "2026-11-30",
             "venue": 14,
@@ -103,37 +118,23 @@
             "race": 6,
             "finish": 6,
             "status": "06"
-          },
-          {
-            "date": "2026-11-19",
-            "venue": 11,
-            "race": 1,
-            "finish": 6,
-            "status": "06"
-          },
-          {
-            "date": "2026-11-17",
-            "venue": 11,
-            "race": 6,
-            "finish": 5,
-            "status": "05"
           }
         ]
       },
       "courses": {
         "1": {
-          "starts": 2,
-          "classified": 2,
+          "starts": 3,
+          "classified": 3,
           "unclassified": 0,
           "top2": 100.0,
           "top3": 100.0,
-          "wins": 1,
-          "average_st": 0.11,
-          "st_samples": 2,
+          "wins": 2,
+          "average_st": 0.117,
+          "st_samples": 3,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {
-              "逃げ": 1
+              "逃げ": 2
             },
             "loss_by_winner_course": {
               "2": {
@@ -145,6 +146,13 @@
             "attribution": "race_winner_not_direct_attack"
           },
           "recent_finishes": [
+            {
+              "date": "2026-12-01",
+              "venue": 14,
+              "race": 12,
+              "finish": 1,
+              "status": "01"
+            },
             {
               "date": "2026-11-30",
               "venue": 14,
@@ -299,27 +307,37 @@
           ]
         },
         "6": {
-          "starts": 2,
-          "classified": 2,
+          "starts": 3,
+          "classified": 3,
           "unclassified": 0,
           "top2": 0.0,
           "top3": 0.0,
           "wins": 0,
-          "average_st": 0.185,
-          "st_samples": 2,
+          "average_st": 0.18,
+          "st_samples": 3,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {},
             "loss_by_winner_course": {
               "1": {
                 "逃げ": 2
+              },
+              "3": {
+                "まくり": 1
               }
             },
-            "known_losses": 2,
+            "known_losses": 3,
             "unknown_outcomes": 0,
             "attribution": "race_winner_not_direct_attack"
           },
           "recent_finishes": [
+            {
+              "date": "2026-12-01",
+              "venue": 14,
+              "race": 4,
+              "finish": 5,
+              "status": "05"
+            },
             {
               "date": "2026-11-27",
               "venue": 14,
@@ -339,18 +357,18 @@
       },
       "local_courses": {
         "1": {
-          "starts": 2,
-          "classified": 2,
+          "starts": 3,
+          "classified": 3,
           "unclassified": 0,
           "top2": 100.0,
           "top3": 100.0,
-          "wins": 1,
-          "average_st": 0.11,
-          "st_samples": 2,
+          "wins": 2,
+          "average_st": 0.117,
+          "st_samples": 3,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {
-              "逃げ": 1
+              "逃げ": 2
             },
             "loss_by_winner_course": {
               "2": {
@@ -362,6 +380,13 @@
             "attribution": "race_winner_not_direct_attack"
           },
           "recent_finishes": [
+            {
+              "date": "2026-12-01",
+              "venue": 14,
+              "race": 12,
+              "finish": 1,
+              "status": "01"
+            },
             {
               "date": "2026-11-30",
               "venue": 14,
@@ -499,27 +524,37 @@
           ]
         },
         "6": {
-          "starts": 1,
-          "classified": 1,
+          "starts": 2,
+          "classified": 2,
           "unclassified": 0,
           "top2": 0.0,
           "top3": 0.0,
           "wins": 0,
-          "average_st": 0.15,
-          "st_samples": 1,
+          "average_st": 0.16,
+          "st_samples": 2,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {},
             "loss_by_winner_course": {
               "1": {
                 "逃げ": 1
+              },
+              "3": {
+                "まくり": 1
               }
             },
-            "known_losses": 1,
+            "known_losses": 2,
             "unknown_outcomes": 0,
             "attribution": "race_winner_not_direct_attack"
           },
           "recent_finishes": [
+            {
+              "date": "2026-12-01",
+              "venue": 14,
+              "race": 4,
+              "finish": 5,
+              "status": "05"
+            },
             {
               "date": "2026-11-27",
               "venue": 14,
@@ -531,18 +566,18 @@
         }
       },
       "assumed_course": {
-        "starts": 2,
-        "classified": 2,
+        "starts": 3,
+        "classified": 3,
         "unclassified": 0,
         "top2": 100.0,
         "top3": 100.0,
-        "wins": 1,
-        "average_st": 0.11,
-        "st_samples": 2,
+        "wins": 2,
+        "average_st": 0.117,
+        "st_samples": 3,
         "denominator": "classified_finishes",
         "patterns": {
           "winning_methods": {
-            "逃げ": 1
+            "逃げ": 2
           },
           "loss_by_winner_course": {
             "2": {
@@ -554,6 +589,13 @@
           "attribution": "race_winner_not_direct_attack"
         },
         "recent_finishes": [
+          {
+            "date": "2026-12-01",
+            "venue": 14,
+            "race": 12,
+            "finish": 1,
+            "status": "01"
+          },
           {
             "date": "2026-11-30",
             "venue": 14,
@@ -571,18 +613,18 @@
         ]
       },
       "local_assumed_course": {
-        "starts": 2,
-        "classified": 2,
+        "starts": 3,
+        "classified": 3,
         "unclassified": 0,
         "top2": 100.0,
         "top3": 100.0,
-        "wins": 1,
-        "average_st": 0.11,
-        "st_samples": 2,
+        "wins": 2,
+        "average_st": 0.117,
+        "st_samples": 3,
         "denominator": "classified_finishes",
         "patterns": {
           "winning_methods": {
-            "逃げ": 1
+            "逃げ": 2
           },
           "loss_by_winner_course": {
             "2": {
@@ -594,6 +636,13 @@
           "attribution": "race_winner_not_direct_attack"
         },
         "recent_finishes": [
+          {
+            "date": "2026-12-01",
+            "venue": 14,
+            "race": 12,
+            "finish": 1,
+            "status": "01"
+          },
           {
             "date": "2026-11-30",
             "venue": 14,
@@ -620,32 +669,46 @@
       },
       "series_st": null,
       "overall": {
-        "starts": 10,
-        "classified": 10,
+        "starts": 12,
+        "classified": 12,
         "unclassified": 0,
-        "top2": 60.0,
-        "top3": 90.0,
-        "wins": 3,
-        "average_st": 0.115,
-        "st_samples": 10,
+        "top2": 58.33,
+        "top3": 83.33,
+        "wins": 4,
+        "average_st": 0.128,
+        "st_samples": 12,
         "denominator": "classified_finishes",
         "patterns": {
           "winning_methods": {
-            "逃げ": 3
+            "逃げ": 4
           },
           "loss_by_winner_course": {
             "1": {
-              "逃げ": 6
+              "逃げ": 7
             },
             "3": {
               "まくり差し": 1
             }
           },
-          "known_losses": 7,
+          "known_losses": 8,
           "unknown_outcomes": 0,
           "attribution": "race_winner_not_direct_attack"
         },
         "recent_finishes": [
+          {
+            "date": "2026-12-01",
+            "venue": 14,
+            "race": 11,
+            "finish": 1,
+            "status": "01"
+          },
+          {
+            "date": "2026-12-01",
+            "venue": 14,
+            "race": 2,
+            "finish": 6,
+            "status": "06"
+          },
           {
             "date": "2026-11-30",
             "venue": 14,
@@ -701,37 +764,23 @@
             "race": 6,
             "finish": 5,
             "status": "05"
-          },
-          {
-            "date": "2026-11-17",
-            "venue": 11,
-            "race": 10,
-            "finish": 3,
-            "status": "03"
-          },
-          {
-            "date": "2026-11-17",
-            "venue": 11,
-            "race": 5,
-            "finish": 1,
-            "status": "01"
           }
         ]
       },
       "courses": {
         "1": {
-          "starts": 3,
-          "classified": 3,
+          "starts": 4,
+          "classified": 4,
           "unclassified": 0,
           "top2": 100.0,
           "top3": 100.0,
-          "wins": 3,
-          "average_st": 0.117,
-          "st_samples": 3,
+          "wins": 4,
+          "average_st": 0.138,
+          "st_samples": 4,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {
-              "逃げ": 3
+              "逃げ": 4
             },
             "loss_by_winner_course": {},
             "known_losses": 0,
@@ -739,6 +788,13 @@
             "attribution": "race_winner_not_direct_attack"
           },
           "recent_finishes": [
+            {
+              "date": "2026-12-01",
+              "venue": 14,
+              "race": 11,
+              "finish": 1,
+              "status": "01"
+            },
             {
               "date": "2026-11-30",
               "venue": 14,
@@ -911,39 +967,51 @@
           ]
         },
         "6": {
-          "starts": 0,
-          "classified": 0,
+          "starts": 1,
+          "classified": 1,
           "unclassified": 0,
-          "top2": null,
-          "top3": null,
+          "top2": 0.0,
+          "top3": 0.0,
           "wins": 0,
-          "average_st": null,
-          "st_samples": 0,
+          "average_st": 0.18,
+          "st_samples": 1,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {},
-            "loss_by_winner_course": {},
-            "known_losses": 0,
+            "loss_by_winner_course": {
+              "1": {
+                "逃げ": 1
+              }
+            },
+            "known_losses": 1,
             "unknown_outcomes": 0,
             "attribution": "race_winner_not_direct_attack"
           },
-          "recent_finishes": []
+          "recent_finishes": [
+            {
+              "date": "2026-12-01",
+              "venue": 14,
+              "race": 2,
+              "finish": 6,
+              "status": "06"
+            }
+          ]
         }
       },
       "local_courses": {
         "1": {
-          "starts": 2,
-          "classified": 2,
+          "starts": 3,
+          "classified": 3,
           "unclassified": 0,
           "top2": 100.0,
           "top3": 100.0,
-          "wins": 2,
-          "average_st": 0.115,
-          "st_samples": 2,
+          "wins": 3,
+          "average_st": 0.143,
+          "st_samples": 3,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {
-              "逃げ": 2
+              "逃げ": 3
             },
             "loss_by_winner_course": {},
             "known_losses": 0,
@@ -951,6 +1019,13 @@
             "attribution": "race_winner_not_direct_attack"
           },
           "recent_finishes": [
+            {
+              "date": "2026-12-01",
+              "venue": 14,
+              "race": 11,
+              "finish": 1,
+              "status": "01"
+            },
             {
               "date": "2026-11-30",
               "venue": 14,
@@ -1099,23 +1174,35 @@
           ]
         },
         "6": {
-          "starts": 0,
-          "classified": 0,
+          "starts": 1,
+          "classified": 1,
           "unclassified": 0,
-          "top2": null,
-          "top3": null,
+          "top2": 0.0,
+          "top3": 0.0,
           "wins": 0,
-          "average_st": null,
-          "st_samples": 0,
+          "average_st": 0.18,
+          "st_samples": 1,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {},
-            "loss_by_winner_course": {},
-            "known_losses": 0,
+            "loss_by_winner_course": {
+              "1": {
+                "逃げ": 1
+              }
+            },
+            "known_losses": 1,
             "unknown_outcomes": 0,
             "attribution": "race_winner_not_direct_attack"
           },
-          "recent_finishes": []
+          "recent_finishes": [
+            {
+              "date": "2026-12-01",
+              "venue": 14,
+              "race": 2,
+              "finish": 6,
+              "status": "06"
+            }
+          ]
         }
       },
       "assumed_course": {
@@ -1190,20 +1277,20 @@
       },
       "series_st": null,
       "overall": {
-        "starts": 10,
-        "classified": 10,
+        "starts": 12,
+        "classified": 12,
         "unclassified": 0,
-        "top2": 60.0,
-        "top3": 90.0,
-        "wins": 4,
-        "average_st": 0.172,
-        "st_samples": 10,
+        "top2": 58.33,
+        "top3": 83.33,
+        "wins": 5,
+        "average_st": 0.165,
+        "st_samples": 12,
         "denominator": "classified_finishes",
         "patterns": {
           "winning_methods": {
             "まくり": 2,
             "抜き": 1,
-            "逃げ": 1
+            "逃げ": 2
           },
           "loss_by_winner_course": {
             "1": {
@@ -1214,13 +1301,30 @@
             },
             "4": {
               "差し": 1
+            },
+            "5": {
+              "まくり差し": 1
             }
           },
-          "known_losses": 6,
+          "known_losses": 7,
           "unknown_outcomes": 0,
           "attribution": "race_winner_not_direct_attack"
         },
         "recent_finishes": [
+          {
+            "date": "2026-12-01",
+            "venue": 14,
+            "race": 10,
+            "finish": 1,
+            "status": "01"
+          },
+          {
+            "date": "2026-12-01",
+            "venue": 14,
+            "race": 5,
+            "finish": 5,
+            "status": "05"
+          },
           {
             "date": "2026-11-30",
             "venue": 14,
@@ -1276,38 +1380,24 @@
             "race": 11,
             "finish": 3,
             "status": "03"
-          },
-          {
-            "date": "2026-11-19",
-            "venue": 18,
-            "race": 3,
-            "finish": 2,
-            "status": "02"
-          },
-          {
-            "date": "2026-11-17",
-            "venue": 18,
-            "race": 9,
-            "finish": 3,
-            "status": "03"
           }
         ]
       },
       "courses": {
         "1": {
-          "starts": 3,
-          "classified": 3,
+          "starts": 4,
+          "classified": 4,
           "unclassified": 0,
-          "top2": 66.67,
+          "top2": 75.0,
           "top3": 100.0,
-          "wins": 2,
-          "average_st": 0.177,
-          "st_samples": 3,
+          "wins": 3,
+          "average_st": 0.158,
+          "st_samples": 4,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {
               "抜き": 1,
-              "逃げ": 1
+              "逃げ": 2
             },
             "loss_by_winner_course": {
               "4": {
@@ -1319,6 +1409,13 @@
             "attribution": "race_winner_not_direct_attack"
           },
           "recent_finishes": [
+            {
+              "date": "2026-12-01",
+              "venue": 14,
+              "race": 10,
+              "finish": 1,
+              "status": "01"
+            },
             {
               "date": "2026-11-29",
               "venue": 14,
@@ -1478,27 +1575,37 @@
           "recent_finishes": []
         },
         "6": {
-          "starts": 1,
-          "classified": 1,
+          "starts": 2,
+          "classified": 2,
           "unclassified": 0,
           "top2": 0.0,
           "top3": 0.0,
           "wins": 0,
-          "average_st": 0.18,
-          "st_samples": 1,
+          "average_st": 0.17,
+          "st_samples": 2,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {},
             "loss_by_winner_course": {
               "2": {
                 "差し": 1
+              },
+              "5": {
+                "まくり差し": 1
               }
             },
-            "known_losses": 1,
+            "known_losses": 2,
             "unknown_outcomes": 0,
             "attribution": "race_winner_not_direct_attack"
           },
           "recent_finishes": [
+            {
+              "date": "2026-12-01",
+              "venue": 14,
+              "race": 5,
+              "finish": 5,
+              "status": "05"
+            },
             {
               "date": "2026-11-29",
               "venue": 14,
@@ -1511,19 +1618,19 @@
       },
       "local_courses": {
         "1": {
-          "starts": 2,
-          "classified": 2,
+          "starts": 3,
+          "classified": 3,
           "unclassified": 0,
           "top2": 100.0,
           "top3": 100.0,
-          "wins": 2,
-          "average_st": 0.145,
-          "st_samples": 2,
+          "wins": 3,
+          "average_st": 0.13,
+          "st_samples": 3,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {
               "抜き": 1,
-              "逃げ": 1
+              "逃げ": 2
             },
             "loss_by_winner_course": {},
             "known_losses": 0,
@@ -1531,6 +1638,13 @@
             "attribution": "race_winner_not_direct_attack"
           },
           "recent_finishes": [
+            {
+              "date": "2026-12-01",
+              "venue": 14,
+              "race": 10,
+              "finish": 1,
+              "status": "01"
+            },
             {
               "date": "2026-11-29",
               "venue": 14,
@@ -1666,27 +1780,37 @@
           "recent_finishes": []
         },
         "6": {
-          "starts": 1,
-          "classified": 1,
+          "starts": 2,
+          "classified": 2,
           "unclassified": 0,
           "top2": 0.0,
           "top3": 0.0,
           "wins": 0,
-          "average_st": 0.18,
-          "st_samples": 1,
+          "average_st": 0.17,
+          "st_samples": 2,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {},
             "loss_by_winner_course": {
               "2": {
                 "差し": 1
+              },
+              "5": {
+                "まくり差し": 1
               }
             },
-            "known_losses": 1,
+            "known_losses": 2,
             "unknown_outcomes": 0,
             "attribution": "race_winner_not_direct_attack"
           },
           "recent_finishes": [
+            {
+              "date": "2026-12-01",
+              "venue": 14,
+              "race": 5,
+              "finish": 5,
+              "status": "05"
+            },
             {
               "date": "2026-11-29",
               "venue": 14,
@@ -1794,14 +1918,14 @@
       },
       "series_st": null,
       "overall": {
-        "starts": 9,
-        "classified": 9,
+        "starts": 11,
+        "classified": 11,
         "unclassified": 0,
-        "top2": 55.56,
-        "top3": 66.67,
+        "top2": 63.64,
+        "top3": 72.73,
         "wins": 2,
-        "average_st": 0.111,
-        "st_samples": 9,
+        "average_st": 0.114,
+        "st_samples": 11,
         "denominator": "classified_finishes",
         "patterns": {
           "winning_methods": {
@@ -1810,7 +1934,7 @@
           },
           "loss_by_winner_course": {
             "1": {
-              "逃げ": 5
+              "逃げ": 7
             },
             "3": {
               "まくり": 1
@@ -1819,11 +1943,25 @@
               "差し": 1
             }
           },
-          "known_losses": 7,
+          "known_losses": 9,
           "unknown_outcomes": 0,
           "attribution": "race_winner_not_direct_attack"
         },
         "recent_finishes": [
+          {
+            "date": "2026-12-01",
+            "venue": 14,
+            "race": 10,
+            "finish": 2,
+            "status": "02"
+          },
+          {
+            "date": "2026-12-01",
+            "venue": 14,
+            "race": 3,
+            "finish": 2,
+            "status": "02"
+          },
           {
             "date": "2026-11-30",
             "venue": 14,
@@ -1879,13 +2017,6 @@
             "race": 6,
             "finish": 4,
             "status": "04"
-          },
-          {
-            "date": "2026-11-17",
-            "venue": 8,
-            "race": 2,
-            "finish": 4,
-            "status": "04"
           }
         ]
       },
@@ -1920,27 +2051,37 @@
           ]
         },
         "2": {
-          "starts": 1,
-          "classified": 1,
+          "starts": 2,
+          "classified": 2,
           "unclassified": 0,
           "top2": 100.0,
           "top3": 100.0,
           "wins": 0,
-          "average_st": 0.14,
-          "st_samples": 1,
+          "average_st": 0.095,
+          "st_samples": 2,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {},
             "loss_by_winner_course": {
+              "1": {
+                "逃げ": 1
+              },
               "4": {
                 "差し": 1
               }
             },
-            "known_losses": 1,
+            "known_losses": 2,
             "unknown_outcomes": 0,
             "attribution": "race_winner_not_direct_attack"
           },
           "recent_finishes": [
+            {
+              "date": "2026-12-01",
+              "venue": 14,
+              "race": 10,
+              "finish": 2,
+              "status": "02"
+            },
             {
               "date": "2026-11-27",
               "venue": 14,
@@ -2032,27 +2173,34 @@
           ]
         },
         "5": {
-          "starts": 1,
-          "classified": 1,
+          "starts": 2,
+          "classified": 2,
           "unclassified": 0,
           "top2": 100.0,
           "top3": 100.0,
           "wins": 0,
-          "average_st": 0.1,
-          "st_samples": 1,
+          "average_st": 0.15,
+          "st_samples": 2,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {},
             "loss_by_winner_course": {
               "1": {
-                "逃げ": 1
+                "逃げ": 2
               }
             },
-            "known_losses": 1,
+            "known_losses": 2,
             "unknown_outcomes": 0,
             "attribution": "race_winner_not_direct_attack"
           },
           "recent_finishes": [
+            {
+              "date": "2026-12-01",
+              "venue": 14,
+              "race": 3,
+              "finish": 2,
+              "status": "02"
+            },
             {
               "date": "2026-11-27",
               "venue": 14,
@@ -2132,27 +2280,37 @@
           ]
         },
         "2": {
-          "starts": 1,
-          "classified": 1,
+          "starts": 2,
+          "classified": 2,
           "unclassified": 0,
           "top2": 100.0,
           "top3": 100.0,
           "wins": 0,
-          "average_st": 0.14,
-          "st_samples": 1,
+          "average_st": 0.095,
+          "st_samples": 2,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {},
             "loss_by_winner_course": {
+              "1": {
+                "逃げ": 1
+              },
               "4": {
                 "差し": 1
               }
             },
-            "known_losses": 1,
+            "known_losses": 2,
             "unknown_outcomes": 0,
             "attribution": "race_winner_not_direct_attack"
           },
           "recent_finishes": [
+            {
+              "date": "2026-12-01",
+              "venue": 14,
+              "race": 10,
+              "finish": 2,
+              "status": "02"
+            },
             {
               "date": "2026-11-27",
               "venue": 14,
@@ -2234,27 +2392,34 @@
           ]
         },
         "5": {
-          "starts": 1,
-          "classified": 1,
+          "starts": 2,
+          "classified": 2,
           "unclassified": 0,
           "top2": 100.0,
           "top3": 100.0,
           "wins": 0,
-          "average_st": 0.1,
-          "st_samples": 1,
+          "average_st": 0.15,
+          "st_samples": 2,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {},
             "loss_by_winner_course": {
               "1": {
-                "逃げ": 1
+                "逃げ": 2
               }
             },
-            "known_losses": 1,
+            "known_losses": 2,
             "unknown_outcomes": 0,
             "attribution": "race_winner_not_direct_attack"
           },
           "recent_finishes": [
+            {
+              "date": "2026-12-01",
+              "venue": 14,
+              "race": 3,
+              "finish": 2,
+              "status": "02"
+            },
             {
               "date": "2026-11-27",
               "venue": 14,
@@ -2396,14 +2561,14 @@
       },
       "series_st": null,
       "overall": {
-        "starts": 10,
-        "classified": 10,
+        "starts": 12,
+        "classified": 12,
         "unclassified": 0,
-        "top2": 30.0,
-        "top3": 80.0,
+        "top2": 33.33,
+        "top3": 75.0,
         "wins": 2,
-        "average_st": 0.158,
-        "st_samples": 10,
+        "average_st": 0.164,
+        "st_samples": 12,
         "denominator": "classified_finishes",
         "patterns": {
           "winning_methods": {
@@ -2412,7 +2577,7 @@
           },
           "loss_by_winner_course": {
             "1": {
-              "逃げ": 6
+              "逃げ": 8
             },
             "2": {
               "差し": 1
@@ -2421,11 +2586,25 @@
               "まくり差し": 1
             }
           },
-          "known_losses": 8,
+          "known_losses": 10,
           "unknown_outcomes": 0,
           "attribution": "race_winner_not_direct_attack"
         },
         "recent_finishes": [
+          {
+            "date": "2026-12-01",
+            "venue": 14,
+            "race": 11,
+            "finish": 2,
+            "status": "02"
+          },
+          {
+            "date": "2026-12-01",
+            "venue": 14,
+            "race": 3,
+            "finish": 4,
+            "status": "04"
+          },
           {
             "date": "2026-11-30",
             "venue": 14,
@@ -2481,20 +2660,6 @@
             "race": 5,
             "finish": 5,
             "status": "05"
-          },
-          {
-            "date": "2026-11-19",
-            "venue": 15,
-            "race": 1,
-            "finish": 2,
-            "status": "02"
-          },
-          {
-            "date": "2026-11-17",
-            "venue": 15,
-            "race": 10,
-            "finish": 3,
-            "status": "03"
           }
         ]
       },
@@ -2540,14 +2705,14 @@
           ]
         },
         "2": {
-          "starts": 2,
-          "classified": 2,
+          "starts": 3,
+          "classified": 3,
           "unclassified": 0,
           "top2": 100.0,
           "top3": 100.0,
           "wins": 1,
-          "average_st": 0.185,
-          "st_samples": 2,
+          "average_st": 0.18,
+          "st_samples": 3,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {
@@ -2555,14 +2720,21 @@
             },
             "loss_by_winner_course": {
               "1": {
-                "逃げ": 1
+                "逃げ": 2
               }
             },
-            "known_losses": 1,
+            "known_losses": 2,
             "unknown_outcomes": 0,
             "attribution": "race_winner_not_direct_attack"
           },
           "recent_finishes": [
+            {
+              "date": "2026-12-01",
+              "venue": 14,
+              "race": 11,
+              "finish": 2,
+              "status": "02"
+            },
             {
               "date": "2026-11-29",
               "venue": 14,
@@ -2690,27 +2862,34 @@
           ]
         },
         "6": {
-          "starts": 1,
-          "classified": 1,
+          "starts": 2,
+          "classified": 2,
           "unclassified": 0,
           "top2": 0.0,
-          "top3": 100.0,
+          "top3": 50.0,
           "wins": 0,
-          "average_st": 0.09,
-          "st_samples": 1,
+          "average_st": 0.155,
+          "st_samples": 2,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {},
             "loss_by_winner_course": {
               "1": {
-                "逃げ": 1
+                "逃げ": 2
               }
             },
-            "known_losses": 1,
+            "known_losses": 2,
             "unknown_outcomes": 0,
             "attribution": "race_winner_not_direct_attack"
           },
           "recent_finishes": [
+            {
+              "date": "2026-12-01",
+              "venue": 14,
+              "race": 3,
+              "finish": 4,
+              "status": "04"
+            },
             {
               "date": "2026-11-27",
               "venue": 14,
@@ -2763,25 +2942,36 @@
           ]
         },
         "2": {
-          "starts": 1,
-          "classified": 1,
+          "starts": 2,
+          "classified": 2,
           "unclassified": 0,
           "top2": 100.0,
           "top3": 100.0,
           "wins": 1,
-          "average_st": 0.19,
-          "st_samples": 1,
+          "average_st": 0.18,
+          "st_samples": 2,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {
               "差し": 1
             },
-            "loss_by_winner_course": {},
-            "known_losses": 0,
+            "loss_by_winner_course": {
+              "1": {
+                "逃げ": 1
+              }
+            },
+            "known_losses": 1,
             "unknown_outcomes": 0,
             "attribution": "race_winner_not_direct_attack"
           },
           "recent_finishes": [
+            {
+              "date": "2026-12-01",
+              "venue": 14,
+              "race": 11,
+              "finish": 2,
+              "status": "02"
+            },
             {
               "date": "2026-11-29",
               "venue": 14,
@@ -2885,27 +3075,34 @@
           ]
         },
         "6": {
-          "starts": 1,
-          "classified": 1,
+          "starts": 2,
+          "classified": 2,
           "unclassified": 0,
           "top2": 0.0,
-          "top3": 100.0,
+          "top3": 50.0,
           "wins": 0,
-          "average_st": 0.09,
-          "st_samples": 1,
+          "average_st": 0.155,
+          "st_samples": 2,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {},
             "loss_by_winner_course": {
               "1": {
-                "逃げ": 1
+                "逃げ": 2
               }
             },
-            "known_losses": 1,
+            "known_losses": 2,
             "unknown_outcomes": 0,
             "attribution": "race_winner_not_direct_attack"
           },
           "recent_finishes": [
+            {
+              "date": "2026-12-01",
+              "venue": 14,
+              "race": 3,
+              "finish": 4,
+              "status": "04"
+            },
             {
               "date": "2026-11-27",
               "venue": 14,
@@ -2995,22 +3192,23 @@
       },
       "series_st": null,
       "overall": {
-        "starts": 8,
-        "classified": 8,
+        "starts": 10,
+        "classified": 10,
         "unclassified": 0,
-        "top2": 37.5,
-        "top3": 75.0,
-        "wins": 1,
-        "average_st": 0.13,
-        "st_samples": 8,
+        "top2": 50.0,
+        "top3": 80.0,
+        "wins": 2,
+        "average_st": 0.14,
+        "st_samples": 10,
         "denominator": "classified_finishes",
         "patterns": {
           "winning_methods": {
-            "差し": 1
+            "差し": 1,
+            "逃げ": 1
           },
           "loss_by_winner_course": {
             "1": {
-              "逃げ": 4
+              "逃げ": 5
             },
             "2": {
               "差し": 1
@@ -3020,11 +3218,25 @@
               "まくり": 1
             }
           },
-          "known_losses": 7,
+          "known_losses": 8,
           "unknown_outcomes": 0,
           "attribution": "race_winner_not_direct_attack"
         },
         "recent_finishes": [
+          {
+            "date": "2026-12-01",
+            "venue": 14,
+            "race": 12,
+            "finish": 2,
+            "status": "02"
+          },
+          {
+            "date": "2026-12-01",
+            "venue": 14,
+            "race": 3,
+            "finish": 1,
+            "status": "01"
+          },
           {
             "date": "2026-11-30",
             "venue": 14,
@@ -3085,17 +3297,19 @@
       },
       "courses": {
         "1": {
-          "starts": 2,
-          "classified": 2,
+          "starts": 3,
+          "classified": 3,
           "unclassified": 0,
-          "top2": 50.0,
+          "top2": 66.67,
           "top3": 100.0,
-          "wins": 0,
-          "average_st": 0.175,
-          "st_samples": 2,
+          "wins": 1,
+          "average_st": 0.193,
+          "st_samples": 3,
           "denominator": "classified_finishes",
           "patterns": {
-            "winning_methods": {},
+            "winning_methods": {
+              "逃げ": 1
+            },
             "loss_by_winner_course": {
               "4": {
                 "差し": 1,
@@ -3107,6 +3321,13 @@
             "attribution": "race_winner_not_direct_attack"
           },
           "recent_finishes": [
+            {
+              "date": "2026-12-01",
+              "venue": 14,
+              "race": 3,
+              "finish": 1,
+              "status": "01"
+            },
             {
               "date": "2026-11-27",
               "venue": 14,
@@ -3225,27 +3446,34 @@
           ]
         },
         "5": {
-          "starts": 1,
-          "classified": 1,
+          "starts": 2,
+          "classified": 2,
           "unclassified": 0,
           "top2": 100.0,
           "top3": 100.0,
           "wins": 0,
-          "average_st": 0.03,
-          "st_samples": 1,
+          "average_st": 0.08,
+          "st_samples": 2,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {},
             "loss_by_winner_course": {
               "1": {
-                "逃げ": 1
+                "逃げ": 2
               }
             },
-            "known_losses": 1,
+            "known_losses": 2,
             "unknown_outcomes": 0,
             "attribution": "race_winner_not_direct_attack"
           },
           "recent_finishes": [
+            {
+              "date": "2026-12-01",
+              "venue": 14,
+              "race": 12,
+              "finish": 2,
+              "status": "02"
+            },
             {
               "date": "2026-11-28",
               "venue": 14,
@@ -3289,17 +3517,19 @@
       },
       "local_courses": {
         "1": {
-          "starts": 1,
-          "classified": 1,
+          "starts": 2,
+          "classified": 2,
           "unclassified": 0,
-          "top2": 0.0,
+          "top2": 50.0,
           "top3": 100.0,
-          "wins": 0,
-          "average_st": 0.22,
-          "st_samples": 1,
+          "wins": 1,
+          "average_st": 0.225,
+          "st_samples": 2,
           "denominator": "classified_finishes",
           "patterns": {
-            "winning_methods": {},
+            "winning_methods": {
+              "逃げ": 1
+            },
             "loss_by_winner_course": {
               "4": {
                 "まくり": 1
@@ -3310,6 +3540,13 @@
             "attribution": "race_winner_not_direct_attack"
           },
           "recent_finishes": [
+            {
+              "date": "2026-12-01",
+              "venue": 14,
+              "race": 3,
+              "finish": 1,
+              "status": "01"
+            },
             {
               "date": "2026-11-27",
               "venue": 14,
@@ -3421,27 +3658,34 @@
           ]
         },
         "5": {
-          "starts": 1,
-          "classified": 1,
+          "starts": 2,
+          "classified": 2,
           "unclassified": 0,
           "top2": 100.0,
           "top3": 100.0,
           "wins": 0,
-          "average_st": 0.03,
-          "st_samples": 1,
+          "average_st": 0.08,
+          "st_samples": 2,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {},
             "loss_by_winner_course": {
               "1": {
-                "逃げ": 1
+                "逃げ": 2
               }
             },
-            "known_losses": 1,
+            "known_losses": 2,
             "unknown_outcomes": 0,
             "attribution": "race_winner_not_direct_attack"
           },
           "recent_finishes": [
+            {
+              "date": "2026-12-01",
+              "venue": 14,
+              "race": 12,
+              "finish": 2,
+              "status": "02"
+            },
             {
               "date": "2026-11-28",
               "venue": 14,
