@@ -1,0 +1,80 @@
+name: Daily program build
+on:
+  schedule:
+    - cron: '15 9 * * *' # 18:15 JST, next-day daytime programs
+    - cron: '15 12 * * *' # 21:15 JST, next-day night programs
+    - cron: '15 14 * * *' # 23:15 JST, tentative midnight program refresh
+    - cron: '15 21 * * *' # 06:15 JST, final morning refresh
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'today or tomorrow (JST)'
+        type: choice
+        options: [today, tomorrow]
+        default: tomorrow
+permissions:
+  contents: write
+concurrency:
+  group: daily-program-build
+  cancel-in-progress: false
+jobs:
+  build:
+    if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: redesign-v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install archive library
+        run: sudo apt-get update && sudo apt-get install -y libarchive13t64
+      - name: Restore completed-day archive cache
+        uses: actions/cache@v4
+        with:
+          path: .local/k-archives
+          key: results-${{ github.run_id }}
+          restore-keys: results-
+      - name: Choose target date
+        env:
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+          MANUAL_TARGET: ${{ inputs.target }}
+        run: |
+          python -c 'import datetime as d,os; day=d.datetime.now(d.timezone(d.timedelta(hours=9))).date(); tomorrow=os.environ["MANUAL_TARGET"]=="tomorrow" or os.environ["EVENT_SCHEDULE"] in ("15 9 * * *","15 12 * * *","15 14 * * *"); day+=d.timedelta(days=int(tomorrow)); open(os.environ["GITHUB_ENV"],"a").write("TARGET_ISO="+str(day)+"\nTARGET_DATE="+day.strftime("%Y%m%d")+"\n")'
+      - name: Import recent completed results
+        run: |
+          python -c 'import datetime as d,subprocess; today=d.datetime.now(d.timezone(d.timedelta(hours=9))).date(); subprocess.check_call(["python","scripts/collect_results.py","--start",str(today-d.timedelta(days=14)),"--end",str(today-d.timedelta(days=1)),"--venue","0","--allow-download"])'
+      - name: Acquire target program and validate
+        run: |
+          python scripts/collect_daily_programs.py "$TARGET_ISO" --allow-download
+          python scripts/validate_race_pairs.py "$TARGET_ISO"
+      - name: Publish validated race data to production branch
+        if: vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git worktree add --detach "$RUNNER_TEMP/publish-main" origin/main
+          for dataset in programs analysis; do
+            mkdir -p "$RUNNER_TEMP/publish-main/data/$dataset/$TARGET_DATE"
+            find "$RUNNER_TEMP/publish-main/data/$dataset/$TARGET_DATE" -maxdepth 1 -type f -name "??-??.json" -delete
+            cp ".local/$dataset/$TARGET_DATE/"*.json "$RUNNER_TEMP/publish-main/data/$dataset/$TARGET_DATE/"
+          done
+          cd "$RUNNER_TEMP/publish-main"
+          git config user.name "mipika-lab automation"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "data/programs/$TARGET_DATE" "data/analysis/$TARGET_DATE"
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Update validated race data $TARGET_DATE"
+          git push origin HEAD:main
+      - name: Store validated build for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-race-data
+          path: |
+            .local/programs/
+            .local/analysis/
+            .local/reports/
+          retention-days: 3
+          if-no-files-found: error
