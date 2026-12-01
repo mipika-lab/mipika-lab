@@ -18,6 +18,8 @@ def build_feed(parsed, review, now):
         raise ValueError("date or venue mismatch")
     if not isinstance(review.get("meeting_id"),str) or not review["meeting_id"].strip():
         raise ValueError("missing meeting identity")
+    if parsed.get("meeting_id")!=review["meeting_id"]:
+        raise ValueError("source meeting identity mismatch")
     observed=datetime.fromisoformat(review["observed_at"])
     if observed.tzinfo is None or not 0<=(now-observed).total_seconds()<=300:
         raise ValueError("stale capture")
