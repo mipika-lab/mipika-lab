@@ -29,7 +29,7 @@ def parse(raw, date):
         m = re.search(r'\b(\d{4}/\d{2}/\d{2})\b', line)
         if m and m[1].replace('/', '-') != date:
             raise ValueError('date mismatch')
-        meeting = re.match(r'^第\s*(\d+)日\s+\d{4}/\d{2}/\d{2}', line)
+        meeting = re.match(r'^第\s*(\d+)\s*日\s+\d{4}/\d{2}/\d{2}', line)
         if meeting:
             number = int(meeting[1])
             if not 1 <= number <= 15 or (meeting_day is not None and meeting_day != number):
