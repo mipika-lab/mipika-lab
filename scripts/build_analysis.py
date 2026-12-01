@@ -178,7 +178,19 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None)
         if day!=as_of: continue
         entries=[]
         meeting_start=meeting_starts.get(d['venue'])
-        series=meeting_st(results,d['venue'],meeting_start,day,d['race']) if meeting_start is not None else {}
+        # Infer only from an unbroken sequence of official day numbers.
+        number=d.get("meeting_day")
+        if meeting_start is None and type(number) is int and 1<=number<=15:
+            candidate=day-dt.timedelta(days=number-1)
+            expected={candidate+dt.timedelta(days=i):i+1 for i in range(number)}
+            observed=defaultdict(list)
+            for rd, record in results:
+                if record["venue"]==d["venue"] and candidate<=rd<=day:
+                    observed[rd].append(record)
+            if all(len(observed[rd])==12 and {r["race"] for r in observed[rd]}==set(range(1,13)) and all(r.get("meeting_day")==n for r in observed[rd]) for rd,n in expected.items() if rd<day):
+                meeting_start=candidate
+        eligible=[(rd,r) for rd,r in results if rd<day or (type(number) is int and r.get("meeting_day")==number)]
+        series=meeting_st(eligible,d['venue'],meeting_start,day,d['race']) if meeting_start is not None else {}
         for e in d["entries"]:
             reg=str(e["registration"]); lane=e["lane"]
             entries.append(dict(lane=lane,registration=reg,motor_number=e.get('motor_number'),
