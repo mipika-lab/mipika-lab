@@ -54,6 +54,11 @@ def parse(raw, date):
             status,lane,reg,name,motor,boat,exhibition,course,flag,st,race_time=m.groups()
             current['entries'].append(dict(lane=int(lane),registration=reg,name=''.join(name.split()),finish=int(status) if status.isdigit() and 1<=int(status)<=6 else None,finish_status=status,motor_number=int(motor),boat_number=int(boat),exhibition_time=float(exhibition),course=int(course),st=float(st) if not flag else None,start_status=flag or 'normal',start_raw=flag+st,race_time=race_time if re.fullmatch(r'\d+\.\d+\.\d+',race_time) else None))
             continue
+        late = re.fullmatch(r'(L[01])\s+([1-6])\s+(\d{4})\s+(.+?)\s+(\d+)\s+(\d+)\s+(\d+\.\d+)\s+L\s+\.\s+\.\s+\.',line)
+        if late:
+            status,lane,reg,name,motor,boat,exhibition=late.groups()
+            current['entries'].append(dict(lane=int(lane),registration=reg,name=''.join(name.split()),finish=None,finish_status=status,motor_number=int(motor),boat_number=int(boat),exhibition_time=float(exhibition),course=None,st=None,start_status='L',start_raw=None,race_time=None))
+            continue
         missing = re.match(r'^(K[0-9])\s+([1-6])\s+(\d{4})\s+(.+?)\s+(\d+)\s+(\d+)\s+K\s+\.\s+K\s+\.\s+\.\s+\.$',line)
         if missing:
             status,lane,reg,name,motor,boat=missing.groups()
