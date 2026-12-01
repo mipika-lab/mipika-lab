@@ -61,6 +61,8 @@ on:
       - 'scripts/collect_daily_programs.py'
       - 'scripts/stage-qualification-notice.mjs'
       - 'scripts/recover-qualification-notices.mjs'
+      - 'scripts/run-qualification-stage.mjs'
+      - 'scripts/test-run-qualification-stage.mjs'
       - '.github/workflows/entry-exhibition-test.yml'
   workflow_dispatch:
 permissions:
@@ -124,5 +126,7 @@ jobs:
         run: python3 -m py_compile scripts/run_daily_local.py scripts/collect_daily_programs.py
       - name: Notification recovery syntax
         run: node --check scripts/stage-qualification-notice.mjs && node --check scripts/recover-qualification-notices.mjs
+      - name: Qualification staging and recovery integration
+        run: node scripts/test-run-qualification-stage.mjs
       - name: Official host DNS check only
         run: python3 -c "import socket; print(socket.getaddrinfo('www.boatrace.jp', 443))"
