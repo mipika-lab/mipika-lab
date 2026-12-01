@@ -11,5 +11,5 @@ export function readQualificationFeed(d,date,now=Date.now()){
  const remaining=d.favorite_remaining;
  if(!Number.isInteger(remaining)||remaining<0||remaining>4||!Array.isArray(d.favorite_score_tables)||b.border_rate<0||b.border_rate>99)throw Error("rules unavailable");
  const q=qualification({points:f.points,starts:f.starts,remaining,threshold:b.border_rate.toFixed(2),scoreTables:d.favorite_score_tables,exactBorder:{points:b.border_points,starts:b.border_starts}});
- return {q,remaining,rank:f.rank,slots:b.slots,tie:b.cutoff_tie,observed_at:d.observed_at,venue:d.venue,border_rate:b.border_rate,points:f.points,starts:f.starts};
+ return {date,meeting_id:typeof d.meeting_id==="string"&&d.meeting_id.trim()?d.meeting_id:null,q,remaining,rank:f.rank,slots:b.slots,tie:b.cutoff_tie,observed_at:d.observed_at,venue:d.venue,border_rate:b.border_rate,points:f.points,starts:f.starts};
 }
