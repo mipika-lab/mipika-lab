@@ -52,6 +52,17 @@ jobs:
         continue-on-error: true
         run: |
           python -c 'import datetime as d,os,sys,json; from pathlib import Path; sys.path.insert(0,"scripts"); from collect_results import acquire,unpack,atomic; from parse_results import parse; today=d.datetime.now(d.timezone(d.timedelta(hours=9))).date(); target=d.date.fromisoformat(os.environ["TARGET_ISO"]); exec("if target > today:\n p=acquire(today,Path(\".local/k-archives\"))\n records=parse(unpack(p,today),str(today))\n for (v,r),record in records.items(): atomic(Path(\".local/results\")/today.strftime(\"%Y%m%d\")/f\"{v:02}-{r:02}.json\",(json.dumps(record,ensure_ascii=False)+\"\\n\").encode())")'
+      - name: Report historical archive gaps
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for p in Path(".local/results").glob("collection-*.json"):
+              for row in json.loads(p.read_text()):
+                  if row["status"] != "parsed":
+                      print(row["date"], row["status"], row.get("error", ""))
+          PY
       - name: Acquire target program and validate
         run: |
           python scripts/collect_daily_programs.py "$TARGET_ISO" --allow-download
@@ -82,5 +93,6 @@ jobs:
             .local/programs/
             .local/analysis/
             .local/reports/
+            .local/results/collection-*.json
           retention-days: 3
           if-no-files-found: error
