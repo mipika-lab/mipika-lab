@@ -30,3 +30,19 @@ def meeting_st(results, venue, start, day, race):
                   "average_rank": round(sum(r for _, r in rows)/len(rows), 2),
                   "samples": len(rows)}
             for reg, rows in samples.items()}
+
+def verified_meeting_start(results, venue, day, race, number):
+    """Conservative check: missing or cancelled races need explicit review."""
+    if type(number) is not int or not 1 <= number <= 15:
+        return None
+    start = day - dt.timedelta(days=number - 1)
+    for offset in range(number):
+        date = start + dt.timedelta(days=offset)
+        expected = set(range(1, race if date == day else 13))
+        records = [r for rd, r in results if rd == date and r["venue"] == venue
+                   and (date != day or r["race"] < race)]
+        if len(records) != len(expected) or {r["race"] for r in records} != expected:
+            return None
+        if any(r.get("meeting_day") != offset + 1 for r in records):
+            return None
+    return start
