@@ -3,7 +3,7 @@ import argparse
 import datetime as dt
 import json
 from pathlib import Path
-from import_all_programs import import_programs
+from parse_program import parse
 from unpack_lzh import unpack_lzh
 from build_analysis import build,read_races
 from collect_results import atomic
@@ -20,10 +20,18 @@ def run(source,day,root,cycles_path=None):
     raw=unpack_lzh(source,day.strftime("B%y%m%d.TXT")) if source.suffix.lower()==".lzh" else source.read_bytes()
     # Validate inputs before writing any analysis.
     history=list(read_races(root/"results"))
-    program_report=import_programs(raw,day.isoformat(),root/"programs")
-    programs=list(read_races(root/"programs"))
+    parsed=parse(raw,day.isoformat())
+    programs=[(day,d) for d in parsed.values()]
+    program_report={"date":day.isoformat(),"race_total":len(parsed),"race_counts":{str(v):sum(k[0]==v for k in parsed) for v in range(1,25)},"coverage":"archive_only_not_live"}
     records=list(build(programs,history,day,motor_cycles=cycles))
     if len(records)!=program_report["race_total"]: raise ValueError("program/analysis count mismatch; check old local snapshots")
+    for folder in ("programs","analysis"):
+        dest=root/folder/day.strftime("%Y%m%d")
+        expected={f"{v:02}-{r:02}.json" for v,r in parsed}
+        unexpected={p.name for p in dest.glob("??-??.json")}-expected
+        if unexpected: raise ValueError(f"unexpected old snapshots in {folder}: {sorted(unexpected)}")
+    for (v,r),d in parsed.items():
+        atomic(root/"programs"/day.strftime("%Y%m%d")/f"{v:02}-{r:02}.json",(json.dumps(d,ensure_ascii=False,indent=2)+"\n").encode())
     for d in records:
         dest=root/"analysis"/day.strftime("%Y%m%d")/f'{d["venue"]:02}-{d["race"]:02}.json'
         atomic(dest,(json.dumps(d,ensure_ascii=False,indent=2)+"\n").encode())
