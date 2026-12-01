@@ -16,10 +16,10 @@ function drawAIRating(entries=[]){
  const body=document.createElement("tbody");
  for(const [label,field] of [["出足","departure"],["行き足","acceleration"],["伸び足","stretch"],["回り足","turn"],["総合","overall"]]){
  const tr=document.createElement("tr"),th=document.createElement("th");th.scope="row";th.textContent=label;tr.append(th);
- for(let i=1;i<=6;i++){const td=document.createElement("td");td.textContent="—";tr.append(td);}
+ for(let i=1;i<=6;i++){const td=document.createElement("td"),a=entries.find(e=>e.lane===i)?.ai_rating,v=a?.[field];td.textContent=a?.method==="historical_proxy_v1"&&a.status==="provisional"&&Number.isInteger(v)&&v>=1&&v<=5?String(v):"—";if(field==="overall"&&td.textContent!=="—"){td.title="正常着順 "+a.classified_samples+"件・展示 "+a.exhibition_samples+"件・2連率 "+a.top2+"%・平均展示順位 "+a.average_exhibition_rank; }tr.append(td);}
  body.append(tr);}
  table.append(body);root.replaceChildren(table);
- el("aiRatingStatus").textContent="評価基準・根拠データ未接続。未評価は「—」。独自評価とは別枠です。";
+ el("aiRatingStatus").textContent="総合は過去2連率と展示順位の暫定データ指標（各20件以上）。選手・進入等の影響を含み、個別の足は未評価。独自評価とは別枠です。";
 }
 
 const ratingFields=[["出足","departure"],["行き足","acceleration"],["伸び足","stretch"],["回り足","turn"],["総合","overall"]];
@@ -69,9 +69,9 @@ async function attachAnalysis(entries){
  extra.unknown_outcomes=countRate(pat.unknown_outcomes);
  }
  if(Array.isArray(c?.recent_finishes))c.recent_finishes.slice(0,10).forEach((h,i)=>{if(h&&typeof h.date==="string"&&h.date<date){extra["recent_"+i]=Number.isInteger(h.finish)&&h.finish>=1&&h.finish<=6?String(h.finish):typeof h.status==="string"?h.status:"—";}});
- return {...e,...extra,average_st:n(x.overall?.average_st),course_samples:n(c?.starts),course_wins:n(c?.wins),course_top2:rate(c?.top2),course_top3:rate(c?.top3),course_st:n(c?.average_st),local_samples:n(l?.starts),local_course_top2:rate(l?.top2),local_course_top3:rate(l?.top3),local_course_st:n(l?.average_st)};
+ return {...e,...extra,ai_rating:x.motor_number===e.motor_number&&x.motor_history?.status==="verified_cycle"?x.motor_history.ai_rating:null,average_st:n(x.overall?.average_st),course_samples:n(c?.starts),course_wins:n(c?.wins),course_top2:rate(c?.top2),course_top3:rate(c?.top3),course_st:n(c?.average_st),local_samples:n(l?.starts),local_course_top2:rate(l?.top2),local_course_top3:rate(l?.top3),local_course_st:n(l?.average_st)};
  });
- draw(merged);
+ draw(merged);drawAIRating(merged);
  el("status").textContent+="｜独自集計 "+a.history_start+"〜"+date+"（当日除外・保存結果 "+a.available_result_days+"日分）";
 }
 async function loadEntries(){try{const res=await fetch("./data/programs/"+date.replaceAll("-","")+"/"+String(venue).padStart(2,"0")+"-"+String(race).padStart(2,"0")+".json",{cache:"no-store"});if(!res.ok)throw Error("HTTP "+res.status);const d=await res.json();if(d.schema_version!==1||d.date!==date||d.venue!==venue||d.race!==race||!Array.isArray(d.entries)||d.entries.length!==6||new Set(d.entries.map(x=>x.lane)).size!==6||d.entries.some(x=>!Number.isInteger(x.lane)||x.lane<1||x.lane>6||typeof x.name!=="string"||!x.name.trim()||!/^\d{4}$/.test(String(x.registration))))throw Error("invalid program");draw(d.entries);drawPersonalRating(d.entries);el("status").textContent="保存番組表｜"+date+"｜変更・欠場は公式情報を確認してください。";try{await attachAnalysis(d.entries);}catch{el("status").textContent+="｜独自分析は未取得・未検証";}}catch{draw();drawPersonalRating([]);el("status").textContent="番組表データ未取得・未検証です。";}}
