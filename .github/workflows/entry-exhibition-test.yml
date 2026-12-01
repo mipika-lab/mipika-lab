@@ -13,6 +13,8 @@ on:
       - 'scripts/test_exhibition.py'
       - 'scripts/build_analysis.py'
       - 'scripts/collect_exhibition.py'
+      - 'scripts/plan_exhibition.py'
+      - 'scripts/test_plan_exhibition.py'
       - '.github/workflows/entry-exhibition-test.yml'
   workflow_dispatch:
 permissions:
@@ -38,5 +40,7 @@ jobs:
         run: python3 -m pip install beautifulsoup4==4.13.4
       - name: Exhibition offline integration
         run: python3 scripts/test_exhibition.py
+      - name: Exhibition planner regression
+        run: python3 scripts/test_plan_exhibition.py
       - name: Official host DNS check only
         run: python3 -c "import socket; print(socket.getaddrinfo('www.boatrace.jp', 443))"
