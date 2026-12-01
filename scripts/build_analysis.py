@@ -26,6 +26,29 @@ def read_races(root):
         seen.add(key)
         yield date,d
 
+def outcome_patterns(rows):
+    """Winner course/method in classified losses; not direct attack attribution."""
+    wins = defaultdict(int)
+    losses = defaultdict(lambda: defaultdict(int))
+    unknown = 0
+    methods = {"逃げ":"逃げ","差し":"差し","まくり":"まくり","捲り":"まくり","まくり差し":"まくり差し","捲り差し":"まくり差し","抜き":"抜き","恵まれ":"恵まれ"}
+    for e in rows:
+        finish = e.get("finish")
+        if type(finish) is not int or not 1 <= finish <= 6:
+            continue
+        method = methods.get(e.get("_winner_method"))
+        course = e.get("_winner_course")
+        if not method or type(course) is not int or not 1 <= course <= 6:
+            unknown += 1
+            continue
+        if finish == 1:
+            wins[method] += 1
+        else:
+            losses[str(course)][method] += 1
+    return dict(winning_methods=dict(wins), loss_by_winner_course={k:dict(v) for k,v in sorted(losses.items())},
+                known_losses=sum(sum(v.values()) for v in losses.values()), unknown_outcomes=unknown,
+                attribution="race_winner_not_direct_attack")
+
 def summarize(rows):
     # Only classified finishes; missing or disqualified finishes are reported separately.
     finishes=[e["finish"] for e in rows if type(e.get("finish")) is int and 1<=e["finish"]<=6]
@@ -35,7 +58,7 @@ def summarize(rows):
         top2=round(100*sum(x<=2 for x in finishes)/n,2) if n else None,
         top3=round(100*sum(x<=3 for x in finishes)/n,2) if n else None,
         wins=sum(x==1 for x in finishes),average_st=round(sum(starts)/len(starts),3) if starts else None,
-        st_samples=len(starts),denominator="classified_finishes")
+        st_samples=len(starts),denominator="classified_finishes", patterns=outcome_patterns(rows))
 
 def build(programs,results,as_of,days=365):
     if days<1: raise ValueError("days must be positive")
@@ -47,7 +70,10 @@ def build(programs,results,as_of,days=365):
     for day,d in results:
         if not start<=day<as_of: continue
         dates.add(day)
-        for e in d["entries"]:
+        winners=[e for e in d["entries"] if e.get("finish")==1]
+        winner=winners[0] if len(winners)==1 else {}
+        for entry in d["entries"]:
+            e=dict(entry, _winner_course=winner.get("course"), _winner_method=d.get("winning_method") if winner else None)
             reg=str(e["registration"])
             overall[reg].append(e)
             c=e.get("course")
