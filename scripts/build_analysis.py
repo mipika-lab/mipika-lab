@@ -6,6 +6,7 @@ import math
 import re
 from collections import defaultdict
 from pathlib import Path
+from meeting_st import meeting_st
 
 def read_races(root):
     seen=set()
@@ -136,7 +137,7 @@ def motor_summary(rows, since, as_of, prior_courses=None):
             "first_observed_date":history[-1]["date"] if history else None,
             "history_count":len(history),"completeness":"not_verified"}
 
-def build(programs,results,as_of,days=365,motor_cycles=None):
+def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None):
     if days<1: raise ValueError("days must be positive")
     start=as_of-dt.timedelta(days=days)
     overall=defaultdict(list)
@@ -146,6 +147,8 @@ def build(programs,results,as_of,days=365,motor_cycles=None):
     motors=defaultdict(list)
     prior_courses=defaultdict(list)
     motor_cycles=motor_cycles or {}
+    results=list(results)
+    meeting_starts=meeting_starts or {}
     for day,d in results:
         if day>=as_of: continue
         in_window=day>=start
@@ -174,10 +177,13 @@ def build(programs,results,as_of,days=365,motor_cycles=None):
     for day,d in programs:
         if day!=as_of: continue
         entries=[]
+        meeting_start=meeting_starts.get(d['venue'])
+        series=meeting_st(results,d['venue'],meeting_start,day,d['race']) if meeting_start is not None else {}
         for e in d["entries"]:
             reg=str(e["registration"]); lane=e["lane"]
             entries.append(dict(lane=lane,registration=reg,motor_number=e.get('motor_number'),
                 motor_history=motor_summary(motors[d["venue"],e.get("motor_number")],motor_cycles.get(d["venue"]),as_of,prior_courses),
+                series_st=series.get(reg),
                 overall=summarize(overall[reg]),
                 courses={str(c):summarize(courses[reg,c]) for c in range(1,7)},
                 local_courses={str(c):summarize(local[reg,d["venue"],c]) for c in range(1,7)},
