@@ -27,6 +27,9 @@ on:
       - 'scripts/qualification-feed.mjs'
       - 'scripts/qualification-updates.mjs'
       - 'scripts/test-qualification-updates.mjs'
+      - 'scripts/build_qualification_feed.py'
+      - 'scripts/test_build_qualification_feed.py'
+      - 'scripts/parse_amagasaki_standings.py'
       - '.github/workflows/entry-exhibition-test.yml'
   workflow_dispatch:
 permissions:
@@ -62,5 +65,7 @@ jobs:
         run: python3 scripts/test_plan_exhibition.py
       - name: Exhibition batch regression
         run: python3 scripts/test_batch_exhibition.py
+      - name: Qualification feed conversion
+        run: python3 scripts/test_build_qualification_feed.py
       - name: Official host DNS check only
         run: python3 -c "import socket; print(socket.getaddrinfo('www.boatrace.jp', 443))"
