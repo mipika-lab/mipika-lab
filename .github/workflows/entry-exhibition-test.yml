@@ -1,0 +1,29 @@
+name: Entry and exhibition regression
+on:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - 'race-detail.html'
+      - 'race-board.html'
+      - 'scripts/entry-alerts.mjs'
+      - 'scripts/test-entry.mjs'
+      - 'scripts/collect_exhibition.py'
+      - '.github/workflows/entry-exhibition-test.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Entry regression
+        run: node scripts/test-entry.mjs
+      - name: Python syntax check
+        run: python3 -m py_compile scripts/collect_exhibition.py scripts/build_analysis.py
+      - name: Official host DNS check only
+        run: python3 -c "import socket; print(socket.getaddrinfo('www.boatrace.jp', 443))"
