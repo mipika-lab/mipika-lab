@@ -1,0 +1,17 @@
+[Unit]
+Description=Mipika Lab qualification update (local dry run)
+ConditionPathExists=/opt/mipika-lab/.local/manifest.json
+ConditionPathExists=/opt/mipika-lab/.local/attestation.json
+ConditionPathExists=/opt/mipika-lab/.local/review.json
+
+[Service]
+Type=oneshot
+User=mipika
+WorkingDirectory=/opt/mipika-lab
+ExecStart=/opt/mipika-lab/.venv/bin/python scripts/run_qualification_update.py .local/manifest.json .local/attestation.json .local/review.json
+ExecStartPost=/usr/bin/node scripts/run-qualification-stage.mjs
+TimeoutStartSec=55
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/opt/mipika-lab/.local
