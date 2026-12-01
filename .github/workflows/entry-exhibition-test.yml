@@ -24,6 +24,9 @@ on:
       - 'scripts/qualification.mjs'
       - 'scripts/qualification-standings.mjs'
       - 'scripts/test-qualification.mjs'
+      - 'scripts/qualification-feed.mjs'
+      - 'scripts/qualification-updates.mjs'
+      - 'scripts/test-qualification-updates.mjs'
       - '.github/workflows/entry-exhibition-test.yml'
   workflow_dispatch:
 permissions:
@@ -43,6 +46,8 @@ jobs:
         run: node scripts/test-entry-alert-feed.mjs
       - name: Qualification regression
         run: node scripts/test-qualification.mjs
+      - name: Qualification feed and updates
+        run: node scripts/test-qualification-updates.mjs
       - name: Favorite racer reminders
         run: node scripts/test-mipika-race-alerts.mjs
       - name: Exhibition rating integration
