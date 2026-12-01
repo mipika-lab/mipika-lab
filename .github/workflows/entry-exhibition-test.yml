@@ -6,6 +6,8 @@ on:
       - 'race-detail.html'
       - 'race-board.html'
       - 'scripts/entry-alerts.mjs'
+      - 'scripts/build_entry_alerts.mjs'
+      - 'scripts/test-entry-alert-feed.mjs'
       - 'scripts/test-entry.mjs'
       - 'scripts/test-exhibition-rating.mjs'
       - 'scripts/test_exhibition.py'
@@ -26,6 +28,8 @@ jobs:
           node-version: '22'
       - name: Entry regression
         run: node scripts/test-entry.mjs
+      - name: Entry alert feed regression
+        run: node scripts/test-entry-alert-feed.mjs
       - name: Exhibition rating integration
         run: node scripts/test-exhibition-rating.mjs
       - name: Python syntax check
