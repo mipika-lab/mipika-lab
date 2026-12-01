@@ -7,6 +7,7 @@ on:
       - 'race-board.html'
       - 'scripts/entry-alerts.mjs'
       - 'scripts/test-entry.mjs'
+      - 'scripts/test-exhibition-rating.mjs'
       - 'scripts/test_exhibition.py'
       - 'scripts/build_analysis.py'
       - 'scripts/collect_exhibition.py'
@@ -25,6 +26,8 @@ jobs:
           node-version: '22'
       - name: Entry regression
         run: node scripts/test-entry.mjs
+      - name: Exhibition rating integration
+        run: node scripts/test-exhibition-rating.mjs
       - name: Python syntax check
         run: python3 -m py_compile scripts/collect_exhibition.py scripts/build_analysis.py
       - name: Install parser dependency
