@@ -10,12 +10,13 @@ def parse(raw, date):
     dt.date.fromisoformat(date)
     text = raw.decode('cp932')
     venue = race = None
+    meeting_day = None
     records = {}
     for line in text.splitlines():
         norm = unicodedata.normalize('NFKC', line)
         start = re.fullmatch(r'(\d{2})BBGN', norm)
         if start:
-            venue = int(start[1]); race = None
+            venue = int(start[1]); race = None; meeting_day = None
             if not 1 <= venue <= 24:
                 raise ValueError('venue out of range')
             continue
@@ -27,12 +28,18 @@ def parse(raw, date):
         day = re.search(r'(\d{4})年\s*(\d{1,2})月\s*(\d{1,2})日', norm)
         if day and dt.date(*map(int, day.groups())).isoformat() != date:
             raise ValueError('date mismatch')
+        meeting = re.match(r'^\s*第\s*(\d+)日\s+\d{4}年', norm)
+        if meeting:
+            number = int(meeting[1])
+            if not 1 <= number <= 15 or (meeting_day is not None and meeting_day != number):
+                raise ValueError('invalid meeting day')
+            meeting_day = number
         header = re.match(r'^\s*(\d{1,2})R\s+.*締切予定(\d{2}:\d{2})', norm)
         if header:
             race = int(header[1]); key = (venue, race)
             if not 1 <= race <= 12 or key in records:
                 raise ValueError('invalid or duplicate race')
-            records[key] = dict(schema_version=1, date=date, venue=venue, race=race, deadline=header[2], entries=[])
+            records[key] = dict(schema_version=1, date=date, venue=venue, race=race, deadline=header[2], meeting_day=meeting_day, entries=[])
             continue
         if race is None or not re.match(r'^[1-6] \d{4}', line):
             continue
