@@ -6,7 +6,7 @@ from build_qualification_feed import build_feed,JST
 class FeedTest(unittest.TestCase):
     def setUp(self):
         self.now=datetime(2026,12,1,12,0,tzinfo=JST)
-        self.parsed={"source":"official_amagasaki_saved_html","venue":13,"data_date":"2026-12-01","phase":"unverified","rows":[{"registration":5264,"points":22,"starts":4},{"registration":5001,"points":36,"starts":6}]}
+        self.parsed={"source":"official_amagasaki_saved_html","venue":13,"data_date":"2026-12-01","phase":"unverified","meeting_id":"synthetic-test","rows":[{"registration":5264,"points":22,"starts":4},{"registration":5001,"points":36,"starts":6}]}
         self.review={"date":"2026-12-01","venue":13,"meeting_id":"synthetic-test","phase":"qualification_active","complete":True,"rules_verified":True,"observed_at":self.now.isoformat(),"eligibility":{"5264":True,"5001":True},"slots":1,"favorite_remaining":2,"favorite_score_tables":[[10,8,6,4,2,1]]*2}
         self.review["rules"]={"meeting_id":"synthetic-test","venue":13,"reviewed":True,"source_url":"https://boatrace-amagasaki.jp/test.pdf","qualification_start":"2026-11-29","qualification_end":"2026-12-01","slots":1,"score_tables":{"normal":[10,8,6,4,2,1],"special":[11,9,7,5,4,3]}}
         self.review["favorite_remaining_race_types"]=["normal","normal"]
@@ -14,6 +14,12 @@ class FeedTest(unittest.TestCase):
         self.review["favorite_remaining_race_types"]=["normal","special"]
         self.review["favorite_score_tables"]=[[10,8,6,4,2,1],[11,9,7,5,4,3]]
         self.assertEqual(build_feed(self.parsed,self.review,self.now)["favorite_score_tables"],self.review["favorite_score_tables"])
+    def test_wrong_source_meeting(self):
+        self.parsed["meeting_id"]="different-meeting"
+        with self.assertRaises(ValueError): build_feed(self.parsed,self.review,self.now)
+    def test_missing_source_meeting(self):
+        del self.parsed["meeting_id"]
+        with self.assertRaises(ValueError): build_feed(self.parsed,self.review,self.now)
     def test_wrong_meeting(self):
         self.review["rules"]["meeting_id"]="other"
         with self.assertRaises(ValueError): build_feed(self.parsed,self.review,self.now)
