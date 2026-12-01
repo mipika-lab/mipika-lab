@@ -1,11 +1,12 @@
 """One qualification update from a verified result snapshot.
 No scheduler or publication. Caller must supply independently verified result and rules.
 """
+from datetime import datetime
 from qualification_refresh import refresh_due
 from qualification_result_sync import reflected
 from build_qualification_feed import build_feed
 
-def update_once(*, expected, review, state, now, collect, save):
+def update_once(*, expected, review, state, now, collect, save, clock=None):
     meeting=expected.get("meeting_id")
     key=expected.get("result_key")
     if expected.get("verified") is not True or expected.get("date")!=review.get("date") or meeting!=review.get("meeting_id"):
@@ -23,7 +24,8 @@ def update_once(*, expected, review, state, now, collect, save):
     if not isinstance(points,dict) or any(type(v) is not int for v in points.values()) or points!=actual:
         return "awaiting_verified_points"
     metadata=dict(review,observed_at=capture["observed_at"])
-    feed=build_feed(parsed,metadata,now)
+    checked_at=clock() if clock is not None else now
+    feed=build_feed(parsed,metadata,checked_at)
     save(feed)
     state["last_success"]={"meeting_id":meeting,"result_key":key,"observed_at":capture["observed_at"]}
     return "updated"
