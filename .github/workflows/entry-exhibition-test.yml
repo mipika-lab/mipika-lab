@@ -1,0 +1,143 @@
+name: Entry and exhibition regression
+on:
+  push:
+    branches: [redesign-v2]
+    paths:
+      - 'race-detail.html'
+      - 'race-board.html'
+      - 'scripts/entry-alerts.mjs'
+      - 'scripts/build_entry_alerts.mjs'
+      - 'scripts/test-entry-alert-feed.mjs'
+      - 'scripts/test-entry.mjs'
+      - 'scripts/test-exhibition-rating.mjs'
+      - 'scripts/test_exhibition.py'
+      - 'scripts/build_analysis.py'
+      - 'scripts/meeting_st.py'
+      - 'scripts/test_meeting_st.py'
+      - 'scripts/collect_exhibition.py'
+      - 'scripts/plan_exhibition.py'
+      - 'scripts/test_plan_exhibition.py'
+      - 'scripts/batch_exhibition.py'
+      - 'scripts/test_batch_exhibition.py'
+      - 'scripts/mipika-race-alerts.mjs'
+      - 'scripts/test-mipika-race-alerts.mjs'
+      - 'entry-alert-settings.html'
+      - 'mipika-qualification.html'
+      - 'scripts/qualification.mjs'
+      - 'scripts/qualification-standings.mjs'
+      - 'scripts/test-qualification.mjs'
+      - 'scripts/qualification-feed.mjs'
+      - 'scripts/qualification-updates.mjs'
+      - 'scripts/test-qualification-updates.mjs'
+      - 'scripts/build_qualification_feed.py'
+      - 'scripts/qualification_rules.py'
+      - 'scripts/test_build_qualification_feed.py'
+      - 'scripts/parse_amagasaki_standings.py'
+      - 'scripts/prepare_qualification_snapshot.py'
+      - 'scripts/test_prepare_qualification_snapshot.py'
+      - 'scripts/qualification_refresh.py'
+      - 'scripts/test_qualification_refresh.py'
+      - 'scripts/qualification_result_sync.py'
+      - 'scripts/update_qualification_once.py'
+      - 'scripts/test_update_qualification_once.py'
+      - 'scripts/qualification_result_totals.py'
+      - 'scripts/test_qualification_result_totals.py'
+      - 'scripts/load_qualification_results.py'
+      - 'scripts/test_load_qualification_results.py'
+      - 'scripts/update_qualification_from_results.py'
+      - 'scripts/test_update_qualification_from_results.py'
+      - 'scripts/run_qualification_update.py'
+      - 'scripts/test_run_qualification_update.py'
+      - 'scripts/stage-qualification.mjs'
+      - 'scripts/test-stage-qualification.mjs'
+      - 'scripts/collect_amagasaki_standings.py'
+      - 'scripts/qualification-notice.mjs'
+      - 'scripts/test-qualification-notice.mjs'
+      - 'scripts/audit_all_venues.py'
+      - 'scripts/test_audit_all_venues.py'
+      - 'scripts/build_daily_race_data.py'
+      - 'scripts/import_all_programs.py'
+      - 'scripts/collect_results.py'
+      - 'scripts/parse_program.py'
+      - 'scripts/run_daily_local.py'
+      - 'scripts/test_run_daily_local.py'
+      - 'scripts/parse_results.py'
+      - 'scripts/test_parse_results_late.py'
+      - 'scripts/collect_daily_programs.py'
+      - 'scripts/stage-qualification-notice.mjs'
+      - 'scripts/recover-qualification-notices.mjs'
+      - 'scripts/run-qualification-stage.mjs'
+      - 'scripts/test-run-qualification-stage.mjs'
+      - '.github/workflows/entry-exhibition-test.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Entry regression
+        run: node scripts/test-entry.mjs
+      - name: Entry alert feed regression
+        run: node scripts/test-entry-alert-feed.mjs
+      - name: Qualification regression
+        run: node scripts/test-qualification.mjs
+      - name: Qualification feed and updates
+        run: node scripts/test-qualification-updates.mjs
+      - name: Favorite racer reminders
+        run: node scripts/test-mipika-race-alerts.mjs
+      - name: Exhibition rating integration
+        run: node scripts/test-exhibition-rating.mjs
+      - name: Python syntax check
+        run: python3 -m py_compile scripts/collect_exhibition.py scripts/build_analysis.py
+      - name: Install parser dependency
+        run: python3 -m pip install beautifulsoup4==4.13.4
+      - name: Exhibition offline integration
+        run: python3 scripts/test_exhibition.py
+      - name: Exhibition planner regression
+        run: python3 scripts/test_plan_exhibition.py
+      - name: Exhibition batch regression
+        run: python3 scripts/test_batch_exhibition.py
+      - name: Qualification feed conversion
+        run: python3 scripts/test_build_qualification_feed.py
+      - name: Qualification snapshot integration
+        run: python3 scripts/test_prepare_qualification_snapshot.py
+      - name: Qualification refresh regression
+        run: python3 scripts/test_qualification_refresh.py
+      - name: Qualification update integration
+        run: python3 scripts/test_update_qualification_once.py
+      - name: Qualification cumulative results regression
+        run: python3 scripts/test_qualification_result_totals.py
+      - name: Qualification result loader integration
+        run: python3 scripts/test_load_qualification_results.py
+      - name: Qualification result review bridge
+        run: python3 scripts/test_update_qualification_from_results.py
+      - name: Qualification runner regression
+        run: python3 scripts/test_run_qualification_update.py
+      - name: Qualification staging regression
+        run: node scripts/test-stage-qualification.mjs
+      - name: Qualification notification candidates
+        run: node scripts/test-qualification-notice.mjs
+      - name: All-venue data coverage regression
+        run: python3 scripts/test_audit_all_venues.py
+      - name: Late start archive regression
+        run: python3 scripts/test_parse_results_late.py
+      - name: Meeting ST regression
+        run: python3 scripts/test_meeting_st.py
+      - name: Daily data pipeline syntax
+        run: python3 -m py_compile scripts/build_daily_race_data.py scripts/import_all_programs.py scripts/collect_results.py scripts/parse_program.py scripts/audit_all_venues.py
+      - name: Daily archive import integration
+        run: python3 scripts/test_run_daily_local.py
+      - name: Daily local runner syntax
+        run: python3 -m py_compile scripts/run_daily_local.py scripts/collect_daily_programs.py
+      - name: Notification recovery syntax
+        run: node --check scripts/stage-qualification-notice.mjs && node --check scripts/recover-qualification-notices.mjs
+      - name: Qualification staging and recovery integration
+        run: node scripts/test-run-qualification-stage.mjs
+      - name: Official host DNS check only
+        run: python3 -c "import socket; print(socket.getaddrinfo('www.boatrace.jp', 443))"
