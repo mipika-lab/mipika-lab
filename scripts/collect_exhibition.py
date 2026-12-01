@@ -13,6 +13,18 @@ from bs4 import BeautifulSoup
 
 JST=dt.timezone(dt.timedelta(hours=9))
 
+def verify_race_identity(html, program):
+    """Require matching race navigation links in the returned official page."""
+    soup=BeautifulSoup(html,"html.parser")
+    expected={"hd":dt.date.fromisoformat(program["date"]).strftime("%Y%m%d"),
+              "jcd":f'{program["venue"]:02}',"rno":str(program["race"])}
+    for endpoint in ("racelist","raceresult"):
+        links=soup.select(".tab3 a[href]")
+        matches=[parse_qs(urlparse(a["href"]).query) for a in links
+                 if urlparse(a["href"]).path=="/owpc/pc/race/"+endpoint]
+        if len(matches)!=1 or any(matches[0].get(k)!=[v] for k,v in expected.items()):
+            raise ValueError("race identity mismatch: "+endpoint)
+
 def parse(html, program):
     soup=BeautifulSoup(html,"html.parser")
     expected={e["lane"]:e for e in program["entries"]}
@@ -88,11 +100,13 @@ def main():
     if now.date()!=day or now>=deadline: raise ValueError("only current pre-deadline snapshots allowed")
     url="https://www.boatrace.jp/owpc/pc/race/beforeinfo?"+urlencode(dict(hd=day.strftime("%Y%m%d"),jcd=f"{v:02}",rno=r))
     with urlopen(Request(url,headers={"User-Agent":"mipika-lab exhibition research"}),timeout=20) as response:
-        if response.geturl().split("?")[0]!=url.split("?")[0]: raise ValueError("unexpected redirect")
+        actual,target=urlparse(response.geturl()),urlparse(url)
+        if (actual.scheme,actual.netloc,actual.path,parse_qs(actual.query))!=(target.scheme,target.netloc,target.path,parse_qs(target.query)): raise ValueError("unexpected redirect")
         html=response.read(2000001)
         if len(html)>2000000: raise ValueError("response too large")
     now=dt.datetime.now(JST)
     if now>=deadline: raise ValueError("deadline passed")
+    verify_race_identity(html,d)
     entries=parse(html,d)
     out=dict(schema_version=1,date=d["date"],venue=v,race=r,source="official_pre_race",source_url=url,observed_at=now.isoformat(),entries=entries,entry=parse_start_order(html))
     dest=a.output/day.strftime("%Y%m%d")/f"{v:02}-{r:02}.json"
