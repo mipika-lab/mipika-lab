@@ -12,6 +12,8 @@ on:
       - 'scripts/test-exhibition-rating.mjs'
       - 'scripts/test_exhibition.py'
       - 'scripts/build_analysis.py'
+      - 'scripts/meeting_st.py'
+      - 'scripts/test_meeting_st.py'
       - 'scripts/collect_exhibition.py'
       - 'scripts/plan_exhibition.py'
       - 'scripts/test_plan_exhibition.py'
@@ -120,6 +122,8 @@ jobs:
         run: node scripts/test-qualification-notice.mjs
       - name: All-venue data coverage regression
         run: python3 scripts/test_audit_all_venues.py
+      - name: Meeting ST regression
+        run: python3 scripts/test_meeting_st.py
       - name: Daily data pipeline syntax
         run: python3 -m py_compile scripts/build_daily_race_data.py scripts/import_all_programs.py scripts/collect_results.py scripts/parse_program.py scripts/audit_all_venues.py
       - name: Daily local runner syntax
