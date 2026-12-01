@@ -61,6 +61,25 @@ def summarize(rows):
         st_samples=len(starts),denominator="classified_finishes", patterns=outcome_patterns(rows),
         recent_finishes=[dict(date=e["_date"],venue=e["_venue"],race=e["_race"],finish=e.get("finish"),status=e.get("finish_status")) for e in sorted(rows,key=lambda e:(e["_date"],e["_race"],e["_venue"]),reverse=True)[:10]])
 
+def course_adjusted_performance(rows, prior_courses):
+    """Compare each classified finish to that racer's same-course history on other motors."""
+    residuals=[]
+    for e in rows:
+        c=e.get("course")
+        f=e.get("finish")
+        if type(c) is not int or not 1<=c<=6 or type(f) is not int or not 1<=f<=6:
+            continue
+        day=dt.date.fromisoformat(e["_date"])
+        prior=[x for x in prior_courses.get((str(e["registration"]),c),[])
+               if day-dt.timedelta(days=365)<=dt.date.fromisoformat(x["_date"])<day
+               and (x["_venue"],x.get("motor_number"))!=(e["_venue"],e.get("motor_number"))
+               and type(x.get("finish")) is int and 1<=x["finish"]<=6]
+        if len(prior)<10:
+            continue
+        expected=sum(x["finish"]<=2 for x in prior)/len(prior)
+        residuals.append(float(f<=2)-expected)
+    return dict(samples=len(residuals), mean_top2_residual=round(sum(residuals)/len(residuals),4) if residuals else None)
+
 def data_rating(stats):
     """Provisional descriptive score, not an isolated estimate of motor power."""
     out=dict(method="historical_proxy_v1",departure=None,acceleration=None,stretch=None,turn=None,overall=None)
@@ -85,7 +104,7 @@ def data_rating(stats):
     out["status"]="provisional"
     return out
 
-def motor_summary(rows, since, as_of):
+def motor_summary(rows, since, as_of, prior_courses=None):
     if since is None:
         return {"status":"exchange_date_unverified"}
     rows=[e for e in rows if since <= dt.date.fromisoformat(e["_date"]) < as_of]
@@ -104,8 +123,9 @@ def motor_summary(rows, since, as_of):
                   exhibition_time=e.get("exhibition_time"),exhibition_rank=e.get("_exhibition_rank"))
              for e in ordered]
     covered=stats(rows)
+    adjusted=course_adjusted_performance(rows,prior_courses or {})
     return {"status":"verified_cycle", "cycle_start":since.isoformat(), "covered":covered,
-            "ai_rating":data_rating(covered),
+            "ai_rating":data_rating(covered), "course_adjusted":adjusted,
             "last_30_days":stats(recent),"previous_record":history[0] if history else None,
             "usage_history":history,"usage_history_scope":"verified_cycle_before_target_date",
             "first_observed_date":history[-1]["date"] if history else None,
@@ -119,13 +139,14 @@ def build(programs,results,as_of,days=365,motor_cycles=None):
     local=defaultdict(list)
     dates=set()
     motors=defaultdict(list)
+    prior_courses=defaultdict(list)
     motor_cycles=motor_cycles or {}
     for day,d in results:
         if day>=as_of: continue
         in_window=day>=start
         cycle=motor_cycles.get(d['venue'])
         in_cycle=cycle is not None and day>=cycle
-        if not (in_window or in_cycle): continue
+        if day<min([start]+list(motor_cycles.values()))-dt.timedelta(days=365): continue
         if in_window: dates.add(day)
         winners=[e for e in d["entries"] if e.get("finish")==1]
         winner=winners[0] if len(winners)==1 else {}
@@ -140,6 +161,8 @@ def build(programs,results,as_of,days=365,motor_cycles=None):
             if in_cycle and type(m) is int and m>0 and e.get("start_status")!="absent":
                 motors[d["venue"],m].append(e)
             c=e.get("course")
+            if type(c) is int and 1<=c<=6:
+                prior_courses[reg,c].append(e)
             if in_window and type(c) is int and 1<=c<=6:
                 courses[reg,c].append(e)
                 local[reg,d["venue"],c].append(e)
@@ -149,7 +172,7 @@ def build(programs,results,as_of,days=365,motor_cycles=None):
         for e in d["entries"]:
             reg=str(e["registration"]); lane=e["lane"]
             entries.append(dict(lane=lane,registration=reg,motor_number=e.get('motor_number'),
-                motor_history=motor_summary(motors[d["venue"],e.get("motor_number")],motor_cycles.get(d["venue"]),as_of),
+                motor_history=motor_summary(motors[d["venue"],e.get("motor_number")],motor_cycles.get(d["venue"]),as_of,prior_courses),
                 overall=summarize(overall[reg]),
                 assumed_course=summarize(courses[reg,lane]),
                 local_assumed_course=summarize(local[reg,d["venue"],lane])))
