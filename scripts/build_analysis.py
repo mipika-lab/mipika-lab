@@ -58,7 +58,8 @@ def summarize(rows):
         top2=round(100*sum(x<=2 for x in finishes)/n,2) if n else None,
         top3=round(100*sum(x<=3 for x in finishes)/n,2) if n else None,
         wins=sum(x==1 for x in finishes),average_st=round(sum(starts)/len(starts),3) if starts else None,
-        st_samples=len(starts),denominator="classified_finishes", patterns=outcome_patterns(rows))
+        st_samples=len(starts),denominator="classified_finishes", patterns=outcome_patterns(rows),
+        recent_finishes=[dict(date=e["_date"],venue=e["_venue"],race=e["_race"],finish=e.get("finish"),status=e.get("finish_status")) for e in sorted(rows,key=lambda e:(e["_date"],e["_race"],e["_venue"]),reverse=True)[:10]])
 
 def build(programs,results,as_of,days=365):
     if days<1: raise ValueError("days must be positive")
@@ -73,7 +74,7 @@ def build(programs,results,as_of,days=365):
         winners=[e for e in d["entries"] if e.get("finish")==1]
         winner=winners[0] if len(winners)==1 else {}
         for entry in d["entries"]:
-            e=dict(entry, _winner_course=winner.get("course"), _winner_method=d.get("winning_method") if winner else None)
+            e=dict(entry, _date=day.isoformat(), _venue=d["venue"], _race=d["race"], _winner_course=winner.get("course"), _winner_method=d.get("winning_method") if winner else None)
             reg=str(e["registration"])
             overall[reg].append(e)
             c=e.get("course")
