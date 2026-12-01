@@ -12,6 +12,7 @@ export async function stageWithNotice({source,root,queue,now=Date.now(),allowPub
  let old=null;
  try{old=JSON.parse(await readFile(target,"utf8"));}catch(e){if(e.code!=="ENOENT")throw e;}
  const notice=qualificationNotice(old,current,now);
+ const snapshot_hash=createHash("sha256").update(JSON.stringify(current)).digest("hex");
  // Serialize the staging and queue operations in the caller. A candidate is not a sent message.
  // Persist an undeliverable prepared candidate before staging so a queue failure cannot lose the change.
  let staged=target;
@@ -20,12 +21,12 @@ export async function stageWithNotice({source,root,queue,now=Date.now(),allowPub
   await mkdir(queue,{recursive:true});
   candidate=join(queue,createHash("sha256").update(notice.key).digest("hex")+".json");
   const tmp=candidate+"."+randomUUID()+".tmp";
-  try{await writeFile(tmp,JSON.stringify({...notice,delivery_status:"prepared"},null,2)+"\n",{flag:"wx"});await rename(tmp,candidate);}finally{await unlink(tmp).catch(e=>{if(e.code!=="ENOENT")throw e;});}
+  try{await writeFile(tmp,JSON.stringify({...notice,snapshot_hash,delivery_status:"prepared"},null,2)+"\n",{flag:"wx"});await rename(tmp,candidate);}finally{await unlink(tmp).catch(e=>{if(e.code!=="ENOENT")throw e;});}
  }
  staged=await stageQualification({source,root,now,allowPublication:true});
  if(candidate){
   const tmp=candidate+"."+randomUUID()+".tmp";
-  try{await writeFile(tmp,JSON.stringify({...notice,delivery_status:"pending"},null,2)+"\n",{flag:"wx"});await rename(tmp,candidate);}finally{await unlink(tmp).catch(e=>{if(e.code!=="ENOENT")throw e;});}
+  try{await writeFile(tmp,JSON.stringify({...notice,snapshot_hash,delivery_status:"pending"},null,2)+"\n",{flag:"wx"});await rename(tmp,candidate);}finally{await unlink(tmp).catch(e=>{if(e.code!=="ENOENT")throw e;});}
  }
  return {status:"staged",target:staged,candidate};
 }
