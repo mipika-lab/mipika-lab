@@ -35,11 +35,11 @@ def main():
     p.add_argument("--end",type=dt.date.fromisoformat,required=True)
     p.add_argument("--cache",type=Path,default=Path(".local/k-archives"))
     p.add_argument("--output",type=Path,default=Path(".local/results"))
-    p.add_argument("--venue",type=int,default=13)
+    p.add_argument("--venue",type=int,default=13,help="Venue 1–24; 0 imports all venues")
     p.add_argument("--allow-download",action="store_true",help="Enable only after confirming source usage conditions")
     a=p.parse_args()
     today=dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
-    if not 1<=a.venue<=24 or a.start>a.end or a.end>=today:
+    if not 0<=a.venue<=24 or a.start>a.end or a.end>=today:
         p.error("invalid venue or date range (completed dates only)")
     from parse_results import parse
     report=[]
@@ -52,10 +52,10 @@ def main():
                     raise ValueError("archive not cached; download not enabled")
                 path=acquire(day,a.cache)
             records=parse(unpack(path,day),day.isoformat())
-            selected=[(v,r,d) for (v,r),d in records.items() if v==a.venue]
+            selected=[(v,r,d) for (v,r),d in records.items() if a.venue==0 or v==a.venue]
             for v,r,d in selected:
                 atomic(a.output/day.strftime("%Y%m%d")/f"{v:02}-{r:02}.json",(json.dumps(d,ensure_ascii=False,indent=2)+"\n").encode())
-            report.append(dict(date=day.isoformat(),status="parsed" if selected else "venue_not_present",races=len(selected)))
+            report.append(dict(date=day.isoformat(),status="parsed" if selected else "venue_not_present",races=len(selected),venue_counts={str(v):sum(x[0]==v for x in selected) for v in range(1,25)}))
         except Exception as e:
             report.append(dict(date=day.isoformat(),status="failed",error=str(e)))
         day+=dt.timedelta(days=1)
