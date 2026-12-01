@@ -8,8 +8,9 @@ export function qualificationChange(previous,current){
  const before=combos(previous),after=combos(current);
  const gained=[...after].filter(x=>!before.has(x)).length,lost=[...before].filter(x=>!after.has(x)).length;
  const rankDelta=previous.rank-current.rank,pointDelta=current.q.required_points-previous.q.required_points;
- if(!gained&&!lost&&!rankDelta&&!pointDelta&&previous.tie===current.tie)return null;
- return {key:[current.meeting_id,current.date,current.venue,current.observed_at].join(":"),status:"provisional",rank_delta:rankDelta,required_points_delta:pointDelta,conditions:gained&&lost?"changed":gained?"eased":lost?"tightened":"unchanged",gained,lost,tie:current.tie};
+ const borderChanged=Number.isFinite(previous.border_rate)&&Number.isFinite(current.border_rate)&&Math.abs(previous.border_rate-current.border_rate)>1e-9;
+ if(!gained&&!lost&&!rankDelta&&!pointDelta&&!borderChanged&&previous.tie===current.tie)return null;
+ return {key:[current.meeting_id,current.date,current.venue,current.observed_at].join(":"),status:"provisional",rank_delta:rankDelta,required_points_delta:pointDelta,conditions:gained&&lost?"changed":gained?"eased":lost?"tightened":"unchanged",gained,lost,border_changed:borderChanged,tie:current.tie};
 }
 // Local decision only. A caller must supply confirmed result IDs and current source permissions.
 export function shouldRefreshStandings({active,now,lastCheckedAt,lastResultKey,resultKey,intervalMs=60000}){
