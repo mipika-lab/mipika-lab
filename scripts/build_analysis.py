@@ -4,6 +4,7 @@ import datetime as dt
 import json
 import math
 import re
+import unicodedata
 from collections import defaultdict
 from pathlib import Path
 from parse_racer_sex import composition
@@ -159,6 +160,33 @@ def high_grade_days():
             day+=dt.timedelta(days=1)
     return selected-ambiguous, ambiguous
 
+def calendar_title(value):
+    return re.sub(r"[^\w]", "", unicodedata.normalize("NFKC", value or "")).replace("_","")
+
+def event_index(filename):
+    path=Path(__file__).resolve().parent.parent/"data/metadata"/filename
+    out=defaultdict(list)
+    for event in json.loads(path.read_text(encoding="utf-8"))["events"]:
+        day=dt.date.fromisoformat(event["start"])
+        end=dt.date.fromisoformat(event["end"])
+        while day<=end:
+            out[day,event["venue"]].append(event)
+            day+=dt.timedelta(days=1)
+    return out
+
+def title_matches(event,title):
+    t=calendar_title(title)
+    if not t: return False
+    if event.get("category")=="AL":
+        return "オールレディース" in t or t.startswith("AL")
+    if event.get("category")=="VS":
+        number=re.search(r"第(\d+)戦",event["title"])
+        return bool(number and ("ヴィーナス" in t or t.startswith("VS")) and ("第"+number.group(1)+"戦") in t)
+    name=calendar_title(event["title"])
+    if name=="グランプリグランプリシリーズ":
+        return "グランプリ" in t
+    return bool(name and name in t)
+
 def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,meeting_calendars=None,racer_roster=None):
     if days<1: raise ValueError("days must be positive")
     start=as_of-dt.timedelta(days=days)
@@ -168,6 +196,11 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
     escape_courses=defaultdict(list)
     graded_courses=defaultdict(list)
     graded_days, ambiguous_grade_days=high_grade_days()
+    grade_index=event_index('high_grade_calendar.json')
+    women_index=event_index('women_meeting_calendar.json')
+    calendar_counts=defaultdict(int)
+    calendar_women_courses=defaultdict(list)
+    calendar_grade_courses=defaultdict(list)
     composition_courses=defaultdict(list)
     composition_counts=defaultdict(int)
     dates=set()
@@ -191,6 +224,17 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
         if in_window: composition_counts[category or 'unknown']+=1
         meeting_category=meeting_categories.get((day,d['venue'],d['race']),'unknown')
         if in_window: meeting_counts[meeting_category]+=1
+        key=(day,d["venue"])
+        title=d.get("meeting_title")
+        grade_match=key in graded_days and any(title_matches(x,title) for x in grade_index.get(key,[]) if x["grade"] in ("SG","PG1","G1") and not x["ambiguous_race_grade"])
+        women_match=meeting_category=="women_observed_day" and any(not x.get("ambiguous") and title_matches(x,title) for x in women_index.get(key,[]))
+        if in_window:
+            if grade_match: calendar_counts["grade_matched"]+=1
+            elif key in graded_days: calendar_counts["grade_title_unmatched"]+=1
+            if key in ambiguous_grade_days: calendar_counts["grade_ambiguous"]+=1
+            if women_match: calendar_counts["women_matched"]+=1
+            elif key in women_index: calendar_counts["women_unmatched"]+=1
+            elif meeting_category=="women_observed_day": calendar_counts["women_not_in_calendar"]+=1
         winners=[e for e in d["entries"] if e.get("finish")==1]
         winner=winners[0] if len(winners)==1 else {}
         exhibition=[x["exhibition_time"] for x in d["entries"] if type(x.get("exhibition_time")) in (int,float) and math.isfinite(x["exhibition_time"]) and x["exhibition_time"]>0]
@@ -213,6 +257,8 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
                 local[reg,d["venue"],c].append(e)
                 if (day,d["venue"]) in graded_days:
                     graded_courses[reg,c].append(e)
+                if grade_match and e.get('start_status')!='absent': calendar_grade_courses[reg,c].append(e)
+                if women_match and e.get('start_status')!='absent': calendar_women_courses[reg,c].append(e)
                 if meeting_category in ('mixed','women_observed_day'):
                     meeting_courses[meeting_category,reg,c].append(e)
                 if category in ('women','mixed'):
@@ -260,6 +306,8 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
                 mixed_courses={str(c):summarize(composition_courses['mixed',reg,c]) for c in range(1,7)} if racer_roster else None,
                 observed_mixed_meeting_courses={str(c):summarize(meeting_courses['mixed',reg,c]) for c in range(1,7)} if racer_roster else None,
                 observed_women_meeting_courses={str(c):summarize(meeting_courses['women_observed_day',reg,c]) for c in range(1,7)} if racer_roster else None,
+                calendar_women_courses={str(c):summarize(calendar_women_courses[reg,c]) for c in range(1,7)} if racer_roster else None,
+                calendar_high_grade_courses={str(c):summarize(calendar_grade_courses[reg,c]) for c in range(1,7)},
                 candidate_high_grade_courses={str(c):summarize(graded_courses[reg,c]) for c in range(1,7)},
                 assumed_course=summarize(courses[reg,lane]),
                 local_assumed_course=summarize(local[reg,d["venue"],lane])))
@@ -268,6 +316,7 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
             available_result_days=len(dates),course_basis="actual_result_course",
             composition_basis='actual_participant_sex_not_meeting_type',composition_race_counts=dict(composition_counts),
             high_grade_scope="candidate_calendar_not_independently_verified",
+            calendar_match_basis="date_venue_title_and_women_observation_excludes_ambiguous_grades",calendar_match_counts=dict(calendar_counts),
             observed_meeting_basis='observed_participants_and_reviewed_program_days_before_target_date_not_official_eligibility',observed_meeting_race_counts=dict(meeting_counts),
             entries=entries)
 
