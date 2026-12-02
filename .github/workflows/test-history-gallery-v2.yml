@@ -1,6 +1,9 @@
 name: V2 History Append and Gallery Browser
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ['gallery-admin.html','gallery/**','.github/workflows/test-history-gallery-v2.yml']
   push:
     branches: [redesign-v2]
     paths:
@@ -13,6 +16,7 @@ permissions:
   contents: read
 jobs:
   append-history:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -69,8 +73,12 @@ jobs:
               browser=getattr(p,os.environ['BROWSER']).launch()
               page=browser.new_page(viewport={'width':393,'height':852},is_mobile=True,has_touch=True,accept_downloads=True)
               page.goto(Path('gallery-admin.html').resolve().as_uri())
+              assert page.locator('#publishLink').get_attribute('aria-disabled')=='true'
+              page.locator('#rights').check()
+              assert page.locator('#publishLink').get_attribute('aria-disabled')=='false'
               page.locator('#files').set_input_files([{'name':'test.jpg','mimeType':'image/jpeg','buffer':data.getvalue()},{'name':'other.jpg','mimeType':'image/jpeg','buffer':data.getvalue()}])
               assert page.locator('#preview img').count()==2
+              assert page.locator('#publishLink').get_attribute('aria-disabled')=='true'
               page.get_by_role('button',name='圧縮して保存（JPEG）').first.click()
               link=page.get_by_text('圧縮済み写真を保存',exact=False).first
               link.wait_for()
@@ -78,7 +86,7 @@ jobs:
                   link.click()
               out=Image.open(download.value.path())
               assert out.size==(1600,1200) and not out.getexif()
-              assert page.get_by_role('link',name='GitHubで写真・動画を追加').get_attribute('href').endswith('/upload/redesign-v2/gallery')
+              assert page.get_by_role('link',name='GitHubで写真・動画を追加').get_attribute('href').endswith('/upload/main/gallery')
               browser.close()
           print('PASS: mobile viewport, multiple photos, JPEG resize, metadata removal, authenticated upload link')
           PY
@@ -100,13 +108,13 @@ jobs:
           for f in photos:
               with Image.open(f) as im: im.verify()
           html=Path('index.html').read_text()
-          script=re.search(r'<script id="gallery-script">([\\s\\S]*?)</script>',html).group(1)
+          script=re.search(r'<script id="gallery-script">(.*?)</script>',html,re.S).group(1)
           shell='<button class="gallery-filter" data-kind="all">all</button><button class="gallery-filter" data-kind="photo">photo</button><span id="gallery-count"></span><div id="gallery-grid"></div><dialog id="gallery-viewer"><button id="gallery-close">close</button><div id="gallery-viewer-body"></div></dialog><script>'+script+'</script>'
           with sync_playwright() as p:
               browser=p.chromium.launch()
               page=browser.new_page(viewport={'width':390,'height':844})
               page.route('https://preview.invalid/',lambda r:r.fulfill(content_type='text/html',body=shell))
-              page.route('https://api.github.com/repos/**',lambda r:r.fulfill(json=[dict(type='file',name=f.name,download_url='https://preview.invalid/gallery/'+f.name) for f in photos]) if 'ref=redesign-v2' in r.request.url else r.abort())
+              page.route('https://api.github.com/repos/**',lambda r:r.fulfill(json=[dict(type='file',name=f.name,download_url='https://preview.invalid/gallery/'+f.name) for f in photos]) if 'ref=main' in r.request.url else r.abort())
               page.route('https://preview.invalid/gallery/**',lambda r:r.fulfill(path=str(Path('gallery')/r.request.url.rsplit('/',1)[-1])))
               page.goto('https://preview.invalid/')
               page.locator('.gallery-card').first.wait_for()
@@ -114,5 +122,5 @@ jobs:
               page.locator('.gallery-card button').first.click()
               page.wait_for_function("document.querySelector('#gallery-viewer-body img').naturalWidth>0")
               browser.close()
-          print('PASS: uploaded repository images decode and gallery listing/viewer work with development branch fixture')
+          print('PASS: uploaded repository images decode and gallery listing/viewer work with production branch fixture')
           PY
