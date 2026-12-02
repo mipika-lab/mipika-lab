@@ -14,6 +14,10 @@ class CoverageTest(unittest.TestCase):
             targets=c.select_targets(rows,DAY,NOW)
         self.assertEqual(len(targets),48)
         self.assertEqual({r["venue"] for r in targets},set(range(1,25)))
+    def test_extended_window(self):
+        rows=[row(1,1,"12:05"),row(1,2,"12:25"),row(1,3,"12:31")]
+        with patch.object(c,"exhibition_status",return_value="pending"):
+            self.assertEqual(c.select_targets(rows,DAY,NOW),rows[:2])
     def test_completed_second_race_skipped(self):
         rows=[row(1,1,"12:05"),row(1,2,"12:14"),row(1,3,"11:59")]
         with patch.object(c,"exhibition_status",return_value="complete"):
