@@ -147,6 +147,7 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
     overall=defaultdict(list)
     courses=defaultdict(list)
     local=defaultdict(list)
+    escape_courses=defaultdict(list)
     dates=set()
     motors=defaultdict(list)
     prior_courses=defaultdict(list)
@@ -181,6 +182,8 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
             if in_window and type(c) is int and 1<=c<=6:
                 courses[reg,c].append(e)
                 local[reg,d["venue"],c].append(e)
+                if winner.get('course') == 1 and d.get('winning_method') == '逃げ':
+                    escape_courses[reg,c].append(e)
     for day,d in programs:
         if day!=as_of: continue
         entries=[]
@@ -217,6 +220,7 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
                 overall=summarize(overall[reg]),
                 courses={str(c):summarize(courses[reg,c]) for c in range(1,7)},
                 local_courses={str(c):summarize(local[reg,d["venue"],c]) for c in range(1,7)},
+                escape_courses={str(c):summarize(escape_courses[reg,c]) for c in range(1,7)},
                 assumed_course=summarize(courses[reg,lane]),
                 local_assumed_course=summarize(local[reg,d["venue"],lane])))
         yield dict(schema_version=1,date=day.isoformat(),venue=d["venue"],race=d["race"],
