@@ -1,0 +1,61 @@
+name: Historical exhibition backfill
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: Maximum race requests per batch
+        default: '48'
+      days:
+        description: History days (1-365)
+        default: '365'
+permissions:
+  contents: read
+concurrency:
+  group: historical-exhibition-backfill
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install beautifulsoup4==4.13.4
+      - run: sudo apt-get update && sudo apt-get install -y libarchive13t64
+      - uses: actions/cache/restore@v4
+        with:
+          path: .local/k-archives
+          key: historical-results-${{ github.run_id }}
+          restore-keys: results-
+          fail-on-cache-miss: true
+      - uses: actions/cache@v4
+        with:
+          path: .local/historical-exhibition
+          key: historical-exhibition-${{ github.run_id }}
+          restore-keys: historical-exhibition-
+      - name: Import existing archives only
+        run: |
+          python - <<'PY'
+          import datetime as dt,subprocess
+          from pathlib import Path
+          today=dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
+          for i in range(1,366):
+              day=today-dt.timedelta(days=i)
+              if (Path(".local/k-archives")/day.strftime("k%y%m%d.lzh")).exists():
+                  subprocess.run(["python","scripts/collect_results.py","--start",str(day),"--end",str(day),"--venue","0","--quarantine-incomplete"],check=True)
+          PY
+      - name: Collect a bounded historical batch
+        env:
+          LIMIT: ${{ inputs.limit }}
+          DAYS: ${{ inputs.days }}
+        run: python scripts/backfill_historical_exhibition.py --limit "$LIMIT" --days "$DAYS" --allow-download
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: historical-exhibition-review
+          path: .local/historical-exhibition/
+          include-hidden-files: true
+          if-no-files-found: warn
