@@ -716,14 +716,32 @@ let entries=[],filter='all';
 function metadata(n){const m=/^(\d{4}-\d{2}-\d{2})_(photo|video|event)_(?:(.*?)_)?([a-f0-9]{12})_(\d{3,})\.(?:jpg|mp4)$/i.exec(n);return m?{date:m[1],category:m[2],title:(m[3]||"").replace(/_/g," "),index:Number(m[5])}:{date:"",category:"",title:n.replace(/\.[^.]+$/,"").replace(/[_-]+/g," "),index:0};}
 const label=item=>[item.title||({photo:"写真",video:"動画",event:"イベント"})[item.category]||"ギャラリー",item.date.replace(/-/g,"/")].filter(Boolean).join(" ｜ ");
 function showState(msg){grid.replaceChildren();const p=document.createElement('p');p.className='gallery-state';p.textContent=msg;grid.append(p);}
-function openItem(item){
+let playbackGeneration=0,playbackURL=null;
+async function restoreVideo(item){
+ const response=await fetch(item.url,{cache:"no-store"});if(!response.ok)throw Error("動画情報取得失敗");
+ const d=await response.json(),prefix=item.name+".part";
+ if(d.version!==1||d.type!=="video/mp4"||!Number.isInteger(d.size)||d.size<1||d.size>25*1024*1024||!Array.isArray(d.parts)||!d.parts.length||d.parts.length>67)throw Error("動画情報不正");
+ const buffers=[];let total=0;
+ for(let i=0;i<d.parts.length;i++){
+  const p=d.parts[i];if(p.name!==prefix+String(i).padStart(3,"0")||!Number.isInteger(p.size)||p.size<1||p.size>384*1024||!/^[a-f0-9]{40}$/.test(p.sha))throw Error("分割情報不正");
+  const u=new URL(encodeURIComponent(p.name),new URL(item.url,location.href));
+  const r=await fetch(u);if(!r.ok)throw Error("動画取得失敗 "+(i+1));const b=await r.arrayBuffer();if(b.byteLength!==p.size)throw Error("動画サイズ不一致");
+  const header=new TextEncoder().encode("blob "+b.byteLength+"\0"),bytes=new Uint8Array(header.length+b.byteLength);bytes.set(header);bytes.set(new Uint8Array(b),header.length);
+  const sha=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-1",bytes)),v=>v.toString(16).padStart(2,"0")).join("");if(sha!==p.sha)throw Error("動画データ不一致");
+  buffers.push(b);total+=b.byteLength;
+ }
+ if(total!==d.size)throw Error("動画全体サイズ不一致");return new Blob(buffers,{type:"video/mp4"});
+}
+async function openItem(item){
+ const generation=++playbackGeneration;if(playbackURL){URL.revokeObjectURL(playbackURL);playbackURL=null;}
  viewerBody.replaceChildren();
  const media=document.createElement(item.kind==='photo'?'img':'video');
- media.src=item.url;
+ if(!item.chunked)media.src=item.url;
  if(item.kind==='photo'){media.alt=label(item);}else{media.controls=true;media.playsInline=true;media.autoplay=false;}
  viewerBody.append(media);
  const title=document.createElement('p');title.className='gallery-viewer-title';title.textContent=label(item);viewerBody.append(title);
  if(typeof viewer.showModal==='function')viewer.showModal();else viewer.setAttribute('open','');
+ if(item.chunked){title.textContent='動画読み込み中…';try{const blob=await restoreVideo(item);if(generation!==playbackGeneration)return;playbackURL=URL.createObjectURL(blob);media.src=playbackURL;title.textContent=label(item);}catch(e){if(generation===playbackGeneration)title.textContent=e.message;}}
 }
 function render(){
  document.querySelectorAll('.gallery-filter').forEach(b=>b.classList.toggle('selected',b.dataset.kind===filter));
@@ -746,14 +764,14 @@ function render(){
 }
 document.querySelectorAll('.gallery-filter').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.kind;render();}));
 document.getElementById('gallery-close').addEventListener('click',()=>viewer.close());
-viewer.addEventListener('close',()=>{const v=viewerBody.querySelector('video');if(v)v.pause();viewerBody.replaceChildren();});
+viewer.addEventListener('close',()=>{playbackGeneration++;if(playbackURL){URL.revokeObjectURL(playbackURL);playbackURL=null;}const v=viewerBody.querySelector('video');if(v)v.pause();viewerBody.replaceChildren();});
 fetch(API,{headers:{'Accept':'application/vnd.github+json'}})
  .then(r=>{if(!r.ok)throw Error('GitHub API '+r.status);return r.json();})
  .catch(()=>fetch('./gallery/manifest.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Gallery manifest '+r.status);return r.json();}))
  .then(files=>{
   if(!Array.isArray(files))throw Error('folder');
-  entries=files.filter(f=>f.type==='file'&&(photoExt.test(f.name)||videoExt.test(f.name)))
-    .map(f=>({name:f.name,url:f.download_url,kind:photoExt.test(f.name)?'photo':'video',...metadata(f.name)}))
+  entries=files.filter(f=>f.type==='file'&&(photoExt.test(f.name)||videoExt.test(f.name)||/\.mp4\.json$/i.test(f.name)))
+    .map(f=>{const chunked=/\.mp4\.json$/i.test(f.name),name=chunked?f.name.slice(0,-5):f.name;return {name,url:f.download_url,chunked,kind:photoExt.test(name)?'photo':'video',...metadata(name)};})
     .sort((a,b)=>b.date.localeCompare(a.date)||a.index-b.index||b.name.localeCompare(a.name,'ja'));
   render();
  })
