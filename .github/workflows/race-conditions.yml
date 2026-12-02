@@ -19,6 +19,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: node --check race-conditions.js
+      - run: node scripts/test_race_wind.cjs
+      - run: python scripts/test_water_weather_v2.py
       - run: python -m py_compile scripts/collect_race_conditions.py
   collect:
     needs: test

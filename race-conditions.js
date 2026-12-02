@@ -1,3 +1,10 @@
+// Direction codes: 1 up, 5 right, 9 down, 13 left; 17 calm.
+// Source: https://mameken.net/column007/ (independent inspection; live official comparison pending).
+function officialWindAngle(code,speed){
+ if(typeof speed!=="number"||!Number.isFinite(speed)||speed<=0||speed>60)return null;
+ const m=typeof code==="string"&&/^is-wind(1[0-6]|[1-9])$/.exec(code);
+ return m?((Number(m[1])-1)*22.5+180)%360:null;
+}
 (()=>{"use strict";
 const p=new URLSearchParams(location.search),day=p.get("date")||new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()),venue=Number(p.get("venue")),race=Number(p.get("race"));
 const w=document.getElementById("raceWeather"),t=document.getElementById("raceTide");
@@ -22,7 +29,9 @@ const r=matches[0],a=r.water_weather,b=r.tide_context;
 clearPanel();w.textContent="気象情報未取得";t.textContent="参考潮汐未取得";
 if(a?.source==="boatrace.jp"&&a.date===day&&a.venue===venue&&a.requested_race===race&&Number.isInteger(a.observation_race)&&a.observation_race>=1&&a.observation_race<=race&&num(a.wind_speed_mps,0,60)&&Number.isFinite(Date.parse(a.collected_at))&&Date.parse(a.collected_at)<=Date.now()&&Date.parse(a.collected_at)>=Date.parse(day+"T00:00:00+09:00")){
 const dir=a.wind_speed_mps===0?"無風":({headwind:"向かい風",tailwind:"追い風",left_crosswind:"左横風",right_crosswind:"右横風"})[a.relative_wind]||"風向未確認";
-field("weatherObservation",a.observation_race+"R時点");field("weatherSpeed",a.wind_speed_mps+" m/s");field("weatherWave","波高 "+fmt(a.wave_height_cm,0,100," cm"));field("weatherAir","気温 "+fmt(a.air_temperature_c,-50,60,"℃"));field("weatherWater","水温 "+fmt(a.water_temperature_c,-10,60,"℃"));field("weatherUnknown",a.wind_speed_mps===0?"無風":dir);w.textContent=a.observation_race+"R時点｜"+dir+" "+a.wind_speed_mps+" m/s｜波高 "+fmt(a.wave_height_cm,0,100," cm")+"｜気温 "+fmt(a.air_temperature_c,-50,60,"℃")+"｜水温 "+fmt(a.water_temperature_c,-10,60,"℃")+(a.observation_race!==race?"（対象Rとは異なる観測）":"");
+field("weatherObservation",a.observation_race+"R時点");field("weatherSpeed",a.wind_speed_mps+" m/s");field("weatherWave","波高 "+fmt(a.wave_height_cm,0,100," cm"));field("weatherAir","気温 "+fmt(a.air_temperature_c,-50,60,"℃"));field("weatherWater","水温 "+fmt(a.water_temperature_c,-10,60,"℃"));field("weatherUnknown",a.wind_speed_mps===0?"無風":dir);
+const angle=officialWindAngle(a.wind_icon_code,a.wind_speed_mps);
+if(angle!==null){const arrow=document.getElementById("weatherArrow");arrow?.setAttribute("transform","rotate("+angle+" 90 31)");arrow?.setAttribute("visibility","visible");field("weatherUnknown","");}w.textContent=a.observation_race+"R時点｜"+dir+" "+a.wind_speed_mps+" m/s｜波高 "+fmt(a.wave_height_cm,0,100," cm")+"｜気温 "+fmt(a.air_temperature_c,-50,60,"℃")+"｜水温 "+fmt(a.water_temperature_c,-10,60,"℃")+(a.observation_race!==race?"（対象Rとは異なる観測）":"");
 }
 if(b?.source==="JMA"&&b.reference_only===true&&b.kind==="prediction"&&b.date===day&&b.venue===venue&&typeof b.station_name==="string"&&b.at===day+"T"+v.races?.[String(race)]+":00+09:00"){
 const trend=({rising:"上げ潮",falling:"下げ潮",flat:"横ばい"})[b.trend]||"潮の動き未確認";
