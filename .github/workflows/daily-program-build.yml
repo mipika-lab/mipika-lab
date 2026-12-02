@@ -29,6 +29,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Test motor cycle boundaries
+        run: python scripts/test_motor_cycle_boundaries.py
       - name: Install archive library
         run: sudo apt-get update && sudo apt-get install -y libarchive13t64
       - name: Restore completed-day archive cache
