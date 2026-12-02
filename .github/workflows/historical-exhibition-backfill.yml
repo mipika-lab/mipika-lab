@@ -9,7 +9,7 @@ on:
         default: '288'
       days:
         description: History days (1-365)
-        default: '365'
+        default: '90'
 permissions:
   contents: read
 concurrency:
@@ -39,12 +39,14 @@ jobs:
           key: historical-exhibition-${{ github.run_id }}
           restore-keys: historical-exhibition-
       - name: Import existing archives only
+        env:
+          DAYS: ${{ inputs.days || '90' }}
         run: |
           python - <<'PY'
-          import datetime as dt,subprocess
+          import datetime as dt,subprocess,os
           from pathlib import Path
           today=dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
-          for i in range(1,366):
+          for i in range(1,int(os.environ.get('DAYS','90'))+1):
               day=today-dt.timedelta(days=i)
               if (Path(".local/k-archives")/day.strftime("k%y%m%d.lzh")).exists():
                   subprocess.run(["python","scripts/collect_results.py","--start",str(day),"--end",str(day),"--venue","0","--quarantine-incomplete"],check=True)
@@ -52,7 +54,7 @@ jobs:
       - name: Collect a bounded historical batch
         env:
           LIMIT: ${{ inputs.limit || '288' }}
-          DAYS: ${{ inputs.days || '365' }}
+          DAYS: ${{ inputs.days || '90' }}
         run: python scripts/backfill_historical_exhibition.py --limit "$LIMIT" --days "$DAYS" --allow-download
       - uses: actions/upload-artifact@v4
         if: always() && github.event_name == 'workflow_dispatch'
