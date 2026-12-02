@@ -7,6 +7,7 @@ import re
 from collections import defaultdict
 from pathlib import Path
 from parse_racer_sex import composition
+from meeting_composition import meeting_compositions
 from meeting_st import meeting_st, verified_meeting_start, reviewed_meeting_days, observed_meeting_prefix
 
 def read_races(root):
@@ -156,6 +157,9 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
     prior_courses=defaultdict(list)
     motor_cycles=motor_cycles or {}
     results=list(results)
+    meeting_categories=meeting_compositions(results,racer_roster or {},as_of)
+    meeting_courses=defaultdict(list)
+    meeting_counts=defaultdict(int)
     meeting_starts=meeting_starts or {}
     meeting_calendars=meeting_calendars or {}
     for day,d in results:
@@ -167,6 +171,8 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
         if in_window: dates.add(day)
         category=composition([e['registration'] for e in d['entries'] if e.get('start_status')!='absent'],racer_roster or {}) if in_window else None
         if in_window: composition_counts[category or 'unknown']+=1
+        meeting_category=meeting_categories.get((day,d['venue'],d['race']),'unknown')
+        if in_window: meeting_counts[meeting_category]+=1
         winners=[e for e in d["entries"] if e.get("finish")==1]
         winner=winners[0] if len(winners)==1 else {}
         exhibition=[x["exhibition_time"] for x in d["entries"] if type(x.get("exhibition_time")) in (int,float) and math.isfinite(x["exhibition_time"]) and x["exhibition_time"]>0]
@@ -187,6 +193,8 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
             if in_window and type(c) is int and 1<=c<=6:
                 courses[reg,c].append(e)
                 local[reg,d["venue"],c].append(e)
+                if meeting_category=='mixed':
+                    meeting_courses[reg,c].append(e)
                 if category in ('women','mixed'):
                     composition_courses[category,reg,c].append(e)
                 if winner.get('course') == 1 and d.get('winning_method') == '逃げ':
@@ -230,12 +238,14 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
                 escape_courses={str(c):summarize(escape_courses[reg,c]) for c in range(1,7)},
                 women_courses={str(c):summarize(composition_courses['women',reg,c]) for c in range(1,7)} if racer_roster else None,
                 mixed_courses={str(c):summarize(composition_courses['mixed',reg,c]) for c in range(1,7)} if racer_roster else None,
+                observed_mixed_meeting_courses={str(c):summarize(meeting_courses[reg,c]) for c in range(1,7)} if racer_roster else None,
                 assumed_course=summarize(courses[reg,lane]),
                 local_assumed_course=summarize(local[reg,d["venue"],lane])))
         yield dict(schema_version=1,date=day.isoformat(),venue=d["venue"],race=d["race"],
             history_start=start.isoformat(),history_end_exclusive=as_of.isoformat(),
             available_result_days=len(dates),course_basis="actual_result_course",
             composition_basis='actual_participant_sex_not_meeting_type',composition_race_counts=dict(composition_counts),
+            observed_meeting_basis='both_sexes_observed_before_target_date_not_official_eligibility',observed_meeting_race_counts=dict(meeting_counts),
             entries=entries)
 
 def main():
