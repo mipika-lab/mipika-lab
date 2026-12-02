@@ -1,9 +1,11 @@
 """Collect official daily tide extrema, not estimated water levels."""
 from urllib.request import Request,urlopen
 from parse_official_tide import parse_table
-URLS={14:"https://www.n14.jp/modules/datafile/?page=index_tide_table",19:"https://www.boatrace-shimonoseki.jp/modules/datafile/?page=index_tide_table",24:"https://www.omurakyotei.jp/sio/"}
+from collect_wakamatsu_tide import fetch_wakamatsu,INDEX
+URLS={20:INDEX,14:"https://www.n14.jp/modules/datafile/?page=index_tide_table",19:"https://www.boatrace-shimonoseki.jp/modules/datafile/?page=index_tide_table",24:"https://www.omurakyotei.jp/sio/"}
 
 def fetch_official(day,venue):
+    if venue==20:return fetch_wakamatsu(day)
     url=URLS[venue]
     with urlopen(Request(url,headers={"User-Agent":"MipikaLabTide/1.0"}),timeout=20) as res:
         if res.geturl()!=url: raise ValueError("redirect")
@@ -30,5 +32,5 @@ def attach_official(snapshot,loader=fetch_official):
         trend=None
         if len(extrema)==2 and extrema[0]["at"]<at<extrema[1]["at"]:
             trend="rising" if extrema[0]["kind"]=="low" else "falling"
-        r["official_tide"]=dict(p,at=at,trend=trend,source_url=URLS[v],source="racecourse",reference_only=True)
+        r["official_tide"]=dict(p,at=at,trend=trend,source_url=p.get("source_url",URLS[v]),source="racecourse",reference_only=True)
     return snapshot

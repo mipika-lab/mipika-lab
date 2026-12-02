@@ -24,6 +24,7 @@ jobs:
       - run: python scripts/test_water_weather_v2.py
       - run: python scripts/test_parse_official_tide.py
       - run: python scripts/test_collect_official_tide.py
+      - run: python scripts/test_collect_wakamatsu_tide.py
       - run: python -m py_compile scripts/collect_race_conditions.py
   collect:
     needs: test
@@ -37,6 +38,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - run: pip install beautifulsoup4
       - run: python scripts/collect_race_conditions.py
       - if: vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
