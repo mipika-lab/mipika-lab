@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import vm from "node:vm";
+const h=readFileSync(new URL("../race-board.html",import.meta.url),"utf8");
+const start=h.indexOf("function coverageText("),end=h.indexOf("async function loadCoverage",start);
+assert(start>=0&&end>start);
+const ctx=vm.createContext({});
+vm.runInContext(h.slice(start,end),ctx);
+const run=v=>{ctx.v=v;return vm.runInContext("coverageText(v)",ctx)};
+const sample={schedule_status:"parsed",complete:5,times_only:1,pending:2,missed:3,cancelled:1};
+assert.equal(run(sample),"展示 6/11R｜進入確認 5｜待ち 2｜未取得 3｜中止 1");
+assert.equal(run({...sample,schedule_status:"unverified"}),"");
+assert.equal(run({...sample,complete:20}),"");
+assert.equal(run({...sample,missed:-1}),"");
+assert.equal(run(null),"");
+console.log("PASS exhibition coverage summary");

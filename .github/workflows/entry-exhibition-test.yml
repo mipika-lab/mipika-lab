@@ -93,6 +93,8 @@ jobs:
         run: node scripts/test-qualification-updates.mjs
       - name: Favorite racer reminders
         run: node scripts/test-mipika-race-alerts.mjs
+      - name: Exhibition coverage summary
+        run: node scripts/test-exhibition-coverage-ui.mjs
       - name: Exhibition rating integration
         run: node scripts/test-exhibition-rating.mjs
       - name: Python syntax check
