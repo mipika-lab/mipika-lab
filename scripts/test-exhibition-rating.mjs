@@ -12,7 +12,7 @@ let rendered,applied;
 const nodes={slowCount:{value:""},aiRatingStatus:{textContent:""},exhibitionTimes:{textContent:""}};
 const d={schema_version:1,date,venue,race,source:"official_pre_race",observed_at:date+"T10:20:00+09:00",entries:ratingEntries.map((e,i)=>({lane:e.lane,registration:e.registration,motor_number:e.motor_number,exhibition_time:times[i]})),entry:{status:"order_only",order:[1,6,2,3,4,5],slow_count:null}};
 const FixedDate=class extends Date {static now(){return Date.parse(date+"T10:25:00+09:00");}};
-const ctx=vm.createContext({date,venue,race,valid:true,today:()=>date,ratingEntries,exhibitionRequest:0,snapshot:{date,venues:{"13":{status:"parsed",cancelled_races:[],races:{"1":"10:38"}}}},Date:FixedDate,fetch:async()=>({ok:true,json:async()=>d}),drawAIRating:e=>{rendered=e;},el:id=>nodes[id],isOrder:o=>o.length===6&&new Set(o).size===6,manual:false,draft:[],exhibitionEntry:null,applyEntry:(o,s)=>{applied={order:o,slow:s};}});
+const ctx=vm.createContext({date,venue,race,valid:true,today:()=>date,ratingEntries,exhibitionRequest:0,snapshot:{date,venues:{"13":{status:"parsed",cancelled_races:[],races:{"1":"10:38"}}}},Date:FixedDate,fetch:async()=>({ok:true,json:async()=>d}),drawAIRating:e=>{rendered=e;},drawExhibition:(e,d)=>{nodes.exhibitionTimes.textContent=d?d.entries.map(x=>x.lane+"艇 "+x.exhibition_time.toFixed(2)+(x.exhibition_time===Math.min(...d.entries.map(y=>y.exhibition_time))?" 最速":"")).join(" ｜ "):"展示未取得・未確認";},el:id=>nodes[id],isOrder:o=>o.length===6&&new Set(o).size===6,manual:false,draft:[],exhibitionEntry:null,applyEntry:(o,s)=>{applied={order:o,slow:s};}});
 vm.runInContext(html.slice(start,end),ctx);
 const run=()=>vm.runInContext("refreshExhibition()",ctx);
 await run();

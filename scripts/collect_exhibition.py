@@ -68,6 +68,7 @@ def parse_start_order(html):
         if "ST" not in header or not ("進入" in header or all(k in header for k in ("スタート展示","コース","並び"))):
             continue
         rows=[]
+        st_by_lane={}
         for tr in table.select("tbody > tr"):
             # Official start-exhibition layout marker; verify against saved HTML.
             boats=tr.select(".table1_boatImage1Number")
@@ -76,12 +77,24 @@ def parse_start_order(html):
             number=boats[0].get_text(strip=True)
             if not re.fullmatch("[1-6]",number):
                 continue
-            rows.append(int(number))
+            lane=int(number)
+            rows.append(lane)
+            # Only an explicit ST token in the final cell or combined boat cell.
+            cells=tr.find_all("td",recursive=False)
+            value=cells[-1].get_text(" ",strip=True) if cells else ""
+            match=re.fullmatch(r"(?:[1-6]\\s+)?([FL]?\\.?[0-9]{2})",value)
+            if match:
+                st=match.group(1)
+                if "." not in st: st=st[:-2]+"."+st[-2:]
+                st_by_lane[str(lane)]=st
         if len(rows)==6 and set(rows)==set(range(1,7)):
-            candidates.append(rows)
+            candidates.append((rows,st_by_lane))
     if len(candidates)!=1:
         return dict(status="unverified",order=None,slow_count=None)
-    return dict(status="order_only",order=candidates[0],slow_count=None)
+    rows,st_by_lane=candidates[0]
+    result=dict(status="order_only",order=rows,slow_count=None)
+    if st_by_lane: result["st_by_lane"]=st_by_lane
+    return result
 
 def main():
     p=argparse.ArgumentParser()

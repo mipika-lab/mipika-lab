@@ -24,6 +24,10 @@ class ExhibitionTest(unittest.TestCase):
             parse(self.html.replace("6.81","—"),self.program)
     def test_entry_order_only(self):
         self.assertEqual(parse_start_order(self.html),dict(status="order_only",order=[1,6,2,3,4,5],slow_count=None))
+    def test_start_times(self):
+        html=self.html.replace('</span></td></tr>','</span></td><td>.12</td></tr>').replace('>6</span></td><td>.12','>6</span></td><td>F.03')
+        result=parse_start_order(html)
+        self.assertEqual(result["st_by_lane"],{str(i):"F.03" if i==6 else ".12" for i in range(1,7)})
     def test_unknown_order(self):
         self.assertEqual(parse_start_order("<html></html>")["status"],"unverified")
 
