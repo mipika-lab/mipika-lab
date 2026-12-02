@@ -1,0 +1,31 @@
+name: Release audit
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache/restore@v4
+        with:
+          path: .local/k-archives
+          key: release-audit-${{ github.run_id }}
+          restore-keys: results-
+      - name: Run all existing regression suites
+        run: python -m unittest discover -s scripts -p 'test_*.py'
+      - name: Audit all 24 venues and historical archive coverage
+        if: always()
+        run: python scripts/audit_release.py "$(TZ=Asia/Tokyo date +%F)"
+      - name: Save audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-audit
+          path: .local/release-audit.json
+          if-no-files-found: error
