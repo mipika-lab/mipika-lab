@@ -30,7 +30,9 @@ jobs:
         with:
           python-version: '3.12'
       - name: Test motor cycle boundaries
-        run: python scripts/test_motor_cycle_boundaries.py
+        run: |
+          python scripts/test_motor_cycle_boundaries.py
+          python scripts/test_select_motor_cycles.py
       - name: Install archive library
         run: sudo apt-get update && sudo apt-get install -y libarchive13t64
       - name: Restore completed-day archive cache
@@ -87,11 +89,8 @@ jobs:
           PY
       - name: Acquire target program and validate
         run: |
-          cycle_args=()
-          if [ "$TARGET_ISO" = "2026-12-02" ]; then
-            cycle_args=(--motor-cycles config/motor-cycles-reviewed-20261202.json)
-          fi
-          python scripts/collect_daily_programs.py "$TARGET_ISO" --allow-download "${cycle_args[@]}"
+          python scripts/select_motor_cycles.py "$TARGET_ISO" --output .local/motor-cycles-selected.json
+          python scripts/collect_daily_programs.py "$TARGET_ISO" --allow-download --motor-cycles .local/motor-cycles-selected.json
           python scripts/validate_race_pairs.py "$TARGET_ISO"
       - name: Publish validated race data to production branch
         if: vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
