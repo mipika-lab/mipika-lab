@@ -1,0 +1,26 @@
+name: Live deadline review
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run parser tests
+        run: python scripts/test_live_deadlines.py
+      - name: Verify official live deadlines
+        if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+        run: python scripts/fetch_live_deadlines.py "$(TZ=Asia/Tokyo date +%F)" --allow-download
+      - name: Save review report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-deadline-review
+          path: .local/live-deadlines.json
+          if-no-files-found: warn
