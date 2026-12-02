@@ -1,6 +1,8 @@
 """Observed meeting composition; not official eligibility."""
 from collections import defaultdict
 from datetime import timedelta
+import json
+from pathlib import Path
 
 def meeting_compositions(races, roster, as_of):
     by_day=defaultdict(list)
@@ -40,12 +42,20 @@ def meeting_compositions(races, roster, as_of):
         adjacent[daily]=component
         groups[component].update(groups[daily])
         previous[venue]=(day,title,number,component)
+    evidence_path=Path(__file__).resolve().parent.parent/"data/metadata/reviewed_program_composition.json"
+    reviewed={}
+    if evidence_path.exists():
+        for row in json.loads(evidence_path.read_text(encoding="utf-8"))["rows"]:
+            reviewed[row["date"],row["venue"]]=row
     def classify(key,daily):
         if {1,2}<=groups[key] or {1,2}<=groups[daily] or {1,2}<=groups[adjacent[daily]]:
             return "mixed"
         # Only classify fully observed venue-days; not official meeting eligibility.
         venue,day,_=daily
         rows=by_day[venue,day]
+        evidence=reviewed.get((day.isoformat(),venue))
+        if evidence and evidence["sex"] in (1,2) and groups[daily]=={evidence["sex"]} and all(r.get("meeting_title")==evidence["title"] for r in rows):
+            return "women_observed_day" if evidence["sex"]==2 else "men_observed_day"
         if len(rows)!=12 or {r["race"] for r in rows}!=set(range(1,13)):
             return "unknown"
         if groups[key]=={2} and groups[daily]=={2}:
