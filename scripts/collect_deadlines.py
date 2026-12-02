@@ -84,18 +84,23 @@ def main():
             with urlopen(Request(url, headers={"User-Agent": "MipikaLabSchedule/1.0"}), timeout=20) as response:
                 html = response.read().decode("utf-8")
             venues[str(venue)] = {"status": "parsed", "races": parse(html)}
-            try:
-                result_url = f"https://www.boatrace.jp/owpc/pc/race/resultlist?hd={day:%Y%m%d}&jcd={venue:02d}"
-                with urlopen(Request(result_url, headers={"User-Agent": "MipikaLabSchedule/1.0"}), timeout=20) as response:
-                    cancelled = cancelled_races(response.read().decode("utf-8"))
-                venues[str(venue)]["cancelled_races"] = cancelled
-                for race in cancelled:
-                    venues[str(venue)]["races"][str(race)] = None
-                print(f"Venue {venue:02d} confirmed cancellations: {cancelled}", flush=True)
-            except Exception as error:
-                venues[str(venue)]["cancellation_check_error"] = str(error)
         except Exception as error:
             venues[str(venue)] = {"status": "unverified", "races": {}, "error": str(error)}
+        # Result list is independent of program availability (including full-day cancellations).
+        record = venues[str(venue)]
+        try:
+            result_url = f"https://www.boatrace.jp/owpc/pc/race/resultlist?hd={day:%Y%m%d}&jcd={venue:02d}"
+            with urlopen(Request(result_url, headers={"User-Agent": "MipikaLabSchedule/1.0"}), timeout=20) as response:
+                cancelled = cancelled_races(response.read().decode("utf-8"))
+            record["cancelled_races"] = cancelled
+            for race in cancelled:
+                record["races"][str(race)] = None
+            if cancelled == list(range(1, 13)):
+                record["status"] = "parsed"
+                record.pop("error", None)
+            print(f"Venue {venue:02d} confirmed cancellations: {cancelled}", flush=True)
+        except Exception as error:
+            record["cancellation_check_error"] = str(error)
         time.sleep(1)
         return str(venue), venues[str(venue)]
     with ThreadPoolExecutor(max_workers=4) as pool:
