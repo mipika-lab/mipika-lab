@@ -8,7 +8,15 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.request import Request, urlopen
 
-SOURCES = {13: (
+SOURCES = {
+    1: ("https://www.kiryu-kyotei.com/sp/index.php?dtl=0&page=datafile-mrankdtl&start=0",),
+    6: ("https://www.boatrace-hamanako.jp/modules/datafile/",),
+    8: ("https://www.boatrace-tokoname.jp/sp/index.php?page=datafile-motorrank",),
+    14: ("https://www.n14.jp/modules/datafile/",),
+    18: ("https://www.boatrace-tokuyama.jp/modules/datafile/",),
+    21: ("https://www.boatrace-ashiya.com/sp/index.php?page=datafile-motorrank",),
+    24: ("https://omurakyotei.jp/data/motor.php",),
+    13: (
     "https://boatrace-amagasaki.jp/modules/datafile/",
     "https://www.boatrace-amagasaki.jp/sp/index.php?page=datafile-motorrank",
 )}
@@ -57,14 +65,20 @@ def refresh(today, fetcher=fetch):
     """Keep successful independently checked venues; never renew failed checks."""
     cycles={}
     failures={}
-    for venue,urls in SOURCES.items():
+    from concurrent.futures import ThreadPoolExecutor
+    def check(item):
+        venue,urls=item
         try:
             dates={extract(fetcher(url)) for url in urls}
             if len(dates)!=1 or next(iter(dates))>today:
                 raise ValueError("conflicting or future cycle date")
-            cycles[str(venue)]=next(iter(dates)).isoformat()
+            return str(venue),next(iter(dates)).isoformat(),None
         except Exception as exc:
-            failures[str(venue)]=type(exc).__name__
+            return str(venue),None,type(exc).__name__
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        for venue,start,error in executor.map(check,SOURCES.items()):
+            if error: failures[venue]=error
+            else: cycles[venue]=start
     return cycles,failures
 
 def main():
