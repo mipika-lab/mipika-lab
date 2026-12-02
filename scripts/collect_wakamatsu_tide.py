@@ -51,10 +51,16 @@ def read_url(url,limit):
     return raw
 
 def fetch_wakamatsu(day):
-    url=pdf_link(read_url(INDEX,2000000).decode("utf-8"),day)
-    if not url:return None
+    # Official cover path verified against the published 2026-12-02 link.
+    url="https://www.wmb.jp/uploads/cdn/pdf/syussou/20_"+day.replace("-","")+"_1.pdf"
+    try:
+        linked=pdf_link(read_url(INDEX,2000000).decode("utf-8"),day)
+        if linked:url=linked
+    except Exception as e:print("Wakamatsu index unavailable",type(e).__name__)
+    print("Wakamatsu cover URL",url,flush=True)
     raw=read_url(url,15000000)
     if not raw.startswith(b"%PDF-"):return None
     out=subprocess.run(["pdftotext","-f","1","-l","1","-layout","-","-"],input=raw,capture_output=True,check=True,timeout=20)
     result=parse_cover(out.stdout.decode("utf-8"),day)
+    print("Wakamatsu cover parsed",bool(result),flush=True)
     return dict(result,source_url=url) if result else None
