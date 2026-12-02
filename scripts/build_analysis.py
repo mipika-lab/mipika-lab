@@ -188,6 +188,22 @@ def title_matches(event,title):
         return "グランプリ" in t
     return bool(name and name in t)
 
+def reviewed_race_index():
+    path=Path(__file__).resolve().parent.parent/"data/metadata/reviewed_race_grades.json"
+    out={}
+    for row in json.loads(path.read_text(encoding="utf-8"))["rows"]:
+        if len(row["grades"])!=12 or any(g not in ("SG","PG1","G1","G2","G3") for g in row["grades"]):
+            raise ValueError("invalid reviewed grade schedule")
+        for race,grade in enumerate(row["grades"],1):
+            key=(dt.date.fromisoformat(row["date"]),row["venue"],race)
+            if key in out: raise ValueError("duplicate reviewed race")
+            out[key]=(calendar_title(row["title"]),grade,race in row["women"])
+    return out
+
+def reviewed_race(index,day,r):
+    row=index.get((day,r["venue"],r["race"]))
+    return row if row and row[0]==calendar_title(r.get("meeting_title")) else None
+
 def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,meeting_calendars=None,racer_roster=None):
     if days<1: raise ValueError("days must be positive")
     start=as_of-dt.timedelta(days=days)
@@ -199,6 +215,7 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
     graded_days, ambiguous_grade_days=high_grade_days()
     grade_index=event_index('high_grade_calendar.json')
     women_index=event_index('women_meeting_calendar.json')
+    reviewed_index=reviewed_race_index()
     calendar_counts=defaultdict(int)
     calendar_women_courses=defaultdict(list)
     calendar_grade_courses=defaultdict(list)
@@ -229,12 +246,17 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
         title=d.get("meeting_title")
         grade_match=key in graded_days and any(title_matches(x,title) for x in grade_index.get(key,[]) if x["grade"] in ("SG","PG1","G1") and not x["ambiguous_race_grade"])
         women_match=meeting_category=="women_observed_day" and any(not x.get("ambiguous") and title_matches(x,title) for x in women_index.get(key,[]))
+        review=reviewed_race(reviewed_index,day,d)
+        if review:
+            grade_match=review[1] in ("SG","PG1","G1")
+            women_match=review[2] and category=="women"
         if in_window:
+            if review: calendar_counts["reviewed_grade_"+review[1]]+=1
             if grade_match: calendar_counts["grade_matched"]+=1
             elif key in graded_days: calendar_counts["grade_title_unmatched"]+=1
-            if key in ambiguous_grade_days: calendar_counts["grade_ambiguous"]+=1
+            if key in ambiguous_grade_days and not review: calendar_counts["grade_ambiguous"]+=1
             if women_match: calendar_counts["women_matched"]+=1
-            elif key in women_index: calendar_counts["women_unmatched"]+=1
+            elif key in women_index and not review: calendar_counts["women_unmatched"]+=1
             elif meeting_category=="women_observed_day": calendar_counts["women_not_in_calendar"]+=1
         winners=[e for e in d["entries"] if e.get("finish")==1]
         winner=winners[0] if len(winners)==1 else {}
@@ -317,7 +339,7 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
             available_result_days=len(dates),course_basis="actual_result_course",
             composition_basis='actual_participant_sex_not_meeting_type',composition_race_counts=dict(composition_counts),
             high_grade_scope="candidate_calendar_not_independently_verified",
-            calendar_match_basis="date_venue_title_and_women_observation_excludes_ambiguous_grades",calendar_match_counts=dict(calendar_counts),
+            calendar_match_basis="date_venue_title_and_women_observation_with_reviewed_race_grades",calendar_match_counts=dict(calendar_counts),
             observed_meeting_basis='observed_participants_and_reviewed_program_days_before_target_date_not_official_eligibility',observed_meeting_race_counts=dict(meeting_counts),
             entries=entries)
 
