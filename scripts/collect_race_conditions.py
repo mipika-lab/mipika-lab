@@ -27,7 +27,7 @@ def exhibition_status(row,day,now):
     except (OSError,ValueError,KeyError,TypeError,AttributeError):pass
     return 'missed' if now>=deadline else 'pending'
 
-def select_targets(rows,day,now):
+def select_targets(rows,day,now,weather=True):
     selected={}
     nearest={}
     for row in rows:
@@ -37,10 +37,20 @@ def select_targets(rows,day,now):
         if remaining<=0:continue
         v,n=row['venue'],row['race']
         if v not in nearest or deadline<nearest[v][0]:nearest[v]=(deadline,row)
-        if remaining<=1800 and exhibition_status(row,day,now)!='complete':selected[v,n]=row
-    for _,row in nearest.values():selected.setdefault((row['venue'],row['race']),row)
+        if remaining<=900 and exhibition_status(row,day,now)!='complete':selected[v,n]=row
+        elif remaining<=900 and v==13 and original_pending(row,day):selected[v,n]=row
+    if weather:
+        for _,row in nearest.values():selected.setdefault((row['venue'],row['race']),row)
     return sorted(selected.values(),key=lambda r:(r['deadline'],r['venue'],r['race']))
 
+
+def original_pending(row,day):
+    if row["venue"]!=13:return False
+    try:
+        d=json.loads(Path(f'data/exhibition/{day.replace("-","")}/{row["venue"]:02}-{row["race"]:02}.json').read_text())
+        c=d.get("original_exhibition_candidate",{})
+        return c.get("status")!="complete"
+    except (OSError,ValueError,TypeError):return True
 
 def collect(row,day):
     if row["status"]=="cancelled":return row
@@ -56,7 +66,7 @@ def collect(row,day):
             now=dt.datetime.now(JST)
             deadline=dt.datetime.fromisoformat(day+"T"+row["deadline"]+":00+09:00")
             program_path=Path(f"data/programs/{day.replace('-','')}/{v:02}-{n:02}.json")
-            if now<deadline and (deadline-now).total_seconds()<=1800 and program_path.exists():
+            if now<deadline and (deadline-now).total_seconds()<=900 and program_path.exists():
                 p=json.loads(program_path.read_text())
                 if (p.get("schema_version"),p.get("date"),p.get("venue"),p.get("race"))!=(1,day,v,n):
                     raise ValueError("program identity")
@@ -73,13 +83,14 @@ def collect(row,day):
                         if previous.get("original_exhibition_candidate") and valid_cached_entries(previous,p):
                             out["original_exhibition_candidate"]=previous["original_exhibition_candidate"]
                     except (OSError,ValueError,KeyError,TypeError):pass
-                if v==13 and "original_exhibition_candidate" not in out:
+                if v==13 and out.get("original_exhibition_candidate",{}).get("status")!="complete":
                     try:
                         from collect_original_exhibition_preview_v2 import collect as collect_original
                         candidate=collect_original(day,n)
                         stamp=dt.datetime.fromisoformat(candidate["collected_at"])
                         if (candidate["date"],candidate["venue"],candidate["race"])==(day,v,n) and now<=stamp<deadline and stamp<=dt.datetime.now(JST):
-                            out["original_exhibition_candidate"]=candidate
+                            if candidate.get("status")=="complete" or "original_exhibition_candidate" not in out:
+                                out["original_exhibition_candidate"]=candidate
                     except Exception as exc:print("Original exhibition unavailable",v,n,type(exc).__name__,flush=True)
                 tmp=dest.with_suffix(".tmp")
                 tmp.write_text(json.dumps(out,ensure_ascii=False,indent=2)+"\n")
@@ -124,9 +135,16 @@ def main():
         if r["status"]=="cancelled":continue
         w=prev.get((r["venue"],r["race"]),{}).get("water_weather")
         if w:r["water_weather"]=w
-    targets=select_targets(rows,day,now)
-    print("Exhibition targets",len(targets),[(r["venue"],r["race"],r["deadline"]) for r in targets],flush=True)
-    with ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(lambda r:collect(r,day),targets))
+    # Bounded one-minute retry rounds within the scheduled job; never backdate data.
+    start=time.monotonic()
+    for round_no in range(4):
+        now=dt.datetime.now(JST)
+        targets=select_targets(rows,day,now,weather=round_no==0)
+        print("Exhibition targets",round_no,len(targets),[(r["venue"],r["race"],r["deadline"]) for r in targets],flush=True)
+        with ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(lambda r:collect(r,day),targets))
+        if round_no<3:
+            remaining=start+(round_no+1)*60-time.monotonic()
+            if remaining>0:time.sleep(remaining)
     now=dt.datetime.now(JST)
     coverage={}
     for k in range(1,25):
