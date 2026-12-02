@@ -30,5 +30,5 @@ const extrema=Array.isArray(b.extrema)?b.extrema.filter(e=>["high","low"].includ
 t.textContent=b.station_name+"（気象庁予測）｜"+trend+"｜"+fmt(b.reference_height_cm,-500,1000," cm")+"｜"+extrema+" ※競走水面の実測値ではありません";
 }
 }catch{if(id===serial){clearPanel();w.textContent="気象情報未取得";t.textContent="参考潮汐未取得";}}}
-refresh();setInterval(refresh,60000);
+refresh();setInterval(refresh,30000);
 })();
