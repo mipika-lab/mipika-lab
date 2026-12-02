@@ -7,6 +7,8 @@ class Test(unittest.TestCase):
         p=parse_cover(COVER,DAY)
         self.assertEqual(p["tide_type"],"小潮")
         self.assertEqual([e["at"] for e in p["extrema"]],[DAY+"T16:52:00+09:00",DAY+"T23:08:00+09:00"])
+    def test_fullwidth(self):
+        self.assertIsNotNone(parse_cover(COVER.replace("16時52分","１６時５２分").replace("20＃","２０＃"),DAY))
     def test_reject(self):
         self.assertIsNone(parse_cover(COVER,"2026-12-03"))
         self.assertIsNone(parse_cover(COVER,"2027-12-02"))

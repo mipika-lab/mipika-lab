@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '2-57/5 0-13 * * *'
   pull_request:
-    paths: ['race-conditions.js','scripts/test_official_tide_display.cjs','race-detail.html','scripts/collect_race_conditions.py','scripts/collect_official_tide.py','scripts/test_collect_official_tide.py','scripts/parse_official_tide.py','.github/workflows/race-conditions.yml']
+    paths: ['race-conditions.js','scripts/test_official_tide_display.cjs','race-detail.html','scripts/collect_race_conditions.py','scripts/collect_official_tide.py','scripts/collect_wakamatsu_tide.py','scripts/test_collect_wakamatsu_tide.py','scripts/test_collect_official_tide.py','scripts/parse_official_tide.py','.github/workflows/race-conditions.yml']
 permissions:
   contents: write
 concurrency:

@@ -1,5 +1,7 @@
 """Extract today's tide from the first page only of Wakamatsu's official PDF."""
 import re
+import unicodedata
+import hashlib
 import subprocess
 from datetime import date
 from urllib.parse import urljoin,urlsplit
@@ -27,6 +29,7 @@ def pdf_link(html,day):
     return next(iter(urls)) if len(urls)==1 else None
 
 def parse_cover(text,day):
+    text=unicodedata.normalize('NFKC',text)
     d=date.fromisoformat(day)
     if not re.search(r"(?<!\d)"+str(d.month)+r"\s*月\s*"+str(d.day)+r"\s*日",text): return None
     if not re.search(r"令\s*和\s*"+str(d.year-2018)+r"\s*年",text): return None
@@ -60,7 +63,13 @@ def fetch_wakamatsu(day):
     print("Wakamatsu cover URL",url,flush=True)
     raw=read_url(url,15000000)
     if not raw.startswith(b"%PDF-"):return None
-    out=subprocess.run(["pdftotext","-f","1","-l","1","-layout","-","-"],input=raw,capture_output=True,check=True,timeout=20)
-    result=parse_cover(out.stdout.decode("utf-8"),day)
-    print("Wakamatsu cover parsed",bool(result),flush=True)
-    return dict(result,source_url=url) if result else None
+    print("Wakamatsu PDF SHA256",hashlib.sha256(raw).hexdigest(),flush=True)
+    for mode in (["-layout"],[],["-raw"]):
+        out=subprocess.run(["pdftotext","-f","1","-l","1",*mode,"-","-"],input=raw,capture_output=True,check=True,timeout=20)
+        text=unicodedata.normalize("NFKC",out.stdout.decode("utf-8"))
+        result=parse_cover(text,day)
+        print("Wakamatsu cover parsed",mode,bool(result),flush=True)
+        if result:return dict(result,source_url=url)
+        d=date.fromisoformat(day)
+        print("Wakamatsu checks",{"date":bool(re.search(r"(?<!\d)"+str(d.month)+r"\s*月\s*"+str(d.day)+r"\s*日",text)),"year":bool(re.search(r"令\s*和\s*"+str(d.year-2018)+r"\s*年",text)),"venue":bool(re.search(r"若松\s*コード\s*20",text)),"types":re.findall(r"大潮|中潮|小潮|長潮|若潮",text),"high":re.findall(r"満潮\s*(\d{1,2})\s*時\s*(\d{2})\s*分",text),"low":re.findall(r"干潮\s*(\d{1,2})\s*時\s*(\d{2})\s*分",text)},flush=True)
+    return None
