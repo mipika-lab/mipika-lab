@@ -5,7 +5,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-def parse(raw, date):
+def parse(raw, date, rejected=None):
     dt.date.fromisoformat(date)
     venue = None
     current = None
@@ -72,11 +72,19 @@ def parse(raw, date):
             current['trifecta']=dict(combination=m[1],payout=int(m[2]),popularity=int(m[3]))
     if not records:
         raise ValueError('no results')
-    for d in records.values():
+    for key, d in list(records.items()):
+        reason = None
         if sorted(e['lane'] for e in d['entries']) != list(range(1,7)):
-            raise ValueError(f'incomplete race {d["venue"]}-{d["race"]}')
-        if not d.get('winning_method'):
-            raise ValueError('winning method missing')
+            reason = 'incomplete race'
+        elif not d.get('winning_method'):
+            reason = 'winning method missing'
+        if reason:
+            if rejected is None:
+                raise ValueError(f'{reason} {key[0]}-{key[1]}')
+            rejected.append(dict(date=date,venue=key[0],race=key[1],reason=reason,lanes=[e['lane'] for e in d['entries']]))
+            del records[key]
+    if not records:
+        raise ValueError('no valid results')
     return records
 
 def main():
