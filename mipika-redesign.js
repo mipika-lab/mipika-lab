@@ -348,6 +348,12 @@
     <div class="ml-label">🤎 何を調べる？</div>
     <div class="ml-grid">
 
+      <a class="ml-card" href="race-board.html">
+        <span class="ml-icon">🚤</span>
+        <strong>全24場開催一覧</strong>
+        <small>出走表・展示・モーター分析</small>
+      </a>
+
       <a class="ml-card" href="#data">
         <span class="ml-icon">📊</span>
         <strong>成績分析</strong>
@@ -389,9 +395,11 @@
 
   const items=[
     ["#home","🏠","HOME"],
+    ["race-board.html","🚤","全場"],
     ["#data","📊","成績"],
     ["#log","🚤","履歴"],
-    ["#schedule","📅","予定"]
+    ["#schedule","📅","予定"],
+    ["#gallery","📸","写真・動画"]
   ];
 
   items.forEach(([href,icon,label])=>{

@@ -1,0 +1,8 @@
+/* Shared production subpage shell. Preserve existing race-specific colors and table layout. */
+body > header{border-bottom:3px solid #e9b8ca}
+body > nav{padding-bottom:calc(14px + env(safe-area-inset-bottom));gap:8px;z-index:4}
+body > nav a,body > nav b{font-size:12px;text-align:center;line-height:1.5}
+body > nav a{padding:4px;text-decoration:none}
+body > main{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+:focus-visible{outline:2px solid #986c85;outline-offset:2px}
+@media(max-width:420px){body > nav a,body > nav b{font-size:11px}}
