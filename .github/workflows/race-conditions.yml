@@ -1,0 +1,45 @@
+name: Race weather and reference tide
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 0-13 * * *'
+  pull_request:
+    paths: ['race-conditions.js','race-detail.html','scripts/collect_race_conditions.py','.github/workflows/race-conditions.yml']
+permissions:
+  contents: write
+concurrency:
+  group: race-conditions
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node --check race-conditions.js
+      - run: python -m py_compile scripts/collect_race_conditions.py
+  collect:
+    needs: test
+    if: github.event_name != 'pull_request' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install beautifulsoup4
+      - run: python scripts/collect_race_conditions.py
+      - if: vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
+        run: |
+          git config user.name "mipika-lab automation"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- data/race-conditions/
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Update race weather and reference tide"
+          git pull --rebase origin main
+          git push origin HEAD:main
