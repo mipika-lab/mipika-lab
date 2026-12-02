@@ -1,10 +1,6 @@
 name: Targeted historical program review
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'scripts/review_missing_programs.py'
-      - '.github/workflows/targeted-program-review.yml'
 permissions:
   contents: read
 jobs:
