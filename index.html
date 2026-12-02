@@ -554,7 +554,7 @@ body :focus-visible{outline-color:#15599b}
 <button class="gallery-filter selected" data-kind="all" type="button">すべて</button>
 <button class="gallery-filter" data-kind="photo" type="button">📷 写真</button>
 <button class="gallery-filter" data-kind="video" type="button">🎬 動画</button>
-<span aria-live="polite" id="gallery-count"></span>
+<button class="gallery-filter" data-kind="event" type="button">イベント</button><span aria-live="polite" id="gallery-count"></span>
 </div>
 <div aria-live="polite" class="gallery-grid" id="gallery-grid"><p class="gallery-state">ギャラリーを読み込み中…</p></div>
 <p class="gallery-footnote">※写真・動画は掲載許可や権利を確認したものを使用してください。</p>
@@ -713,33 +713,34 @@ const viewerBody=document.getElementById('gallery-viewer-body');
 const photoExt=/\.(jpg|jpeg|png|webp|gif|avif)$/i;
 const videoExt=/\.(mp4|webm|mov|m4v)$/i;
 let entries=[],filter='all';
-const label=n=>n.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ');
+function metadata(n){const m=/^(\d{4}-\d{2}-\d{2})_(photo|video|event)_(?:(.*?)_)?([a-f0-9]{12})_(\d{3,})\.(?:jpg|mp4)$/i.exec(n);return m?{date:m[1],category:m[2],title:(m[3]||"").replace(/_/g," "),index:Number(m[5])}:{date:"",category:"",title:n.replace(/\.[^.]+$/,"").replace(/[_-]+/g," "),index:0};}
+const label=item=>[item.title||({photo:"写真",video:"動画",event:"イベント"})[item.category]||"ギャラリー",item.date.replace(/-/g,"/")].filter(Boolean).join(" ｜ ");
 function showState(msg){grid.replaceChildren();const p=document.createElement('p');p.className='gallery-state';p.textContent=msg;grid.append(p);}
 function openItem(item){
  viewerBody.replaceChildren();
  const media=document.createElement(item.kind==='photo'?'img':'video');
  media.src=item.url;
- if(item.kind==='photo'){media.alt=label(item.name);}else{media.controls=true;media.playsInline=true;media.autoplay=false;}
+ if(item.kind==='photo'){media.alt=label(item);}else{media.controls=true;media.playsInline=true;media.autoplay=false;}
  viewerBody.append(media);
- const title=document.createElement('p');title.className='gallery-viewer-title';title.textContent=label(item.name);viewerBody.append(title);
+ const title=document.createElement('p');title.className='gallery-viewer-title';title.textContent=label(item);viewerBody.append(title);
  if(typeof viewer.showModal==='function')viewer.showModal();else viewer.setAttribute('open','');
 }
 function render(){
  document.querySelectorAll('.gallery-filter').forEach(b=>b.classList.toggle('selected',b.dataset.kind===filter));
- const shown=entries.filter(x=>filter==='all'||x.kind===filter);
+ const shown=entries.filter(x=>filter==='all'||x.kind===filter||x.category===filter);
  count.textContent=shown.length+'件';
  grid.replaceChildren();
  if(!shown.length){showState(entries.length?'この種類の投稿はまだないよ 🤎':'写真・動画はまだ準備中だよ 🤎');return;}
  for(const item of shown){
   const card=document.createElement('article');card.className='gallery-card';
-  const button=document.createElement('button');button.type='button';button.setAttribute('aria-label',label(item.name)+'を開く');
+  const button=document.createElement('button');button.type='button';button.setAttribute('aria-label',label(item)+'を開く');
   if(item.kind==='photo'){
-   const img=document.createElement('img');img.className='gallery-thumb';img.src=item.url;img.alt=label(item.name);img.loading='lazy';img.decoding='async';button.append(img);
+   const img=document.createElement('img');img.className='gallery-thumb';img.src=item.url;img.alt=label(item);img.loading='lazy';img.decoding='async';button.append(img);
   }else{
    const thumb=document.createElement('span');thumb.className='gallery-video-thumb';thumb.textContent='▶️';thumb.setAttribute('aria-hidden','true');button.append(thumb);
   }
   button.addEventListener('click',()=>openItem(item));card.append(button);
-  const caption=document.createElement('div');caption.className='gallery-caption';caption.textContent=(item.kind==='photo'?'📷 ':'🎬 ')+label(item.name);card.append(caption);
+  const caption=document.createElement('div');caption.className='gallery-caption';caption.textContent=(item.kind==='photo'?'📷 ':'🎬 ')+label(item);card.append(caption);
   grid.append(card);
  }
 }
@@ -752,8 +753,8 @@ fetch(API,{headers:{'Accept':'application/vnd.github+json'}})
  .then(files=>{
   if(!Array.isArray(files))throw Error('folder');
   entries=files.filter(f=>f.type==='file'&&(photoExt.test(f.name)||videoExt.test(f.name)))
-    .map(f=>({name:f.name,url:f.download_url,kind:photoExt.test(f.name)?'photo':'video'}))
-    .sort((a,b)=>b.name.localeCompare(a.name,'ja'));
+    .map(f=>({name:f.name,url:f.download_url,kind:photoExt.test(f.name)?'photo':'video',...metadata(f.name)}))
+    .sort((a,b)=>b.date.localeCompare(a.date)||a.index-b.index||b.name.localeCompare(a.name,'ja'));
   render();
  })
  .catch(()=>{count.textContent='';showState('ギャラリーを読み込めなかったよ。通信状態を確認して、少し待ってから再読み込みしてね。');});
