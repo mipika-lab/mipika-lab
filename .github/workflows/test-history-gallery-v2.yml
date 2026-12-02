@@ -108,7 +108,7 @@ jobs:
           for f in photos:
               with Image.open(f) as im: im.verify()
           html=Path('index.html').read_text()
-          script=re.search(r'<script id="gallery-script">([\\s\\S]*?)</script>',html).group(1)
+          script=re.search(r'<script id="gallery-script">(.*?)</script>',html,re.S).group(1)
           shell='<button class="gallery-filter" data-kind="all">all</button><button class="gallery-filter" data-kind="photo">photo</button><span id="gallery-count"></span><div id="gallery-grid"></div><dialog id="gallery-viewer"><button id="gallery-close">close</button><div id="gallery-viewer-body"></div></dialog><script>'+script+'</script>'
           with sync_playwright() as p:
               browser=p.chromium.launch()
