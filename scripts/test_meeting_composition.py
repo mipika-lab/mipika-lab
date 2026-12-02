@@ -28,5 +28,13 @@ class MeetingCompositionTests(unittest.TestCase):
         self.assertEqual(set(meeting_compositions(rows,{},day+dt.timedelta(days=1)).values()),{"unknown"})
         self.assertEqual(set(meeting_compositions(rows[:-1],{"1000":2},day+dt.timedelta(days=1)).values()),{"unknown"})
 
+    def test_adjacent_title_without_day_label_and_new_meeting(self):
+        day=dt.date(2026,11,1)
+        def row(i,reg,title,number=None):
+            return (day+dt.timedelta(days=i),dict(venue=1,race=1,meeting_title=title,meeting_day=number,entries=[dict(registration=reg)]))
+        races=[row(0,1000,"A"),row(1,2000,"A"),row(2,1000,"A",1),row(3,2000,"B")]
+        result=meeting_compositions(races,{"1000":1,"2000":2},day+dt.timedelta(days=4))
+        self.assertEqual(list(result.values()),["mixed","mixed","unknown","unknown"])
+
 if __name__=="__main__":
     unittest.main()
