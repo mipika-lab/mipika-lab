@@ -82,6 +82,8 @@ function drawStartSummaries(entries){
  const root=el("startSummaries"), previous=Array.from(root.querySelectorAll("details"),d=>d.open);
  root.replaceChildren();
  const groups=[["スタートデータ",[["平均ST","average_st"],["今節平均ST","series_average_st"]]],["コース別データ（直近1年）",[["コース別平均ST・順位","course_st"],["1着率","course_win_rate"],["差/捲/捲差","course_methods"],["2連率","course_top2"],["3連率","course_top3"],["集計走数","course_samples"]]],["イン逃げ時コース別データ（直近1年）",[["平均ST・順位","escape_st"],["2連率","escape_top2"],["3連率","escape_top3"],["集計走数","escape_samples"]]]];
+ const splitRows=p=>[["平均ST・順位",p+"_st"],["1着率",p+"_win_rate"],["差/捲/捲差",p+"_methods"],["2連率",p+"_top2"],["3連率",p+"_top3"],["集計走数",p+"_samples"]];
+ groups.push(["女子のみのレース（直近1年・開催区分とは別）",splitRows("women")],["男女混合開催（出走者照合・直近1年）",splitRows("meeting_mixed")]);
  for(const [index,[title,rows]] of groups.entries()){
  const box=document.createElement("details");box.className="start-summary";box.open=previous[index]??(index<2);
  const heading=document.createElement("summary");heading.textContent=title;box.append(heading);
@@ -91,13 +93,13 @@ function drawStartSummaries(entries){
  const body=document.createElement("tbody");
  for(const [name,key] of rows){const row=document.createElement("tr");
  for(const lane of frame){const td=document.createElement("td"),e=entries.find(e=>e.lane===lane),v=e?.[key];
- td.textContent=typeof v==="number"&&Number.isFinite(v)?key.endsWith("_rank")?v.toFixed(1):key.endsWith("_samples")?String(v):["course_win_rate","course_top2","course_top3","escape_top2","escape_top3"].includes(key)?v.toFixed(2)+"%":v.toFixed(2):typeof v==="string"?v:"—";
- if(key==="course_st"||key==="escape_st"){const rank=document.createElement("small"),v=e?.[key+"_rank"];rank.className="course-rank";rank.textContent=typeof v==="number"&&Number.isFinite(v)?v.toFixed(1):"—";td.append(rank);}
+ td.textContent=typeof v==="number"&&Number.isFinite(v)?key.endsWith("_rank")?v.toFixed(1):key.endsWith("_samples")?String(v):/(?:_win_rate|_top2|_top3)$/.test(key)?v.toFixed(2)+"%":v.toFixed(2):typeof v==="string"?v:"—";
+ if(key.endsWith("_st")&&key!=="average_st"&&key!=="series_average_st"){const rank=document.createElement("small"),v=e?.[key+"_rank"];rank.className="course-rank";rank.textContent=typeof v==="number"&&Number.isFinite(v)?v.toFixed(1):"—";td.append(rank);}
  if(key==="series_average_st"&&typeof v==="number"){const small=document.createElement("small");small.textContent=e.series_st_scope==="before_target_race"?"前Rまで":e.series_st_scope==="through_previous_day"?"前日まで":e.series_st_scope==="through_confirmed_prefix"?"確認済前Rまで":"時点未確認";if(Number.isInteger(e.series_st_samples))small.textContent+="・"+e.series_st_samples+"走";td.append(small);}
  row.append(td);}
  const th=document.createElement("th");th.scope="row";th.textContent=name;row.append(th);body.append(row);}
  table.append(body);box.append(table);
- const note=document.createElement("p");note.textContent=index===0?"正常スタートのみ。未取得は—。":index===2?"実際の1コース逃げ勝利のみ。想定進入に連動。ST下段は平均順位。未集計は—。":"想定進入に連動。ST下段は平均順位（同タイム同順位）。未集計は—。";box.append(note);root.append(box);
+ const note=document.createElement("p");note.textContent=index===0?"正常スタートのみ。未取得は—。":index===2?"実際の1コース逃げ勝利のみ。想定進入に連動。ST下段は平均順位。未集計は—。":index===3?"出走者が全員女子のレース。女子限定開催とは異なる。未集計・該当なしは—。":index===4?"節間の男女出走を確認できた開催のみ。公式開催区分の確定値ではない。未集計・該当なしは—。":"想定進入に連動。ST下段は平均順位（同タイム同順位）。未集計は—。";box.append(note);root.append(box);
  }
 }
 function draw(entries=[]){drawStartSummaries(entries);const basic=el("basicData"),extended=el("data");basic.replaceChildren();extended.replaceChildren();const basicOrder=["選手基本情報","全国成績","当地成績","モーター・ボート"],skip=new Set(["スタートデータ","コース別データ（直近1年）"]),seen=new Set();const ordered=basicOrder.map(t=>sections.find(([name])=>name===t)).filter(Boolean).concat(sections.filter(([name])=>!basicOrder.includes(name)));const localIndex=ordered.findIndex(([name])=>name==="当地・コース別成績");if(localIndex>=0)ordered.splice(basicOrder.length,0,...ordered.splice(localIndex,1));for(const [title,rows] of ordered){if(skip.has(title)||seen.has(title))continue;seen.add(title);const body=basicOrder.includes(title)?basic:extended;const tr=document.createElement("tr"),th=document.createElement("th");tr.className="section";th.colSpan=7;th.textContent=title;tr.append(th);body.append(tr);for(const [label,key] of rows){const row=document.createElement("tr"),head=document.createElement("th");head.scope="row";head.textContent=label;row.append(head);for(let i=1;i<=6;i++){const td=document.createElement("td"),v=entries.find(x=>x.lane===i)?.[key];if(key==="racer_memo"){racerMemo(td,entries.find(x=>x.lane===i));}else if(key==="name"&&typeof v==="string"){const name=document.createElement("span");name.className="racer-name";name.textContent=v.replace(/\s+/g,"");td.append(name);}else if(key==="motor_number"&&valid&&Number.isInteger(v)&&v>0){const a=document.createElement("a");a.href="motor-detail.html?"+new URLSearchParams({date,venue:String(venue),race:String(race),lane:String(i)});a.textContent=String(v);td.append(a);}else {td.textContent=typeof v==="number"&&["average_st","series_average_st","course_st","local_course_st","course_win_rate","course_top2","course_top3"].includes(key)?v.toFixed(2):typeof v==="number"&&["series_average_st_rank","course_st_rank"].includes(key)?v.toFixed(1):typeof v==="string"||typeof v==="number"?String(v):"—";if(key==="series_average_st"&&typeof v==="number"){const scope=entries.find(x=>x.lane===i)?.series_st_scope;const note=document.createElement("small");note.style.display="block";note.style.fontSize="10px";note.textContent=scope==="through_previous_day"?"前日まで":scope==="before_target_race"?"前Rまで":"集計時点未確認";td.append(note);}}row.append(td);}body.append(row);}}}
@@ -177,6 +179,10 @@ function mergeAnalysis(entries,a){return entries.map(e=>{
  const rate=v=>n(v)!==null&&v<=100?v:null;
  const course=chosen.indexOf(e.lane)+1;const c=x.courses?.[String(course)]??(course===e.lane?x.assumed_course:null),l=x.local_courses?.[String(course)]??(course===e.lane?x.local_assumed_course:null);
  const esc=x.escape_courses?.[String(course)];const extra={escape_st:n(esc?.average_st),escape_st_rank:n(esc?.average_rank),escape_top2:rate(esc?.top2),escape_top3:rate(esc?.top3),escape_samples:n(esc?.starts)},pat=c?.patterns;
+ for(const [prefix,source] of [["women",x.women_courses],["meeting_mixed",x.observed_mixed_meeting_courses]]){
+ const z=source?.[String(course)];if(!z||!Number.isInteger(z.starts)||z.starts<=0)continue;
+ Object.assign(extra,{[prefix+"_st"]:n(z.average_st),[prefix+"_st_rank"]:n(z.average_rank),[prefix+"_win_rate"]:rate(z.win_rate),[prefix+"_top2"]:rate(z.top2),[prefix+"_top3"]:rate(z.top3),[prefix+"_samples"]:n(z.starts),[prefix+"_methods"]:z.patterns?.attribution==="race_winner_not_direct_attack"&&z.patterns.unknown_outcomes===0?["差し","まくり","まくり差し"].map(m=>z.patterns.winning_methods?.[m]??0).join("/"):null});
+ }
  const lp=l?.patterns;
  if(Number.isInteger(l?.classified)&&l.classified>0&&lp?.attribution==="race_winner_not_direct_attack"){
  const countRate=v=>Number.isInteger(v)&&v>=0&&v<=l.classified?String(v)+"回 / "+(100*v/l.classified).toFixed(1)+"%":null;
