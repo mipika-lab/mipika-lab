@@ -9,6 +9,15 @@ def select(target, snapshot, as_of, max_age=7):
     return {str(int(v)): start for v,start in snapshot.items()
             if 1 <= int(v) <= 24 and dt.date.fromisoformat(start) <= target}
 
+def select_latest(target, config):
+    """Use newest reviewed snapshot per venue, without silently extending freshness."""
+    selected={}
+    for path in sorted(config.glob("motor-cycles-reviewed-*.json")):
+        stamp=path.stem.rsplit("-",1)[-1]
+        as_of=dt.datetime.strptime(stamp,"%Y%m%d").date()
+        selected.update(select(target,json.loads(path.read_text()),as_of))
+    return selected
+
 if __name__ == "__main__":
     import argparse
     p=argparse.ArgumentParser()
@@ -16,8 +25,7 @@ if __name__ == "__main__":
     p.add_argument("--output", type=Path, required=True)
     a=p.parse_args()
     root=Path(__file__).resolve().parents[1]
-    snapshot=json.loads((root/"config/motor-cycles-reviewed-20261202.json").read_text())
-    result=select(a.target,snapshot,dt.date(2026,12,2))
+    result=select_latest(a.target,root/"config")
     a.output.parent.mkdir(parents=True,exist_ok=True)
     a.output.write_text(json.dumps(result)+"\n")
     print("Selected cycle dates:",len(result))
