@@ -177,6 +177,7 @@ def event_index(filename):
 def title_matches(event,title):
     t=calendar_title(title)
     if not t: return False
+    if t in {calendar_title(x) for x in event.get("reviewed_titles",[])}: return True
     if event.get("category")=="AL":
         return "オールレディース" in t or t.startswith("AL")
     if event.get("category")=="VS":
