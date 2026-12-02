@@ -137,6 +137,8 @@ jobs:
         run: python3 -m py_compile scripts/build_daily_race_data.py scripts/import_all_programs.py scripts/collect_results.py scripts/parse_program.py scripts/audit_all_venues.py
       - name: Daily archive import integration
         run: python3 scripts/test_run_daily_local.py
+      - name: All-venue result coverage
+        run: python3 scripts/test_build_result_coverage.py
       - name: Daily local runner syntax
         run: python3 -m py_compile scripts/run_daily_local.py scripts/collect_daily_programs.py
       - name: Notification recovery syntax
