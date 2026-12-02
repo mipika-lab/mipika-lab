@@ -77,6 +77,15 @@ def collect(row,day):
     finally:time.sleep(1)
     return row
 
+def venue_coverage(rows,day,now,schedule_status):
+    counts={s:0 for s in ("complete","times_only","pending","missed","cancelled")}
+    races={}
+    for row in rows:
+        status=exhibition_status(row,day,now)
+        counts[status]+=1
+        races[str(row["race"])]=status
+    return dict(schedule_status=schedule_status,**counts,races=races)
+
 def main():
     day=dt.datetime.now(JST).date().isoformat()
     key=day.replace("-","")
@@ -106,10 +115,7 @@ def main():
     for k in range(1,25):
         v=d["venues"].get(str(k),{})
         status=v.get("status","unverified")
-        counts={s:0 for s in ("complete","times_only","pending","missed","cancelled")}
-        for row in rows:
-            if row["venue"]==k:counts[exhibition_status(row,day,now)]+=1
-        coverage[str(k)]={"schedule_status":status if not v.get("cancellation_check_error") else "unverified",**counts}
+        coverage[str(k)]=venue_coverage([r for r in rows if r["venue"]==k],day,now,status if not v.get("cancellation_check_error") else "unverified")
     report=Path(f"data/exhibition-coverage/{key}.json")
     report.parent.mkdir(parents=True,exist_ok=True)
     report.write_text(json.dumps(dict(schema_version=1,date=day,observed_at=now.isoformat(),venues=coverage),ensure_ascii=False,indent=2)+"\n")

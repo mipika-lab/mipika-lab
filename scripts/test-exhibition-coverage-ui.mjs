@@ -14,3 +14,15 @@ assert.equal(run({...sample,complete:20}),"");
 assert.equal(run({...sample,missed:-1}),"");
 assert.equal(run(null),"");
 console.log("PASS exhibition coverage summary");
+
+const label=(v,r,cancelled,verified)=>{Object.assign(ctx,{v,r,cancelled,verified});return vm.runInContext("raceCoverageLabel(v,r,cancelled,verified)",ctx)};
+const report={...sample,races:{"1":"complete","2":"times_only","3":"pending","4":"missed","5":"cancelled"}};
+assert.equal(label(report,1,false,true),"展示・進入済");
+assert.equal(label(report,2,false,true),"展示済");
+assert.equal(label(report,3,false,true),"展示待ち");
+assert.equal(label(report,4,false,true),"展示未取得");
+assert.equal(label(report,5,true,true),"中止");
+assert.equal(label(report,5,false,true),"展示未確認");
+assert.equal(label(report,1,false,false),"展示未確認");
+assert.equal(label(null,1,false,true),"展示未確認");
+console.log("PASS individual race exhibition labels");
