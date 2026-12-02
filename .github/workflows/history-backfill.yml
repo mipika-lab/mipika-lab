@@ -38,18 +38,28 @@ jobs:
           sys.path.insert(0,"scripts")
           from build_analysis import read_races
           subprocess.run(["python","scripts/test_motor_cycle_boundaries.py"],check=True)
-          for offset in range(0,len(missing),30):
-              batch=missing[offset:offset+30]
+          days=[today-d.timedelta(days=i) for i in range(1,366)]
+          for offset in range(0,len(days),30):
+              batch=days[offset:offset+30]
               print("Batch",offset//30+1,flush=True)
               for day in batch:
                   print("Import",day,flush=True)
-                  subprocess.run(["python","scripts/collect_results.py","--start",str(day),"--end",str(day),"--venue","0","--allow-download"],check=True)
+                  subprocess.run(["python","scripts/collect_results.py","--start",str(day),"--end",str(day),"--venue","0","--allow-download","--quarantine-incomplete"],check=True)
               records=list(read_races(Path(".local/results")))
               if not records:
                   raise RuntimeError("No validated race records")
               subprocess.run(["python","scripts/test_motor_cycle_boundaries.py"],check=True)
-              print("Batch passed; validated races:",len(records),flush=True)
+              print("Batch structure passed; validated races:",len(records),flush=True)
+              if list(Path(".local/quarantine").glob("*.json")):
+                  print("Unresolved races quarantined; full validation pending",flush=True)
           PY
+      - name: Upload quarantine review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quarantine-review
+          path: .local/quarantine
+          if-no-files-found: ignore
       - name: Save downloaded archives
         if: always()
         uses: actions/cache/save@v4
