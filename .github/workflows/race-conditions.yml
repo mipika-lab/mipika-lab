@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '2-57/5 0-13 * * *'
   pull_request:
-    paths: ['race-conditions.js','scripts/test_official_tide_display.cjs','race-detail.html','scripts/collect_race_conditions.py','scripts/collect_official_tide.py','scripts/collect_wakamatsu_tide.py','scripts/test_collect_wakamatsu_tide.py','scripts/test_collect_official_tide.py','scripts/parse_official_tide.py','.github/workflows/race-conditions.yml']
+    paths: ['race-conditions.js','scripts/test_official_tide_display.cjs','race-detail.html','scripts/collect_race_conditions.py','scripts/build_original_exhibition_v2.py','scripts/test_measurement_ratings.py','scripts/test_exhibition_coverage.py','scripts/collect_official_tide.py','scripts/collect_wakamatsu_tide.py','scripts/test_collect_wakamatsu_tide.py','scripts/test_collect_official_tide.py','scripts/parse_official_tide.py','.github/workflows/race-conditions.yml']
 permissions:
   contents: write
 concurrency:
@@ -48,7 +48,24 @@ jobs:
       - run: pip install beautifulsoup4
       - name: Refresh shared official deadlines when needed
         run: python scripts/collect_deadlines.py --date "$(TZ=Asia/Tokyo date +%F)" --max-age-seconds 300
-      - run: python scripts/collect_race_conditions.py
+      - name: Collect and publish exhibition by round
+        env:
+          EXHIBITION_PUBLISH_COMMAND: |
+            if [ "${{ vars.OFFICIAL_DATA_PUBLICATION_APPROVED }}" != true ]; then exit 0; fi
+            git config user.name "mipika-lab automation"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            day=$(TZ=Asia/Tokyo date +%F)
+            key=${day//-/}
+            mkdir -p "data/exhibition/$key"
+            if node scripts/build_entry_alerts.mjs "$day" "data/deadlines/$key.json" "data/exhibition/$key" "data/entry-alerts/$key.json"; then
+              git add -- data/entry-alerts/
+            fi
+            git add -- data/exhibition/ "data/deadlines/$key.json"
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Publish pre-race exhibition round"
+            git pull --rebase origin main
+            git push origin HEAD:main
+        run: python scripts/collect_race_conditions.py
       - name: Build entry alerts from collected exhibition snapshots
         run: |
           day=$(TZ=Asia/Tokyo date +%F)
