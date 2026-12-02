@@ -52,5 +52,5 @@ def measurement_ratings(snapshot):
         for r,v in zip(rows,vals):
             rank=1+sum(x<v for x in vals)+(vals.count(v)-1)/2
             score=100*(6-rank)/5
-            out[r["boat"]][metric]={"rank":rank,"score_100":round(score,2),"rating":5 if score>=80 else 4 if score>=65 else 3 if score>=45 else 2 if score>=25 else 1}
+            out[r["boat"]][metric]={"rank":rank,"score_100":round(score,2),"rating":5 if rank<=1 else 4 if rank<=2 else 3 if rank<=4 else 2 if rank<=5 else 1}
     return out
