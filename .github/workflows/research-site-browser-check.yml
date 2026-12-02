@@ -3,6 +3,8 @@ on:
   push:
     branches: [main, live-odds-browser-probe]
     paths: ['**.html', '**.js', 'data/**', 'gallery/**', '.github/workflows/research-site-browser-check.yml']
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 jobs:
   browser:
@@ -40,6 +42,7 @@ jobs:
               assert.match(await career.locator('details').last().textContent(),/2026-/);
               await career.locator('select').selectOption('通算');
               assert.ok(await career.locator('button').count());
+              await page.waitForFunction(()=>{const e=document.querySelector('#v2-weather-analysis');return e?.textContent.includes('風速別')&&e.textContent.includes('風向別')&&e.textContent.includes('参考潮汐別');});
               const winner=await page.locator('#v2-winner-analysis').innerText();
               console.log('Winner analysis:',winner.slice(0,500));
               if(/読み込め|取得失敗|集計エラー|データが不正/.test(winner))failures.push(winner);
@@ -64,7 +67,7 @@ jobs:
                 gallery:!!document.querySelector('#gallery-grid'),
                 galleryImages:[...document.querySelectorAll('#gallery-grid img')].length,
                 countdown:!!document.querySelector('#v2-countdown-home'),
-                analysis:['v2-course-history','v2-winner-analysis'].every(id=>!!document.getElementById(id))&&!document.getElementById('v2-weather-analysis')&&document.querySelectorAll('.v2-period').length===1
+                analysis:['v2-course-history','v2-winner-analysis'].every(id=>!!document.getElementById(id))&&!!document.getElementById('v2-weather-analysis')&&document.querySelectorAll('.v2-period').length===1
               }));
               console.log(viewport,result);
               if(result.odds||result.broken.length||result.overflow||!result.gallery||!result.countdown||!result.analysis)failures.push(JSON.stringify(result));
