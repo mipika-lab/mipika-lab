@@ -91,6 +91,22 @@ jobs:
                   if row["status"] != "parsed":
                       print(row["date"], row["status"], row.get("error", ""))
           PY
+      - name: Diagnose meeting day labels
+        run: |
+          python - <<'PY'
+          import os,datetime as dt,json
+          from pathlib import Path
+          from collections import Counter
+          target=dt.date.fromisoformat(os.environ["TARGET_ISO"])
+          for i in range(1,16):
+              day=target-dt.timedelta(days=i)
+              root=Path(".local/results")/day.strftime("%Y%m%d")
+              groups={}
+              for p in root.glob("??-??.json"):
+                  d=json.loads(p.read_text())
+                  groups.setdefault(d["venue"],Counter())[str(d.get("meeting_day"))]+=1
+              print("MEETING_LABELS",day,json.dumps({v:dict(c) for v,c in sorted(groups.items())}))
+          PY
       - name: Acquire target program and validate
         id: program
         run: |
