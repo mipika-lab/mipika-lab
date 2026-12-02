@@ -14,12 +14,14 @@
     "women": 4795
   },
   "high_grade_scope": "candidate_calendar_not_independently_verified",
-  "calendar_match_basis": "date_venue_title_and_women_observation_excludes_ambiguous_grades",
+  "calendar_match_basis": "date_venue_title_and_women_observation_with_reviewed_race_grades",
   "calendar_match_counts": {
-    "women_matched": 3293,
-    "grade_matched": 3288,
-    "grade_ambiguous": 144,
-    "women_unmatched": 576
+    "women_matched": 3822,
+    "grade_matched": 3343,
+    "reviewed_grade_G3": 64,
+    "reviewed_grade_PG1": 8,
+    "reviewed_grade_G2": 25,
+    "reviewed_grade_SG": 47
   },
   "observed_meeting_basis": "observed_participants_and_reviewed_program_days_before_target_date_not_official_eligibility",
   "observed_meeting_race_counts": {
@@ -5169,26 +5171,26 @@
       },
       "calendar_women_courses": {
         "1": {
-          "starts": 17,
-          "classified": 17,
+          "starts": 22,
+          "classified": 22,
           "unclassified": 0,
-          "top2": 82.35,
-          "top3": 82.35,
-          "wins": 7,
-          "average_st": 0.161,
-          "average_rank": 3.18,
-          "rank_samples": 17,
-          "win_rate": 41.18,
-          "st_samples": 17,
+          "top2": 81.82,
+          "top3": 81.82,
+          "wins": 9,
+          "average_st": 0.155,
+          "average_rank": 2.95,
+          "rank_samples": 22,
+          "win_rate": 40.91,
+          "st_samples": 22,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {
-              "逃げ": 7
+              "逃げ": 9
             },
             "loss_by_winner_course": {
               "2": {
-                "まくり": 3,
-                "差し": 2
+                "まくり": 4,
+                "差し": 3
               },
               "3": {
                 "抜き": 1,
@@ -5197,9 +5199,12 @@
               },
               "4": {
                 "まくり": 1
+              },
+              "5": {
+                "まくり差し": 1
               }
             },
-            "known_losses": 10,
+            "known_losses": 13,
             "unknown_outcomes": 0,
             "attribution": "race_winner_not_direct_attack"
           },
@@ -5233,6 +5238,20 @@
               "status": "05"
             },
             {
+              "date": "2026-10-18",
+              "venue": 20,
+              "race": 3,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-10-13",
+              "venue": 20,
+              "race": 5,
+              "finish": 5,
+              "status": "05"
+            },
+            {
               "date": "2026-10-01",
               "venue": 19,
               "race": 1,
@@ -5240,69 +5259,55 @@
               "status": "01"
             },
             {
+              "date": "2026-09-22",
+              "venue": 17,
+              "race": 2,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-09-18",
+              "venue": 17,
+              "race": 8,
+              "finish": 2,
+              "status": "02"
+            },
+            {
               "date": "2026-08-20",
               "venue": 16,
               "race": 1,
               "finish": 1,
               "status": "01"
-            },
-            {
-              "date": "2026-07-20",
-              "venue": 19,
-              "race": 9,
-              "finish": 2,
-              "status": "02"
-            },
-            {
-              "date": "2026-05-15",
-              "venue": 7,
-              "race": 4,
-              "finish": 5,
-              "status": "05"
-            },
-            {
-              "date": "2026-04-02",
-              "venue": 22,
-              "race": 6,
-              "finish": 2,
-              "status": "02"
-            },
-            {
-              "date": "2026-03-21",
-              "venue": 17,
-              "race": 10,
-              "finish": 2,
-              "status": "02"
             }
           ]
         },
         "2": {
-          "starts": 24,
-          "classified": 24,
+          "starts": 30,
+          "classified": 30,
           "unclassified": 0,
-          "top2": 37.5,
-          "top3": 62.5,
-          "wins": 2,
-          "average_st": 0.153,
-          "average_rank": 3.04,
-          "rank_samples": 24,
-          "win_rate": 8.33,
-          "st_samples": 24,
+          "top2": 43.33,
+          "top3": 63.33,
+          "wins": 4,
+          "average_st": 0.143,
+          "average_rank": 2.8,
+          "rank_samples": 30,
+          "win_rate": 13.33,
+          "st_samples": 30,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {
-              "差し": 1,
+              "差し": 3,
               "まくり": 1
             },
             "loss_by_winner_course": {
               "1": {
-                "逃げ": 12,
+                "逃げ": 13,
                 "抜き": 2
               },
               "3": {
-                "抜き": 2,
+                "抜き": 3,
                 "まくり差し": 1,
-                "まくり": 2
+                "まくり": 3
               },
               "4": {
                 "差し": 1,
@@ -5310,9 +5315,12 @@
               },
               "5": {
                 "差し": 1
+              },
+              "6": {
+                "まくり差し": 1
               }
             },
-            "known_losses": 22,
+            "known_losses": 26,
             "unknown_outcomes": 0,
             "attribution": "race_winner_not_direct_attack"
           },
@@ -5339,6 +5347,20 @@
               "status": "05"
             },
             {
+              "date": "2026-10-17",
+              "venue": 20,
+              "race": 3,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-10-14",
+              "venue": 20,
+              "race": 9,
+              "finish": 2,
+              "status": "02"
+            },
+            {
               "date": "2026-10-04",
               "venue": 19,
               "race": 10,
@@ -5353,65 +5375,54 @@
               "status": "03"
             },
             {
-              "date": "2026-08-22",
-              "venue": 16,
-              "race": 2,
-              "finish": 6,
-              "status": "06"
-            },
-            {
-              "date": "2026-08-20",
-              "venue": 16,
-              "race": 10,
-              "finish": 5,
-              "status": "05"
-            },
-            {
-              "date": "2026-07-24",
-              "venue": 19,
+              "date": "2026-09-23",
+              "venue": 17,
               "race": 4,
               "finish": 2,
               "status": "02"
             },
             {
-              "date": "2026-07-22",
-              "venue": 19,
-              "race": 11,
-              "finish": 5,
-              "status": "05"
+              "date": "2026-09-21",
+              "venue": 17,
+              "race": 8,
+              "finish": 1,
+              "status": "01"
             },
             {
-              "date": "2026-07-21",
-              "venue": 19,
-              "race": 8,
-              "finish": 3,
-              "status": "03"
+              "date": "2026-08-22",
+              "venue": 16,
+              "race": 2,
+              "finish": 6,
+              "status": "06"
             }
           ]
         },
         "3": {
-          "starts": 21,
-          "classified": 21,
+          "starts": 27,
+          "classified": 27,
           "unclassified": 0,
-          "top2": 33.33,
-          "top3": 66.67,
-          "wins": 2,
-          "average_st": 0.166,
-          "average_rank": 3.05,
-          "rank_samples": 21,
-          "win_rate": 9.52,
-          "st_samples": 21,
+          "top2": 37.04,
+          "top3": 70.37,
+          "wins": 4,
+          "average_st": 0.16,
+          "average_rank": 3.07,
+          "rank_samples": 27,
+          "win_rate": 14.81,
+          "st_samples": 27,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {
-              "まくり": 2
+              "まくり": 2,
+              "差し": 1,
+              "恵まれ": 1
             },
             "loss_by_winner_course": {
               "1": {
-                "逃げ": 13
+                "逃げ": 16
               },
               "2": {
-                "まくり": 1
+                "まくり": 1,
+                "差し": 1
               },
               "4": {
                 "差し": 1,
@@ -5425,7 +5436,7 @@
                 "まくり": 1
               }
             },
-            "known_losses": 19,
+            "known_losses": 23,
             "unknown_outcomes": 0,
             "attribution": "race_winner_not_direct_attack"
           },
@@ -5459,6 +5470,20 @@
               "status": "03"
             },
             {
+              "date": "2026-10-16",
+              "venue": 20,
+              "race": 6,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-10-14",
+              "venue": 20,
+              "race": 1,
+              "finish": 1,
+              "status": "01"
+            },
+            {
               "date": "2026-10-05",
               "venue": 19,
               "race": 1,
@@ -5473,55 +5498,42 @@
               "status": "03"
             },
             {
-              "date": "2026-08-23",
-              "venue": 16,
-              "race": 7,
-              "finish": 3,
-              "status": "03"
-            },
-            {
-              "date": "2026-08-21",
-              "venue": 16,
-              "race": 4,
-              "finish": 4,
-              "status": "04"
-            },
-            {
-              "date": "2026-08-18",
-              "venue": 16,
-              "race": 2,
-              "finish": 5,
-              "status": "05"
-            },
-            {
-              "date": "2026-07-19",
-              "venue": 19,
-              "race": 2,
+              "date": "2026-09-21",
+              "venue": 17,
+              "race": 1,
               "finish": 2,
               "status": "02"
+            },
+            {
+              "date": "2026-09-19",
+              "venue": 17,
+              "race": 2,
+              "finish": 4,
+              "status": "04"
             }
           ]
         },
         "4": {
-          "starts": 21,
-          "classified": 21,
+          "starts": 24,
+          "classified": 24,
           "unclassified": 0,
-          "top2": 19.05,
-          "top3": 28.57,
-          "wins": 1,
+          "top2": 20.83,
+          "top3": 29.17,
+          "wins": 2,
           "average_st": 0.155,
-          "average_rank": 3.05,
-          "rank_samples": 21,
-          "win_rate": 4.76,
-          "st_samples": 21,
+          "average_rank": 3.08,
+          "rank_samples": 24,
+          "win_rate": 8.33,
+          "st_samples": 24,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {
+              "差し": 1,
               "まくり": 1
             },
             "loss_by_winner_course": {
               "1": {
-                "逃げ": 10
+                "逃げ": 11
               },
               "2": {
                 "差し": 2,
@@ -5529,7 +5541,7 @@
               },
               "3": {
                 "まくり差し": 2,
-                "まくり": 2
+                "まくり": 3
               },
               "5": {
                 "まくり": 1,
@@ -5539,7 +5551,7 @@
                 "まくり": 1
               }
             },
-            "known_losses": 20,
+            "known_losses": 22,
             "unknown_outcomes": 0,
             "attribution": "race_winner_not_direct_attack"
           },
@@ -5564,6 +5576,13 @@
               "race": 6,
               "finish": 6,
               "status": "06"
+            },
+            {
+              "date": "2026-10-16",
+              "venue": 20,
+              "race": 12,
+              "finish": 5,
+              "status": "05"
             },
             {
               "date": "2026-10-06",
@@ -5606,28 +5625,21 @@
               "race": 5,
               "finish": 4,
               "status": "04"
-            },
-            {
-              "date": "2026-04-04",
-              "venue": 22,
-              "race": 8,
-              "finish": 4,
-              "status": "04"
             }
           ]
         },
         "5": {
-          "starts": 19,
-          "classified": 19,
+          "starts": 24,
+          "classified": 24,
           "unclassified": 0,
-          "top2": 10.53,
-          "top3": 31.58,
+          "top2": 8.33,
+          "top3": 29.17,
           "wins": 1,
-          "average_st": 0.191,
-          "average_rank": 3.68,
-          "rank_samples": 19,
-          "win_rate": 5.26,
-          "st_samples": 19,
+          "average_st": 0.185,
+          "average_rank": 3.88,
+          "rank_samples": 24,
+          "win_rate": 4.17,
+          "st_samples": 24,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {
@@ -5635,20 +5647,23 @@
             },
             "loss_by_winner_course": {
               "1": {
-                "逃げ": 8
+                "逃げ": 10
               },
               "2": {
-                "差し": 3
+                "差し": 4
               },
               "3": {
-                "まくり差し": 1,
+                "まくり差し": 2,
                 "まくり": 4
               },
               "4": {
                 "まくり": 2
+              },
+              "6": {
+                "まくり": 1
               }
             },
-            "known_losses": 18,
+            "known_losses": 23,
             "unknown_outcomes": 0,
             "attribution": "race_winner_not_direct_attack"
           },
@@ -5675,6 +5690,20 @@
               "status": "05"
             },
             {
+              "date": "2026-10-17",
+              "venue": 20,
+              "race": 11,
+              "finish": 6,
+              "status": "06"
+            },
+            {
+              "date": "2026-10-13",
+              "venue": 20,
+              "race": 10,
+              "finish": 6,
+              "status": "06"
+            },
+            {
               "date": "2026-10-06",
               "venue": 19,
               "race": 9,
@@ -5689,36 +5718,22 @@
               "status": "05"
             },
             {
-              "date": "2026-08-19",
-              "venue": 16,
-              "race": 8,
-              "finish": 5,
-              "status": "05"
-            },
-            {
-              "date": "2026-08-18",
-              "venue": 16,
-              "race": 9,
-              "finish": 5,
-              "status": "05"
-            },
-            {
-              "date": "2026-07-23",
-              "venue": 19,
-              "race": 2,
-              "finish": 2,
-              "status": "02"
-            },
-            {
-              "date": "2026-07-22",
-              "venue": 19,
+              "date": "2026-09-20",
+              "venue": 17,
               "race": 3,
               "finish": 6,
               "status": "06"
             },
             {
-              "date": "2026-05-13",
-              "venue": 7,
+              "date": "2026-09-19",
+              "venue": 17,
+              "race": 7,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-08-19",
+              "venue": 16,
               "race": 8,
               "finish": 5,
               "status": "05"
@@ -5726,23 +5741,24 @@
           ]
         },
         "6": {
-          "starts": 10,
-          "classified": 10,
+          "starts": 15,
+          "classified": 15,
           "unclassified": 0,
-          "top2": 0.0,
-          "top3": 0.0,
+          "top2": 6.67,
+          "top3": 6.67,
           "wins": 0,
-          "average_st": 0.221,
-          "average_rank": 5.1,
-          "rank_samples": 10,
+          "average_st": 0.209,
+          "average_rank": 4.6,
+          "rank_samples": 15,
           "win_rate": 0.0,
-          "st_samples": 10,
+          "st_samples": 15,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {},
             "loss_by_winner_course": {
               "1": {
-                "逃げ": 4
+                "逃げ": 6,
+                "抜き": 1
               },
               "2": {
                 "まくり": 2,
@@ -5750,10 +5766,13 @@
               },
               "3": {
                 "差し": 2,
+                "まくり": 2
+              },
+              "5": {
                 "まくり": 1
               }
             },
-            "known_losses": 10,
+            "known_losses": 15,
             "unknown_outcomes": 0,
             "attribution": "race_winner_not_direct_attack"
           },
@@ -5773,11 +5792,39 @@
               "status": "04"
             },
             {
+              "date": "2026-10-18",
+              "venue": 20,
+              "race": 11,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-10-15",
+              "venue": 20,
+              "race": 5,
+              "finish": 2,
+              "status": "02"
+            },
+            {
               "date": "2026-10-02",
               "venue": 19,
               "race": 9,
               "finish": 5,
               "status": "05"
+            },
+            {
+              "date": "2026-09-23",
+              "venue": 17,
+              "race": 10,
+              "finish": 6,
+              "status": "06"
+            },
+            {
+              "date": "2026-09-22",
+              "venue": 17,
+              "race": 12,
+              "finish": 6,
+              "status": "06"
             },
             {
               "date": "2026-07-19",
@@ -5799,34 +5846,6 @@
               "race": 6,
               "finish": 6,
               "status": "06"
-            },
-            {
-              "date": "2026-05-14",
-              "venue": 7,
-              "race": 10,
-              "finish": 6,
-              "status": "06"
-            },
-            {
-              "date": "2026-02-19",
-              "venue": 22,
-              "race": 5,
-              "finish": 4,
-              "status": "04"
-            },
-            {
-              "date": "2026-02-07",
-              "venue": 16,
-              "race": 6,
-              "finish": 5,
-              "status": "05"
-            },
-            {
-              "date": "2025-12-08",
-              "venue": 13,
-              "race": 12,
-              "finish": 4,
-              "status": "04"
             }
           ]
         }
