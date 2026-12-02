@@ -1,0 +1,26 @@
+name: Expanded tide registry checks
+on:
+  pull_request:
+    paths: ['data/venue-tide-registry-v2.json','.github/workflows/tide-registry-expansion.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/test_collect_venue_tide_v2.py
+      - run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path("data/venue-tide-registry-v2.json").read_text())
+          assert {r["venue"] for r in d["venues"]}==set(range(1,25))
+          expected={3:"TK",4:"TK",6:"MI",15:"TA",16:"UN",17:"Q8",18:"QA",22:"QF"}
+          assert {r["venue"]:r["station"] for r in d["venues"] if r["reviewed"] and r["tidal_influence"]}==expected
+          assert all(r["reference_only"] for r in d["venues"] if r["reviewed"] and r["tidal_influence"])
+          PY
