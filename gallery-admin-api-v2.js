@@ -10,6 +10,15 @@ async function login(value){const id=++generation;token="";if(!/^github_pat_[A-Z
 function logout(){generation++;token="";}
 const valid=n=>typeof n==="string"&&n.length<240&&!/[\\/\x00-\x1f]/.test(n)&&/\.(jpe?g|png|webp|gif|avif|mp4|mov|webm|m4v)$/i.test(n);
 async function b64(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(",")[1]);r.onerror=()=>reject(Error("ファイル読み込み失敗"));r.readAsDataURL(file);});}
+async function uploadBlob(path,body,credential,progress){
+ return new Promise((resolve,reject)=>{
+ const x=new XMLHttpRequest();x.open("POST",base+path);x.timeout=120000;
+ x.setRequestHeader("Accept","application/vnd.github+json");x.setRequestHeader("Authorization","Bearer "+credential);x.setRequestHeader("X-GitHub-Api-Version","2022-11-28");x.setRequestHeader("Content-Type","application/json");
+ x.upload.onprogress=e=>{if(e.lengthComputable)progress(Math.round(100*e.loaded/e.total));};
+ x.onload=()=>{if(x.status<200||x.status>=300){reject(Error("動画送信 HTTP "+x.status));return;}try{const b=JSON.parse(x.responseText);if(!/^[a-f0-9]{40}$/.test(b.sha))throw Error("応答にSHAなし");resolve(b);}catch(e){reject(e);}};
+ x.onerror=()=>reject(Error("動画送信 XHR 通信エラー"));x.ontimeout=()=>reject(Error("動画送信 XHR タイムアウト"));x.onabort=()=>reject(Error("動画送信中止"));x.send(JSON.stringify(body));
+ });
+}
 async function change({files=[],remove=[],rename=[]},progress=()=>{}){
  const id=generation,credential=token;if(!credential)throw Error("管理者認証が必要です");
  const api=(...a)=>{if(id!==generation||!token)throw Error("認証終了");return request(a[0],a[1],a[2],credential);};
@@ -17,7 +26,7 @@ async function change({files=[],remove=[],rename=[]},progress=()=>{}){
  const media=new Map(listing.filter(x=>x.type==="file"&&valid(x.name)).map(x=>[x.name,x.sha])),tree=[];
  for(const n of remove){if(!media.has(n))throw Error("削除対象が見つかりません");tree.push({path:"gallery/"+n,mode:"100644",type:"blob",sha:null});media.delete(n);}
  for(const r of rename){if(!media.has(r.from)||!valid(r.to)||media.has(r.to))throw Error("変更対象・ファイル名を確認してください");const sha=media.get(r.from);tree.push({path:"gallery/"+r.from,mode:"100644",type:"blob",sha:null},{path:"gallery/"+r.to,mode:"100644",type:"blob",sha});media.delete(r.from);media.set(r.to,sha);}
- let i=0;for(const file of files){if(!valid(file.name)||media.has(file.name)||!file.size||file.size>25*1024*1024)throw Error("ファイル名・容量を確認してください");progress(++i,files.length,"アップロード");const b=await api("/git/blobs","POST",{content:await b64(file),encoding:"base64"});media.set(file.name,b.sha);tree.push({path:"gallery/"+file.name,mode:"100644",type:"blob",sha:b.sha});}
+ let i=0;for(const file of files){if(!valid(file.name)||media.has(file.name)||!file.size||file.size>25*1024*1024)throw Error("ファイル名・容量を確認してください");progress(++i,files.length,"アップロード");const body={content:await b64(file),encoding:"base64"};let b;if(file.type==="video/mp4"){if(id!==generation||!token)throw Error("認証終了");b=await uploadBlob("/git/blobs",body,credential,p=>progress(i,files.length,"動画送信 "+p+"%"));}else b=await api("/git/blobs","POST",body);media.set(file.name,b.sha);tree.push({path:"gallery/"+file.name,mode:"100644",type:"blob",sha:b.sha});}
  if(!tree.length)throw Error("変更がありません");
  const manifest=Array.from(media.keys()).sort().map(name=>({name,type:"file",download_url:"./gallery/"+encodeURIComponent(name)}));
  tree.push({path:"gallery/manifest.json",mode:"100644",type:"blob",content:JSON.stringify(manifest,null,2)+"\n"});
