@@ -13,7 +13,12 @@ class MeetingCompositionTests(unittest.TestCase):
         self.assertEqual(set(meeting_compositions(races,roster,day+dt.timedelta(days=2)).values()),{"mixed"})
     def test_missing_labels(self):
         day=dt.date(2026,11,1)
-        self.assertEqual(meeting_compositions([(day,{"venue":1,"race":1})],{},day+dt.timedelta(days=1)),{})
+        self.assertEqual(meeting_compositions([(day,{"venue":1,"race":1,"entries":[]})],{},day+dt.timedelta(days=1)),{(day,1,1):"unknown"})
+
+    def test_missing_labels_mixed_day(self):
+        day=dt.date(2026,11,1)
+        rows=[(day,dict(venue=1,race=i,entries=[dict(registration=reg)])) for i,reg in [(1,1000),(2,2000)]]
+        self.assertEqual(set(meeting_compositions(rows,{"1000":1,"2000":2},day+dt.timedelta(days=1)).values()),{"mixed"})
 
 if __name__=="__main__":
     unittest.main()
