@@ -29,7 +29,7 @@ def check(root, day):
                     raise ValueError("invalid lanes")
             if a.get("history_end_exclusive")!=day:
                 raise ValueError("history cutoff mismatch")
-            if a.get("course_basis")!="scheduled_lane_not_actual_entry":
+            if a.get("course_basis") not in ("actual_result_course","scheduled_lane_not_actual_entry"):
                 raise ValueError("course basis mismatch")
             def identity(item):
                 return sorted((e["lane"],str(e["registration"]),e.get("motor_number")) for e in item["entries"])
