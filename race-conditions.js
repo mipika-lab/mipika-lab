@@ -5,6 +5,17 @@ function officialWindAngle(code,speed){
  const m=typeof code==="string"&&/^is-wind(1[0-6]|[1-9])$/.exec(code);
  return m?((Number(m[1])-1)*22.5+180)%360:null;
 }
+// Official venue extrema are published predictions, not measured race water levels.
+function officialTideText(b,day,venue,deadline){
+ if(![14,19,24].includes(venue)||b?.source!=="racecourse"||b.reference_only!==true||b.date!==day||b.venue!==venue||!/^\d{2}:\d{2}$/.test(deadline||"")||b.at!==day+"T"+deadline+":00+09:00"||!Array.isArray(b.extrema)||b.extrema.length!==2)return null;
+ const valid=b.extrema.every(e=>e&&["high","low"].includes(e.kind)&&typeof e.at==="string"&&e.at.startsWith(day+"T")&&/^([01]\d|2[0-3]):[0-5]\d:00\+09:00$/.test(e.at.slice(11)));
+ if(!valid||new Set(b.extrema.map(e=>e.kind)).size!==2||b.extrema[0].at===b.extrema[1].at)return null;
+ const e=[...b.extrema].sort((a,c)=>a.at.localeCompare(c.at));
+ const trend=e[0].at<b.at&&b.at<e[1].at?(e[0].kind==="low"?"上げ潮":"下げ潮"):"潮の動き未確認";
+ const type=["大潮","中潮","小潮","長潮","若潮"].includes(b.tide_type)?b.tide_type+"｜":"";
+ const times=e.map(x=>(x.kind==="high"?"満潮 ":"干潮 ")+x.at.slice(11,16)+(typeof x.height_cm==="number"&&Number.isFinite(x.height_cm)&&x.height_cm>=-500&&x.height_cm<=1000?" ("+x.height_cm+" cm)":"")).join("・");
+ return "場公式潮見表｜"+type+trend+"｜"+times+" ※掲載予測・実測値ではありません";
+}
 (()=>{"use strict";
 const p=new URLSearchParams(location.search),day=p.get("date")||new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()),venue=Number(p.get("venue")),race=Number(p.get("race"));
 const w=document.getElementById("raceWeather"),t=document.getElementById("raceTide");
@@ -33,7 +44,9 @@ field("weatherObservation",a.observation_race+"R時点");field("weatherSpeed",a.
 const angle=officialWindAngle(a.wind_icon_code,a.wind_speed_mps);
 if(angle!==null){const arrow=document.getElementById("weatherArrow");arrow?.setAttribute("transform","rotate("+angle+" 90 31)");arrow?.setAttribute("visibility","visible");field("weatherUnknown","");}w.textContent=a.observation_race+"R時点｜"+dir+" "+a.wind_speed_mps+" m/s｜波高 "+fmt(a.wave_height_cm,0,100," cm")+"｜気温 "+fmt(a.air_temperature_c,-50,60,"℃")+"｜水温 "+fmt(a.water_temperature_c,-10,60,"℃")+(a.observation_race!==race?"（対象Rとは異なる観測）":"");
 }
-if(b?.source==="JMA"&&b.reference_only===true&&b.kind==="prediction"&&b.date===day&&b.venue===venue&&typeof b.station_name==="string"&&b.at===day+"T"+v.races?.[String(race)]+":00+09:00"){
+const official=officialTideText(r.official_tide,day,venue,v.races?.[String(race)]);
+if(official)t.textContent=official;
+else if(b?.source==="JMA"&&b.reference_only===true&&b.kind==="prediction"&&b.date===day&&b.venue===venue&&typeof b.station_name==="string"&&b.at===day+"T"+v.races?.[String(race)]+":00+09:00"){
 const trend=({rising:"上げ潮",falling:"下げ潮",flat:"横ばい"})[b.trend]||"潮の動き未確認";
 const extrema=Array.isArray(b.extrema)?b.extrema.filter(e=>["high","low"].includes(e.kind)&&typeof e.at==="string"&&e.at.startsWith(day+"T")).map(e=>(e.kind==="high"?"満潮 ":"干潮 ")+e.at.slice(11,16)).join("・"):"";
 t.textContent=b.station_name+"（気象庁予測）｜"+trend+"｜"+fmt(b.reference_height_cm,-500,1000," cm")+"｜"+extrema+" ※競走水面の実測値ではありません";

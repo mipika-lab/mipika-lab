@@ -1,0 +1,14 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
+const source=fs.readFileSync("race-conditions.js","utf8").split('(()=>{"use strict";')[0];
+const ctx=vm.createContext({});vm.runInContext(source,ctx);
+const day="2026-12-02",at=t=>day+"T"+t+":00+09:00";
+const b={source:"racecourse",reference_only:true,date:day,venue:19,at:at("17:00"),extrema:[{kind:"high",at:at("15:44"),height_cm:296},{kind:"low",at:at("22:20"),height_cm:130}]};
+const format=(x=b,v=19,t="17:00")=>ctx.officialTideText(x,day,v,t);
+assert.match(format(),/下げ潮/);assert.match(format(),/296 cm/);
+assert.equal(format({...b,date:"2026-12-01"}),null);
+assert.equal(format(b,14),null);assert.equal(format(b,19,"17:01"),null);
+assert.match(format({...b,at:at("12:00")},19,"12:00"),/潮の動き未確認/);
+assert.equal(format({...b,extrema:[b.extrema[0],b.extrema[0]]}),null);
+const omura={...b,venue:24,tide_type:"長潮",extrema:[{kind:"low",at:at("11:57"),height_cm:null},{kind:"high",at:at("18:32"),height_cm:null}]};
+assert.match(format(omura,24),/長潮｜上げ潮/);assert.doesNotMatch(format(omura,24),/cm/);
+console.log("official tide display tests passed");
