@@ -42,11 +42,11 @@ async function change({files=[],remove=[],rename=[]},progress=()=>{}){
  const media=new Map(listing.filter(x=>x.type==="file"&&(valid(x.name)||descriptor(x.name))).map(x=>[x.name,x.sha])),tree=[];
  for(const n of remove){if(!media.has(n))throw Error("削除対象が見つかりません");tree.push({path:"gallery/"+n,mode:"100644",type:"blob",sha:null});media.delete(n);}
  for(const r of rename){if(!media.has(r.from)||!valid(r.to)||media.has(r.to))throw Error("変更対象・ファイル名を確認してください");const sha=media.get(r.from);tree.push({path:"gallery/"+r.from,mode:"100644",type:"blob",sha:null},{path:"gallery/"+r.to,mode:"100644",type:"blob",sha});media.delete(r.from);media.set(r.to,sha);}
- let i=0;for(const file of files){if(!valid(file.name)||media.has(file.name)||!file.size||file.size>25*1024*1024)throw Error("ファイル名・容量を確認してください");progress(++i,files.length,"アップロード");if(file.type==="video/mp4"&&file.size>384*1024){
+ let i=0;for(const file of files){if(!valid(file.name)||media.has(file.name)||media.has(file.name+".json")||!file.size||file.size>25*1024*1024)throw Error("ファイル名・容量を確認してください");progress(++i,files.length,"アップロード");if(file.type==="video/mp4"&&file.size>384*1024){
  const parts=[];for(let offset=0;offset<file.size;offset+=384*1024){
  const part=file.slice(offset,offset+384*1024),name=file.name+".part"+String(parts.length).padStart(3,"0");
- if(media.has(name))throw Error("分割名が重複");
- const b=await api("/git/blobs","POST",{content:await b64(part),encoding:"base64"});
+ if(listing.some(x=>x.name===name))throw Error("分割名が重複");
+ const sha=await blobSHA(part);const b=await api("/git/blobs","POST",{content:await b64(part),encoding:"base64"});if(b.sha!==sha)throw Error("分割データSHA不一致");
  parts.push({name,size:part.size,sha:b.sha});tree.push({path:"gallery/"+name,mode:"100644",type:"blob",sha:b.sha});progress(i,files.length,"動画分割送信 "+Math.round(100*Math.min(file.size,offset+part.size)/file.size)+"%");
  }
  const descriptor=JSON.stringify({version:1,type:"video/mp4",size:file.size,parts});
@@ -57,7 +57,7 @@ async function change({files=[],remove=[],rename=[]},progress=()=>{}){
  if(!tree.length)throw Error("変更がありません");
  const manifest=Array.from(media.keys()).sort().map(name=>({name,type:"file",download_url:"./gallery/"+encodeURIComponent(name),...(descriptor(name)?{kind:"chunked-video"}:{})}));
  tree.push({path:"gallery/manifest.json",mode:"100644",type:"blob",content:JSON.stringify(manifest,null,2)+"\n"});
- progress(i,files.length,"一覧更新");const t=await api("/git/trees","POST",{base_tree:commit.tree.sha,tree});const c=await api("/git/commits","POST",{message:"Update gallery posts",tree:t.sha,parents:[parent]});progress(i,files.length,"コミット確定");await api("/git/refs/heads/main","PATCH",{sha:c.sha,force:false});progress(i,files.length,"登録確認");const verified=await api("/contents/gallery?ref=main&verify="+Date.now());const actual=new Map(verified.filter(x=>x.type==="file").map(x=>[x.name,x.sha]));for(const file of files){if(actual.get(file.type==="video/mp4"&&file.size>384*1024?file.name+".json":file.name)!==media.get(file.type==="video/mp4"&&file.size>384*1024?file.name+".json":file.name))throw Error("登録確認不一致: "+file.name+"。再投稿前に一覧を確認してください");}for(const n of remove){if(actual.has(n))throw Error("削除確認不一致");}for(const r of rename){if(actual.has(r.from)||actual.get(r.to)!==media.get(r.to))throw Error("変更確認不一致");}return c.sha;
+ progress(i,files.length,"一覧更新");const t=await api("/git/trees","POST",{base_tree:commit.tree.sha,tree});const c=await api("/git/commits","POST",{message:"Update gallery posts",tree:t.sha,parents:[parent]});progress(i,files.length,"コミット確定");await api("/git/refs/heads/main","PATCH",{sha:c.sha,force:false});progress(i,files.length,"登録確認");const verified=await api("/contents/gallery?ref=main&verify="+Date.now());const actual=new Map(verified.filter(x=>x.type==="file").map(x=>[x.name,x.sha]));for(const file of files){if(actual.get(file.type==="video/mp4"&&file.size>384*1024?file.name+".json":file.name)!==media.get(file.type==="video/mp4"&&file.size>384*1024?file.name+".json":file.name))throw Error("登録確認不一致: "+file.name+"。再投稿前に一覧を確認してください");}for(const entry of tree){if(entry.path!=="gallery/manifest.json"&&entry.sha&&actual.get(entry.path.slice(8))!==entry.sha)throw Error("分割登録確認不一致");}for(const n of remove){if(actual.has(n))throw Error("削除確認不一致");}for(const r of rename){if(actual.has(r.from)||actual.get(r.to)!==media.get(r.to))throw Error("変更確認不一致");}return c.sha;
 }
 window.GalleryAdminAPI={login,logout,authorized:()=>!!token,change};
 })();
