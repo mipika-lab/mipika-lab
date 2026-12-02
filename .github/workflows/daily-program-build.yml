@@ -33,6 +33,7 @@ jobs:
         run: |
           python scripts/test_motor_cycle_boundaries.py
           python scripts/test_select_motor_cycles.py
+          python scripts/test_fetch_motor_cycles.py
           python scripts/test_build_result_coverage.py
       - name: Install archive library
         run: sudo apt-get update && sudo apt-get install -y libarchive13t64
