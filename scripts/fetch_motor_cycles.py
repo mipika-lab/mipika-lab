@@ -9,6 +9,8 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 SOURCES = {
+    5: ("https://www.boatrace-tamagawa.com/modules/datafile/",),
+    11: ("https://boatrace-biwako.jp/modules/datafile/?page=index_motorrank&start=1",),
     1: ("https://www.kiryu-kyotei.com/sp/index.php?dtl=0&page=datafile-mrankdtl&start=0",),
     6: ("https://www.boatrace-hamanako.jp/modules/datafile/",),
     8: ("https://www.boatrace-tokoname.jp/sp/index.php?page=datafile-motorrank",),
