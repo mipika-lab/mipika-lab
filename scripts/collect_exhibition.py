@@ -121,7 +121,19 @@ def main():
     if now>=deadline: raise ValueError("deadline passed")
     verify_race_identity(html,d)
     entries=parse(html,d)
+    original=None
+    if v==13:
+        try:
+            from collect_original_exhibition_preview_v2 import collect
+            candidate=collect(d["date"],r)
+            stamp=dt.datetime.fromisoformat(candidate["collected_at"])
+            if (candidate["date"],candidate["venue"],candidate["race"])==(d["date"],v,r) and now.date()==stamp.astimezone(JST).date() and now<=stamp<deadline and stamp<=dt.datetime.now(JST):
+                original=candidate
+        except Exception as exc:
+            print("Original exhibition unavailable:",type(exc).__name__)
     out=dict(schema_version=1,date=d["date"],venue=v,race=r,source="official_pre_race",source_url=url,observed_at=now.isoformat(),entries=entries,entry=parse_start_order(html))
+    if original is not None:
+        out["original_exhibition_candidate"]=original
     dest=a.output/day.strftime("%Y%m%d")/f"{v:02}-{r:02}.json"
     dest.parent.mkdir(parents=True,exist_ok=True)
     tmp=dest.with_suffix(".tmp")
