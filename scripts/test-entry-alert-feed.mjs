@@ -14,6 +14,7 @@ assert.equal(run([{...snapshot,date:"2026-11-30"}]).entries.length,0);
 assert.equal(run([{...snapshot,observed_at:date+"T10:26:00+09:00"}]).entries.length,0);
 assert.equal(run([snapshot],{...deadlines,venues:{"13":{...deadlines.venues["13"],cancelled_races:[1]}}}).entries.length,0);
 assert.equal(run([snapshot],{...deadlines,venues:{"13":{...deadlines.venues["13"],races:{"1":"10:24"}}}}).entries.length,0);
-assert.throws(()=>run([snapshot],{...deadlines,collected_at:date+"T10:19:00+09:00"}));
+assert.equal(run([snapshot],{...deadlines,collected_at:date+"T10:10:00+09:00"}).entries.length,1);
+assert.throws(()=>run([snapshot],{...deadlines,collected_at:date+"T10:09:59+09:00"}));
 assert.equal(run([{...snapshot,entry:{status:"order_only",order:[1,1,2,3,4,5],slow_count:null}}]).entries.length,0);
 console.log("PASS entry alert feed regression");
