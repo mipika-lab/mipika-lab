@@ -8,6 +8,7 @@ from urllib.request import Request,urlopen
 from extract_water_weather_v2 import parse_weather
 from collect_exhibition import verify_race_identity
 from collect_venue_tide_v2 import attach_tides
+from collect_official_tide import attach_official
 JST=dt.timezone(dt.timedelta(hours=9))
 
 def collect(row,day):
@@ -54,6 +55,7 @@ def main():
         if w:r["water_weather"]=w
     with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(lambda r:collect(r,day),selected.values()))
     out=attach_tides(dict(schema_version=1,date=day,races=rows))
+    out=attach_official(out)
     dest.parent.mkdir(parents=True,exist_ok=True)
     dest.write_text(json.dumps(out,ensure_ascii=False,indent=2)+"\n")
     print("weather",sum("water_weather" in r for r in rows),"tide",sum("tide_context" in r for r in rows))

@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '2-57/5 0-13 * * *'
   pull_request:
-    paths: ['race-conditions.js','race-detail.html','scripts/collect_race_conditions.py','.github/workflows/race-conditions.yml']
+    paths: ['race-conditions.js','race-detail.html','scripts/collect_race_conditions.py','scripts/collect_official_tide.py','scripts/test_collect_official_tide.py','scripts/parse_official_tide.py','.github/workflows/race-conditions.yml']
 permissions:
   contents: write
 concurrency:
@@ -21,6 +21,8 @@ jobs:
       - run: node --check race-conditions.js
       - run: node scripts/test_race_wind.cjs
       - run: python scripts/test_water_weather_v2.py
+      - run: python scripts/test_parse_official_tide.py
+      - run: python scripts/test_collect_official_tide.py
       - run: python -m py_compile scripts/collect_race_conditions.py
   collect:
     needs: test
