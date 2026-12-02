@@ -11,6 +11,37 @@ from collect_venue_tide_v2 import attach_tides
 from collect_official_tide import attach_official
 JST=dt.timezone(dt.timedelta(hours=9))
 
+from batch_exhibition import valid_cached_entries, valid_order
+
+def exhibition_status(row,day,now):
+    if row['status']=='cancelled':return 'cancelled'
+    v,n=row['venue'],row['race']
+    key=day.replace('-','')
+    deadline=dt.datetime.fromisoformat(day+'T'+row['deadline']+':00+09:00')
+    try:
+        p=json.loads(Path(f'data/programs/{key}/{v:02}-{n:02}.json').read_text())
+        d=json.loads(Path(f'data/exhibition/{key}/{v:02}-{n:02}.json').read_text())
+        observed=dt.datetime.fromisoformat(d['observed_at'])
+        if (p.get('schema_version'),p.get('date'),p.get('venue'),p.get('race'))==(1,day,v,n) and (d.get('schema_version'),d.get('date'),d.get('venue'),d.get('race'),d.get('source'))==(1,day,v,n,'official_pre_race') and dt.datetime.fromisoformat(day+'T00:00:00+09:00')<=observed<deadline and observed<=now and len(d['entries'])==6 and {e['lane'] for e in d['entries']}==set(range(1,7)) and valid_cached_entries(d,p):
+            return 'complete' if valid_order(d.get('entry')) else 'times_only'
+    except (OSError,ValueError,KeyError,TypeError,AttributeError):pass
+    return 'missed' if now>=deadline else 'pending'
+
+def select_targets(rows,day,now):
+    selected={}
+    nearest={}
+    for row in rows:
+        if row['status']=='cancelled':continue
+        deadline=dt.datetime.fromisoformat(day+'T'+row['deadline']+':00+09:00')
+        remaining=(deadline-now).total_seconds()
+        if remaining<=0:continue
+        v,n=row['venue'],row['race']
+        if v not in nearest or deadline<nearest[v][0]:nearest[v]=(deadline,row)
+        if remaining<=900 and exhibition_status(row,day,now)!='complete':selected[v,n]=row
+    for _,row in nearest.values():selected.setdefault((row['venue'],row['race']),row)
+    return sorted(selected.values(),key=lambda r:(r['deadline'],r['venue'],r['race']))
+
+
 def collect(row,day):
     if row["status"]=="cancelled":return row
     v,n=row["venue"],row["race"]
@@ -64,14 +95,25 @@ def main():
     dest=Path(f"data/race-conditions/{key}.json")
     old=json.loads(dest.read_text()) if dest.exists() else {}
     prev={(r["venue"],r["race"]):r for r in old.get("races",[]) if old.get("date")==day}
-    selected={}
     for r in rows:
         if r["status"]=="cancelled":continue
-        if r["deadline"] and dt.datetime.fromisoformat(day+"T"+r["deadline"]+":00+09:00")>=now:
-            selected.setdefault(r["venue"],r)
         w=prev.get((r["venue"],r["race"]),{}).get("water_weather")
         if w:r["water_weather"]=w
-    with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(lambda r:collect(r,day),selected.values()))
+    targets=select_targets(rows,day,now)
+    with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(lambda r:collect(r,day),targets))
+    now=dt.datetime.now(JST)
+    coverage={}
+    for k in range(1,25):
+        v=d["venues"].get(str(k),{})
+        status=v.get("status","unverified")
+        counts={s:0 for s in ("complete","times_only","pending","missed","cancelled")}
+        for row in rows:
+            if row["venue"]==k:counts[exhibition_status(row,day,now)]+=1
+        coverage[str(k)]={"schedule_status":status if not v.get("cancellation_check_error") else "unverified",**counts}
+    report=Path(f"data/exhibition-coverage/{key}.json")
+    report.parent.mkdir(parents=True,exist_ok=True)
+    report.write_text(json.dumps(dict(schema_version=1,date=day,observed_at=now.isoformat(),venues=coverage),ensure_ascii=False,indent=2)+"\n")
+    print("Exhibition coverage",json.dumps(coverage),flush=True)
     out=attach_tides(dict(schema_version=1,date=day,races=rows))
     out=attach_official(out)
     dest.parent.mkdir(parents=True,exist_ok=True)
