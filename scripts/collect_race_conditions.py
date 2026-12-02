@@ -38,7 +38,7 @@ def select_targets(rows,day,now,weather=True):
         v,n=row['venue'],row['race']
         if v not in nearest or deadline<nearest[v][0]:nearest[v]=(deadline,row)
         if remaining<=900 and exhibition_status(row,day,now)!='complete':selected[v,n]=row
-        elif remaining<=900 and v==13 and original_pending(row,day):selected[v,n]=row
+        elif remaining<=900 and (v==13 and original_pending(row,day) or remaining<=300):selected[v,n]=row
     if weather:
         for _,row in nearest.values():selected.setdefault((row['venue'],row['race']),row)
     return sorted(selected.values(),key=lambda r:(r['deadline'],r['venue'],r['race']))
@@ -51,6 +51,15 @@ def original_pending(row,day):
         c=d.get("original_exhibition_candidate",{})
         return c.get("status")!="complete"
     except (OSError,ValueError,TypeError):return True
+
+def merge_entry(previous,current):
+    if not valid_order(current):return previous if valid_order(previous) else current
+    if valid_order(previous) and previous.get("order")==current.get("order"):
+        old=previous.get("st_by_lane",{})
+        new=current.get("st_by_lane",{})
+        if isinstance(old,dict) and isinstance(new,dict):
+            current=dict(current,st_by_lane={**old,**new})
+    return current
 
 def collect(row,day):
     if row["status"]=="cancelled":return row
@@ -78,8 +87,11 @@ def collect(row,day):
                 if dest.exists():
                     try:
                         previous=json.loads(dest.read_text())
-                        if exhibition_status(row,day,now)=="complete" and not valid_order(out["entry"]):
-                            out["entry"]=previous["entry"]
+                        if exhibition_status(row,day,now)=="complete":
+                            before=previous["entry"]
+                            out["entry"]=merge_entry(before,out["entry"])
+                            if before.get("order")!=out["entry"].get("order"):
+                                print("Exhibition order changed",v,n,before.get("order"),out["entry"].get("order"),flush=True)
                         if previous.get("original_exhibition_candidate") and valid_cached_entries(previous,p):
                             out["original_exhibition_candidate"]=previous["original_exhibition_candidate"]
                     except (OSError,ValueError,KeyError,TypeError):pass
@@ -136,12 +148,18 @@ def main():
         w=prev.get((r["venue"],r["race"]),{}).get("water_weather")
         if w:r["water_weather"]=w
     # Bounded one-minute retry rounds within the scheduled job; never backdate data.
+    import os
+    publish_command=os.environ.get("EXHIBITION_PUBLISH_COMMAND")
     start=time.monotonic()
     for round_no in range(4):
         now=dt.datetime.now(JST)
         targets=select_targets(rows,day,now,weather=round_no==0)
         print("Exhibition targets",round_no,len(targets),[(r["venue"],r["race"],r["deadline"]) for r in targets],flush=True)
         with ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(lambda r:collect(r,day),targets))
+        # Publish each round, rather than withholding the earliest successful snapshot.
+        if publish_command:
+            import subprocess
+            subprocess.run(["bash","-c",publish_command],check=True)
         if round_no<3:
             remaining=start+(round_no+1)*60-time.monotonic()
             if remaining>0:time.sleep(remaining)
