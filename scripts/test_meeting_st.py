@@ -54,6 +54,20 @@ class MeetingSTTest(unittest.TestCase):
         self.assertEqual(result["entries"][0]["series_st"]["samples"],12)
         self.assertEqual(result["entries"][0]["series_st"]["scope"],"through_previous_day")
         self.assertIsNone(reviewed_meeting_days(rows[1:],13,DAY,1,2,calendar))
+    def test_postponed_without_manual_calendar(self):
+        first=DAY-dt.timedelta(days=2)
+        rows=[(first,race(i)) for i in range(1,13)]
+        result=list(build([(DAY,race(2,2))],rows,DAY))[0]
+        self.assertEqual(result["entries"][0]["series_st"]["samples"],12)
+        self.assertEqual(result["entries"][0]["series_st"]["scope"],"through_previous_day")
+        incomplete=list(build([(DAY,race(2,2))],rows[:-1],DAY))[0]
+        self.assertIsNone(incomplete["entries"][0]["series_st"])
+    def test_partial_today_prefix(self):
+        first=DAY-dt.timedelta(days=2)
+        rows=[(first,race(i)) for i in range(1,13)]+[(DAY,race(1,2))]
+        result=list(build([(DAY,race(3,2))],rows,DAY))[0]
+        self.assertEqual(result["entries"][0]["series_st"]["samples"],13)
+        self.assertEqual(result["entries"][0]["series_st"]["scope"],"through_confirmed_prefix")
     def test_duplicate(self):
         with self.assertRaises(ValueError):
             meeting_st([(DAY,race(1)),(DAY,race(1))],13,DAY,DAY,2)

@@ -67,3 +67,38 @@ def reviewed_meeting_days(results, venue, day, race, number, calendar):
             return None
         selected.extend(rows)
     return dates[0], selected
+
+def observed_meeting_prefix(results, venue, day, race, number):
+    """Use explicit archive meeting-day labels, allowing postponed calendar days.
+    Reject ambiguous days, missing completed races, and contradictory labels.
+    Return prior completed days plus a contiguous prefix of today's results.
+    """
+    if type(number) is not int or not 1 <= number <= 15:
+        return None
+    by_date=defaultdict(list)
+    for rd,r in results:
+        if r["venue"]==venue and day-dt.timedelta(days=30)<=rd<=day and (rd!=day or r["race"]<race):
+            by_date[rd].append(r)
+    selected=[]
+    cursor=day
+    for expected in range(number-1,0,-1):
+        earlier=[d for d in by_date if d<cursor]
+        if not earlier:
+            return None
+        cursor=max(earlier)
+        rows=by_date[cursor]
+        if len(rows)!=12 or {r["race"] for r in rows}!=set(range(1,13)) or any(r.get("meeting_day")!=expected for r in rows):
+            return None
+        selected.extend((cursor,r) for r in rows)
+    today=by_date.get(day,[])
+    if any(r.get("meeting_day")!=number for r in today) or len({r["race"] for r in today})!=len(today):
+        return None
+    prefix=[]
+    lookup={r["race"]:r for r in today}
+    for n in range(1,race):
+        if n not in lookup: break
+        prefix.append((day,lookup[n]))
+    if len(prefix)!=len(today):
+        return None
+    scope="before_target_race" if len(prefix)==race-1 else "through_previous_day" if not prefix else "through_confirmed_prefix"
+    return min([day]+[d for d,_ in selected]),selected+prefix,scope
