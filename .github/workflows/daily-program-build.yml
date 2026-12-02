@@ -88,12 +88,26 @@ jobs:
                       print(row["date"], row["status"], row.get("error", ""))
           PY
       - name: Acquire target program and validate
+        id: program
         run: |
           python scripts/select_motor_cycles.py "$TARGET_ISO" --output .local/motor-cycles-selected.json
-          python scripts/collect_daily_programs.py "$TARGET_ISO" --allow-download --motor-cycles .local/motor-cycles-selected.json
+          set +e
+          python scripts/collect_daily_programs.py "$TARGET_ISO" --allow-download --motor-cycles .local/motor-cycles-selected.json > "$RUNNER_TEMP/program.log" 2>&1
+          rc=$?
+          set -e
+          cat "$RUNNER_TEMP/program.log"
+          if [ "$rc" -ne 0 ]; then
+            if [ "$TARGET_ISO" = "$(TZ=Asia/Tokyo date -d tomorrow +%F)" ] && grep -q "HTTP Error 404: Not Found" "$RUNNER_TEMP/program.log"; then
+              echo "::warning::Next-day program unavailable; retry at next scheduled run"
+              echo "ready=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            exit "$rc"
+          fi
           python scripts/validate_race_pairs.py "$TARGET_ISO"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
       - name: Publish validated race data to production branch
-        if: vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
+        if: steps.program.outputs.ready == 'true' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
         run: |
           set -euo pipefail
           git fetch origin main
@@ -111,6 +125,7 @@ jobs:
           git commit -m "Update validated race data $TARGET_DATE"
           git push origin HEAD:main
       - name: Store validated build for review
+        if: steps.program.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: daily-race-data
