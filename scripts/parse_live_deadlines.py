@@ -26,6 +26,13 @@ def parse(html):
     parser=Rows()
     parser.feed(html)
     result={}
+    for i,row in enumerate(parser.rows[:-1]):
+        if row == ['レース']+[f'{n}R' for n in range(1,13)]:
+            values=parser.rows[i+1]
+            if len(values)!=13 or values[0]!='締切予定時刻': continue
+            if not all(re.fullmatch(r'(?:[01][0-9]|2[0-3]):[0-5][0-9]',v) for v in values[1:]):
+                raise ValueError('unknown or cancelled deadline; do not overwrite')
+            return dict(enumerate(values[1:],1))
     for row in parser.rows:
         if len(row)<2: continue
         m=re.fullmatch(r"(1[0-2]|[1-9])R",row[0])
