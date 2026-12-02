@@ -2,7 +2,7 @@ name: Historical results backfill
 on:
   workflow_dispatch:
   schedule:
-    - cron: '30 2 * * *'
+    - cron: '0 17 * * *'
 permissions:
   contents: read
 concurrency:
