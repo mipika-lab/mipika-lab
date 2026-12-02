@@ -53,20 +53,28 @@ def fetch(url):
                     pass
         raise ValueError("unknown character encoding")
 
+def refresh(today, fetcher=fetch):
+    """Keep successful independently checked venues; never renew failed checks."""
+    cycles={}
+    failures={}
+    for venue,urls in SOURCES.items():
+        try:
+            dates={extract(fetcher(url)) for url in urls}
+            if len(dates)!=1 or next(iter(dates))>today:
+                raise ValueError("conflicting or future cycle date")
+            cycles[str(venue)]=next(iter(dates)).isoformat()
+        except Exception as exc:
+            failures[str(venue)]=type(exc).__name__
+    return cycles,failures
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--output", type=Path, required=True)
     a = p.parse_args()
     today = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
-    cycles = {}
-    for venue, urls in SOURCES.items():
-        dates = {extract(fetch(url)) for url in urls}
-        if len(dates) != 1:
-            raise ValueError(f"venue {venue}: official sources disagree")
-        start = dates.pop()
-        if start > today:
-            raise ValueError("future cycle date")
-        cycles[str(venue)] = start.isoformat()
+    cycles, failures = refresh(today)
+    if not cycles:
+        raise ValueError(f"no verified motor cycles: {failures}")
     a.output.parent.mkdir(parents=True, exist_ok=True)
     temp = a.output.with_suffix(a.output.suffix + ".tmp")
     temp.write_text(json.dumps(cycles, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
