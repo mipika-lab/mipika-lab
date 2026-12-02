@@ -142,6 +142,22 @@ def motor_summary(rows, since, as_of, prior_courses=None):
             "first_observed_date":history[-1]["date"] if history else None,
             "history_count":len(history),"completeness":"not_verified"}
 
+def high_grade_days():
+    path=Path(__file__).resolve().parent.parent/"data/metadata/high_grade_calendar.json"
+    calendar=json.loads(path.read_text(encoding="utf-8"))
+    selected=set()
+    ambiguous=set()
+    for event in calendar["events"]:
+        if event["grade"] not in ("SG","PG1","G1"):
+            continue
+        day=dt.date.fromisoformat(event["start"])
+        end=dt.date.fromisoformat(event["end"])
+        while day<=end:
+            key=(day,event["venue"])
+            (ambiguous if event["ambiguous_race_grade"] else selected).add(key)
+            day+=dt.timedelta(days=1)
+    return selected-ambiguous, ambiguous
+
 def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,meeting_calendars=None,racer_roster=None):
     if days<1: raise ValueError("days must be positive")
     start=as_of-dt.timedelta(days=days)
@@ -149,6 +165,8 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
     courses=defaultdict(list)
     local=defaultdict(list)
     escape_courses=defaultdict(list)
+    graded_courses=defaultdict(list)
+    graded_days, ambiguous_grade_days=high_grade_days()
     composition_courses=defaultdict(list)
     composition_counts=defaultdict(int)
     dates=set()
@@ -187,6 +205,8 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
             if in_window and type(c) is int and 1<=c<=6:
                 courses[reg,c].append(e)
                 local[reg,d["venue"],c].append(e)
+                if (day,d["venue"]) in graded_days:
+                    graded_courses[reg,c].append(e)
                 if category in ('women','mixed'):
                     composition_courses[category,reg,c].append(e)
                 if winner.get('course') == 1 and d.get('winning_method') == '逃げ':
@@ -228,6 +248,7 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
                 courses={str(c):summarize(courses[reg,c]) for c in range(1,7)},
                 local_courses={str(c):summarize(local[reg,d["venue"],c]) for c in range(1,7)},
                 escape_courses={str(c):summarize(escape_courses[reg,c]) for c in range(1,7)},
+                high_grade_courses={str(c):summarize(graded_courses[reg,c]) for c in range(1,7)},
                 women_courses={str(c):summarize(composition_courses['women',reg,c]) for c in range(1,7)} if racer_roster else None,
                 mixed_courses={str(c):summarize(composition_courses['mixed',reg,c]) for c in range(1,7)} if racer_roster else None,
                 assumed_course=summarize(courses[reg,lane]),
@@ -235,6 +256,8 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
         yield dict(schema_version=1,date=day.isoformat(),venue=d["venue"],race=d["race"],
             history_start=start.isoformat(),history_end_exclusive=as_of.isoformat(),
             available_result_days=len(dates),course_basis="actual_result_course",
+            high_grade_scope="reviewed_meeting_dates_excluding_mixed_grade_meetings",
+            high_grade_calendar_start="2025-12-02",high_grade_calendar_end="2026-12-31",
             composition_basis='actual_participant_sex_not_meeting_type',composition_race_counts=dict(composition_counts),
             entries=entries)
 
