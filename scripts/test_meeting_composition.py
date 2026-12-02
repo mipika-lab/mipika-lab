@@ -36,5 +36,12 @@ class MeetingCompositionTests(unittest.TestCase):
         result=meeting_compositions(races,{"1000":1,"2000":2},day+dt.timedelta(days=4))
         self.assertEqual(list(result.values()),["mixed","mixed","unknown","unknown"])
 
+    def test_reviewed_program_completes_partial_results(self):
+        day=dt.date(2026,1,11)
+        r=dict(venue=5,race=1,meeting_title="ヴィーナスシリーズ第19戦是政プリンセスカップ",entries=[dict(registration=1000)])
+        self.assertEqual(meeting_compositions([(day,r)],{"1000":2},day+dt.timedelta(days=1))[(day,5,1)],"women_observed_day")
+        self.assertEqual(meeting_compositions([(day,r)],{"1000":1},day+dt.timedelta(days=1))[(day,5,1)],"unknown")
+        self.assertEqual(meeting_compositions([(day,dict(r,meeting_title="different"))],{"1000":2},day+dt.timedelta(days=1))[(day,5,1)],"unknown")
+
 if __name__=="__main__":
     unittest.main()
