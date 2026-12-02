@@ -12,6 +12,8 @@ class Test(unittest.TestCase):
         self.assertIsNone(parse_cover(COVER,"2027-12-02"))
         self.assertIsNone(parse_cover(COVER.replace("23時08分","25時08分"),DAY))
         self.assertIsNone(parse_cover(COVER+"\n満潮 15時34分",DAY))
+    def test_verified_link(self):
+        self.assertEqual(pdf_link('<a href="/uploads/cdn/pdf/syussou/20_20261202_1.pdf?d=20261201213554">表紙</a>',DAY),"https://www.wmb.jp/uploads/cdn/pdf/syussou/20_20261202_1.pdf?d=20261201213554")
     def test_link(self):
         self.assertEqual(pdf_link('<a href="/pdf/20_20261202_1.pdf">表紙</a>',DAY),"https://www.wmb.jp/pdf/20_20261202_1.pdf")
         self.assertIsNone(pdf_link('<a href="https://example.com/20_20261202_1.pdf">表紙</a>',DAY))
