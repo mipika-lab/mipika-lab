@@ -45,19 +45,6 @@ jobs:
           MANUAL_TARGET: ${{ inputs.target }}
         run: |
           python -c 'import datetime as d,os; day=d.datetime.now(d.timezone(d.timedelta(hours=9))).date(); tomorrow=os.environ["MANUAL_TARGET"]=="tomorrow" or os.environ["EVENT_SCHEDULE"] in ("15 9 * * *","15 12 * * *","15 14 * * *"); day+=d.timedelta(days=int(tomorrow)); open(os.environ["GITHUB_ENV"],"a").write("TARGET_ISO="+str(day)+"\nTARGET_DATE="+day.strftime("%Y%m%d")+"\n")'
-      - name: Import older cached results without network downloads
-        run: |
-          python -u - <<'PY'
-          import datetime as d, subprocess
-          from pathlib import Path
-          today=d.datetime.now(d.timezone(d.timedelta(hours=9))).date()
-          cache=Path(".local/k-archives")
-          days=[today-d.timedelta(days=i) for i in range(15,366)]
-          available=[day for day in days if (cache/day.strftime("k%y%m%d.lzh")).exists()]
-          print("Older cached days:",len(available),"of",len(days),flush=True)
-          for day in available:
-              subprocess.run(["python","scripts/collect_results.py","--start",str(day),"--end",str(day),"--venue","0","--quarantine-incomplete"],check=True)
-          PY
       - name: Import cached historical and recent completed results
         continue-on-error: true
         timeout-minutes: 40
@@ -133,5 +120,6 @@ jobs:
             .local/analysis/
             .local/reports/
             .local/results/collection-*.json
+            .local/quarantine/
           retention-days: 3
           if-no-files-found: error
