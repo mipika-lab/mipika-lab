@@ -37,6 +37,7 @@ def main():
     p.add_argument("--output",type=Path,default=Path(".local/results"))
     p.add_argument("--venue",type=int,default=13,help="Venue 1–24; 0 imports all venues")
     p.add_argument("--allow-download",action="store_true",help="Enable only after confirming source usage conditions")
+    p.add_argument('--quarantine-incomplete',action='store_true')
     a=p.parse_args()
     today=dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
     if not 0<=a.venue<=24 or a.start>a.end or a.end>=today:
@@ -51,7 +52,11 @@ def main():
                 if not a.allow_download:
                     raise ValueError("archive not cached; download not enabled")
                 path=acquire(day,a.cache)
-            records=parse(unpack(path,day),day.isoformat())
+            rejected=[]
+            records=parse(unpack(path,day),day.isoformat(),rejected if a.quarantine_incomplete else None)
+            if rejected:
+                atomic(a.output.parent/'quarantine'/f'{day.isoformat()}.json',json.dumps(rejected,ensure_ascii=False).encode())
+                print('QUARANTINE',json.dumps(rejected,ensure_ascii=False),flush=True)
             selected=[(v,r,d) for (v,r),d in records.items() if a.venue==0 or v==a.venue]
             for v,r,d in selected:
                 atomic(a.output/day.strftime("%Y%m%d")/f"{v:02}-{r:02}.json",(json.dumps(d,ensure_ascii=False,indent=2)+"\n").encode())
