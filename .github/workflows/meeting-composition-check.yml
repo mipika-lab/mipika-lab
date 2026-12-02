@@ -1,0 +1,31 @@
+name: Meeting composition checks
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/test_parse_racer_sex.py
+      - run: python scripts/test_meeting_composition.py
+      - run: python -m py_compile scripts/build_analysis.py scripts/build_daily_race_data.py
+  roster:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('data/metadata/racer-sex.json').read_text())
+          assert len(r)==1678
+          assert all(len(k)==4 and k.isdigit() and type(v) is int and v in (1,2) for k,v in r.items())
+          assert r['5264']==2 and r['4502']==2 and r['3415']==1
+          print('Validated roster:',len(r))
+          PY
