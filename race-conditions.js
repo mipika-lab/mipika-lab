@@ -7,14 +7,14 @@ function officialWindAngle(code,speed){
 }
 // Official venue extrema are published predictions, not measured race water levels.
 function officialTideText(b,day,venue,deadline){
- if(![14,19,24].includes(venue)||b?.source!=="racecourse"||b.reference_only!==true||b.date!==day||b.venue!==venue||!/^\d{2}:\d{2}$/.test(deadline||"")||b.at!==day+"T"+deadline+":00+09:00"||!Array.isArray(b.extrema)||b.extrema.length!==2)return null;
+ if(![14,19,20,24].includes(venue)||b?.source!=="racecourse"||b.reference_only!==true||b.date!==day||b.venue!==venue||!/^\d{2}:\d{2}$/.test(deadline||"")||b.at!==day+"T"+deadline+":00+09:00"||!Array.isArray(b.extrema)||b.extrema.length!==2)return null;
  const valid=b.extrema.every(e=>e&&["high","low"].includes(e.kind)&&typeof e.at==="string"&&e.at.startsWith(day+"T")&&/^([01]\d|2[0-3]):[0-5]\d:00\+09:00$/.test(e.at.slice(11)));
  if(!valid||new Set(b.extrema.map(e=>e.kind)).size!==2||b.extrema[0].at===b.extrema[1].at)return null;
  const e=[...b.extrema].sort((a,c)=>a.at.localeCompare(c.at));
  const trend=e[0].at<b.at&&b.at<e[1].at?(e[0].kind==="low"?"上げ潮":"下げ潮"):"潮の動き未確認";
  const type=["大潮","中潮","小潮","長潮","若潮"].includes(b.tide_type)?b.tide_type+"｜":"";
  const times=e.map(x=>(x.kind==="high"?"満潮 ":"干潮 ")+x.at.slice(11,16)+(typeof x.height_cm==="number"&&Number.isFinite(x.height_cm)&&x.height_cm>=-500&&x.height_cm<=1000?" ("+x.height_cm+" cm)":"")).join("・");
- return "場公式潮見表｜"+type+trend+"｜"+times+" ※掲載予測・実測値ではありません";
+ return (venue===20?"場公式出走表｜":"場公式潮見表｜")+type+trend+"｜"+times+" ※掲載予測・実測値ではありません";
 }
 (()=>{"use strict";
 const p=new URLSearchParams(location.search),day=p.get("date")||new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()),venue=Number(p.get("venue")),race=Number(p.get("race"));
