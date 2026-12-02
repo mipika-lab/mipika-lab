@@ -82,7 +82,7 @@ def parse_start_order(html):
             # Only an explicit ST token in the final cell or combined boat cell.
             cells=tr.find_all("td",recursive=False)
             value=cells[-1].get_text(" ",strip=True) if cells else ""
-            match=re.fullmatch(r"(?:[1-6]\\s+)?([FL]?\\.?[0-9]{2})",value)
+            match=re.fullmatch(r"(?:[1-6]\s+)?([FL]?\.?[0-9]{2})",value)
             if match:
                 st=match.group(1)
                 if "." not in st: st=st[:-2]+"."+st[-2:]

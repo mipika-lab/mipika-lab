@@ -89,11 +89,11 @@ function drawExhibition(entries=[],data=null){
  const best=data?Math.min(...data.entries.map(e=>e.exhibition_time)):null;
  for(const lane of known?order:frame){
  const e=entries.find(x=>x.lane===lane),d=data?.entries.find(x=>x.lane===lane);
- const st=typeof stMap?.[String(lane)]==="string"&&/^(?:F|L)?\\.\\d{2}$/.test(stMap[String(lane)])?stMap[String(lane)]:null;
+ const st=typeof stMap?.[String(lane)]==="string"&&/^(?:F|L)?\.\d{2}$/.test(stMap[String(lane)])?stMap[String(lane)]:null;
  const tr=document.createElement("tr");
  const cell=(value)=>{const td=document.createElement("td");td.textContent=value;tr.append(td);return td;};
  const f=cell(String(lane));f.style.background=colors[lane-1];f.style.color=lane===1||lane===5?"#222":"#fff";
- cell(e?.name?.replace(/\\s+/g,"")||"—");
+ cell(e?.name?.replace(/\s+/g,"")||"—");
  const water=cell(known?"進入 "+(order.indexOf(lane)+1):"未確認");water.className="ex-water";
  if(st&& !st.startsWith("L")){
  const n=Number(st.replace("F",""))*(st.startsWith("F")?-1:1);
