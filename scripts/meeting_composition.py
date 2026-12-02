@@ -22,8 +22,26 @@ def meeting_compositions(races, roster, as_of):
         groups[daily].update(sexes)
         for r in rows:
             keys[day,venue,r["race"]]=(key,daily)
+    # Join consecutive venue-days with identical, nonempty meeting title.
+    # Never join across an observed new first day or contradictory day numbers.
+    adjacent={}
+    previous={}
+    for (venue,day),rows in sorted(by_day.items()):
+        titles={r["meeting_title"].strip() for r in rows if r.get("meeting_title")}
+        numbers={r["meeting_day"] for r in rows if type(r.get("meeting_day")) is int and 1<=r["meeting_day"]<=15}
+        title=next(iter(titles)) if len(titles)==1 else None
+        number=next(iter(numbers)) if len(numbers)==1 else None
+        old=previous.get(venue)
+        if title and old and old[0]==day-timedelta(days=1) and old[1]==title and number!=1 and (number is None or old[2] is None or number==old[2]+1):
+            component=old[3]
+        else:
+            component=(venue,day,"adjacent")
+        daily=(venue,day,"daily")
+        adjacent[daily]=component
+        groups[component].update(groups[daily])
+        previous[venue]=(day,title,number,component)
     def classify(key,daily):
-        if {1,2}<=groups[key] or {1,2}<=groups[daily]:
+        if {1,2}<=groups[key] or {1,2}<=groups[daily] or {1,2}<=groups[adjacent[daily]]:
             return "mixed"
         # Only classify fully observed venue-days; not official meeting eligibility.
         venue,day,_=daily
