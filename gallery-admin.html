@@ -35,7 +35,11 @@ async function refresh(){
  const t=title.value.trim().replace(/[^\p{L}\p{N}_-]+/gu,"_").slice(0,40);const target=[date.value,category.value,t,suffix].filter(Boolean).join("_")+name.slice(name.lastIndexOf("."));
  if(target===name){form.remove();edit.disabled=false;return;}
  await mutate({rename:[{from:item.name,to:target}]},"変更");};};
- del.onclick=()=>{if(working||!api.authorized())return;if(confirm("この投稿を公開一覧から削除しますか？ 過去のGit履歴には残る場合があります。"))mutate({remove:[item.name]},"削除");};
+ del.onclick=()=>{if(working||!api.authorized())return;if(row.querySelector("[data-delete-confirm]"))return;
+ const panel=document.createElement("div");panel.dataset.deleteConfirm="1";panel.style.cssText="background:#fff0ed;border:1px solid #a83e49;padding:12px;border-radius:10px";
+ const msg=document.createElement("p");msg.textContent="この投稿を削除しますか？ 過去のGit履歴には残る場合があります。";
+ const yes=document.createElement("button"),no=document.createElement("button");yes.type=no.type="button";yes.textContent="削除を確定する";yes.style.background="#a83e49";no.textContent="キャンセル";panel.append(msg,yes,no);row.append(panel);del.disabled=true;
+ no.onclick=()=>{panel.remove();del.disabled=false;};yes.onclick=()=>mutate({remove:[item.name]},"削除");panel.scrollIntoView({block:"nearest"});};
  row.append(edit,del);root.append(row);
  }
  }catch(e){if(id===revision)root.textContent=e.message;}
