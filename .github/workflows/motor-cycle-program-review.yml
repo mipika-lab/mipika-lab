@@ -1,0 +1,46 @@
+name: Motor cycle program review
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  collect:
+    if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y libarchive13t64
+      - name: Collect candidate dates and preceding day
+        run: |
+          PYTHONPATH=scripts python -u - <<'PY'
+          import datetime as dt,json,time
+          from pathlib import Path
+          from collect_daily_programs import acquire
+          from unpack_lzh import unpack_lzh
+          from parse_program import parse
+          root=Path(".local/cycle-review")
+          root.mkdir(parents=True,exist_ok=True)
+          candidates=json.loads(Path("config/motor-cycle-evidence-20261202.json").read_text())["venues"]
+          days=sorted({dt.date.fromisoformat(s)+dt.timedelta(days=i) for s in candidates.values() for i in (-1,0,1)})
+          report={}
+          for day in days:
+              try:
+                  p=acquire(day,root/"archives",True)
+                  records=parse(unpack_lzh(p,day.strftime("B%y%m%d.TXT")),str(day))
+                  report[str(day)]={"status":"parsed","records":len(records)}
+              except Exception as e:
+                  report[str(day)]={"status":"unverified","error":str(e)}
+              print(day,report[str(day)],flush=True)
+              time.sleep(2)
+          (root/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: motor-cycle-program-review
+          path: .local/cycle-review/
+          if-no-files-found: error
