@@ -19,6 +19,21 @@ async function uploadBlob(path,body,credential,progress){
  x.onerror=()=>reject(Error("動画送信 XHR 通信エラー"));x.ontimeout=()=>reject(Error("動画送信 XHR タイムアウト"));x.onabort=()=>reject(Error("動画送信中止"));x.send(JSON.stringify(body));
  });
 }
+// Recover a successful blob write even when Safari loses the HTTP response.
+async function blobSHA(file){
+ const header=new TextEncoder().encode("blob "+file.size+"\0"), data=new Uint8Array(header.length+file.size);
+ data.set(header);data.set(new Uint8Array(await file.arrayBuffer()),header.length);
+ return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-1",data)),b=>b.toString(16).padStart(2,"0")).join("");
+}
+async function verifiedBlob(file,api,credential,progress){
+ const sha=await blobSHA(file),body={content:await b64(file),encoding:"base64"};
+ if(file.type!=="video/mp4")return api("/git/blobs","POST",body);
+ try{return await uploadBlob("/git/blobs",body,credential,progress);}
+ catch(error){
+  try{const existing=await api("/git/blobs/"+sha);if(existing.sha===sha&&existing.size===file.size)return existing;}catch{}
+  throw error;
+ }
+}
 async function change({files=[],remove=[],rename=[]},progress=()=>{}){
  const id=generation,credential=token;if(!credential)throw Error("管理者認証が必要です");
  const api=(...a)=>{if(id!==generation||!token)throw Error("認証終了");return request(a[0],a[1],a[2],credential);};
@@ -26,7 +41,7 @@ async function change({files=[],remove=[],rename=[]},progress=()=>{}){
  const media=new Map(listing.filter(x=>x.type==="file"&&valid(x.name)).map(x=>[x.name,x.sha])),tree=[];
  for(const n of remove){if(!media.has(n))throw Error("削除対象が見つかりません");tree.push({path:"gallery/"+n,mode:"100644",type:"blob",sha:null});media.delete(n);}
  for(const r of rename){if(!media.has(r.from)||!valid(r.to)||media.has(r.to))throw Error("変更対象・ファイル名を確認してください");const sha=media.get(r.from);tree.push({path:"gallery/"+r.from,mode:"100644",type:"blob",sha:null},{path:"gallery/"+r.to,mode:"100644",type:"blob",sha});media.delete(r.from);media.set(r.to,sha);}
- let i=0;for(const file of files){if(!valid(file.name)||media.has(file.name)||!file.size||file.size>25*1024*1024)throw Error("ファイル名・容量を確認してください");progress(++i,files.length,"アップロード");const body={content:await b64(file),encoding:"base64"};let b;if(file.type==="video/mp4"){if(id!==generation||!token)throw Error("認証終了");b=await uploadBlob("/git/blobs",body,credential,p=>progress(i,files.length,"動画送信 "+p+"%"));}else b=await api("/git/blobs","POST",body);media.set(file.name,b.sha);tree.push({path:"gallery/"+file.name,mode:"100644",type:"blob",sha:b.sha});}
+ let i=0;for(const file of files){if(!valid(file.name)||media.has(file.name)||!file.size||file.size>25*1024*1024)throw Error("ファイル名・容量を確認してください");progress(++i,files.length,"アップロード");const b=await verifiedBlob(file,api,credential,p=>progress(i,files.length,"動画送信 "+p+"%"));media.set(file.name,b.sha);tree.push({path:"gallery/"+file.name,mode:"100644",type:"blob",sha:b.sha});}
  if(!tree.length)throw Error("変更がありません");
  const manifest=Array.from(media.keys()).sort().map(name=>({name,type:"file",download_url:"./gallery/"+encodeURIComponent(name)}));
  tree.push({path:"gallery/manifest.json",mode:"100644",type:"blob",content:JSON.stringify(manifest,null,2)+"\n"});
