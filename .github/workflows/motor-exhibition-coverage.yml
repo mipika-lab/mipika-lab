@@ -1,0 +1,38 @@
+name: Motor exhibition coverage (cached only)
+on:
+  pull_request:
+    paths:
+      - 'scripts/audit_motor_exhibition_coverage.py'
+      - '.github/workflows/motor-exhibition-coverage.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache/restore@v4
+        with:
+          path: .local/k-archives
+          key: motor-exhibition-audit-${{ github.run_id }}
+          restore-keys: results-
+          fail-on-cache-miss: true
+      - name: Import existing result cache only
+        run: |
+          sudo apt-get update && sudo apt-get install -y libarchive13t64
+          python - <<'PY'
+          import datetime as dt,subprocess
+          from pathlib import Path
+          today=dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
+          for i in range(1,366):
+              day=today-dt.timedelta(days=i)
+              if (Path(".local/k-archives")/day.strftime("k%y%m%d.lzh")).exists():
+                  subprocess.run(["python","scripts/collect_results.py","--start",str(day),"--end",str(day),"--venue","0","--quarantine-incomplete"],check=True)
+          PY
+      - name: Report all venue exhibition coverage
+        run: python scripts/audit_motor_exhibition_coverage.py "$(TZ=Asia/Tokyo date +%F)"
