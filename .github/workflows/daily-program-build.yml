@@ -112,7 +112,13 @@ jobs:
       - name: Acquire target program and validate
         id: program
         run: |
-          python scripts/select_motor_cycles.py "$TARGET_ISO" --output .local/motor-cycles-selected.json
+          # Refresh only adapters with reviewed official sources; retain dated fallback on failure.
+          stamp=$(TZ=Asia/Tokyo date +%Y%m%d)
+          if python scripts/fetch_motor_cycles.py --output ".local/motor-cycles-live/motor-cycles-reviewed-$stamp.json"; then
+            python scripts/select_motor_cycles.py "$TARGET_ISO" --extra-snapshots .local/motor-cycles-live --output .local/motor-cycles-selected.json
+          else
+            python scripts/select_motor_cycles.py "$TARGET_ISO" --output .local/motor-cycles-selected.json
+          fi
           set +e
           python scripts/collect_daily_programs.py "$TARGET_ISO" --allow-download --motor-cycles .local/motor-cycles-selected.json > "$RUNNER_TEMP/program.log" 2>&1
           rc=$?
