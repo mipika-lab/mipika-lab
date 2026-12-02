@@ -44,7 +44,7 @@ def check(root, day):
                         raise ValueError("invalid meeting ST "+key)
                 if type(s.get("samples")) is not int or s["samples"]<1:
                     raise ValueError("invalid meeting ST sample count")
-                if s.get("scope") not in ("before_target_race","through_previous_day"):
+                if s.get("scope") not in ("before_target_race","through_previous_day","through_confirmed_prefix"):
                     raise ValueError("invalid meeting ST cutoff")
         except (ValueError,TypeError,KeyError,AttributeError,OSError) as exc:
             errors.append(f"{name}: {exc}")

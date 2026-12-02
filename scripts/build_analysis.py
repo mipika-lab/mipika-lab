@@ -6,7 +6,7 @@ import math
 import re
 from collections import defaultdict
 from pathlib import Path
-from meeting_st import meeting_st, verified_meeting_start, reviewed_meeting_days
+from meeting_st import meeting_st, verified_meeting_start, reviewed_meeting_days, observed_meeting_prefix
 
 def read_races(root):
     seen=set()
@@ -202,6 +202,10 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
                 reviewed=reviewed_meeting_days(results,d["venue"],day,1,number,calendar)
                 series_scope="through_previous_day"
             meeting_start,eligible=reviewed if reviewed is not None else (None,[])
+        if calendar is None and (meeting_start is None or series_scope=="through_previous_day"):
+            observed=observed_meeting_prefix(results,d["venue"],day,d["race"],number)
+            if observed is not None:
+                meeting_start,eligible,series_scope=observed
         series=meeting_st(eligible,d['venue'],meeting_start,day,d['race']) if meeting_start is not None else {}
         for stats in series.values():
             stats["scope"]=series_scope
