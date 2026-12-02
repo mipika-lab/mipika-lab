@@ -31,12 +31,12 @@ function drawAIRating(entries=[]){
  for(let i=1;i<=6;i++){const th=document.createElement("th");th.scope="col";th.textContent=i;th.style.background=colors[i-1];th.style.color=i===1||i===5?"#222":"white";hr.append(th);}
  head.append(hr);table.append(head);
  const body=document.createElement("tbody");
- for(const [label,field] of [["出足","departure"],["行き足","acceleration"],["伸び足","stretch"],["回り足","turn"],["展示前総合","overall"],["展示後総合","post_overall"],["変動","change"]]){
+ for(const [label,field] of [["出足","departure"],["行き足","acceleration"],["伸び足","stretch"],["回り足","turn"],["展示前総合","overall"],["展示前点数","score_100"],["展示後総合","post_overall"],["展示後点数","post_score_100"],["当日展示順","current_exhibition_rank"],["変動","change"]]){
  const tr=document.createElement("tr"),th=document.createElement("th");th.scope="row";th.textContent=label;tr.append(th);
- for(let i=1;i<=6;i++){const td=document.createElement("td"),a=entries.find(e=>e.lane===i)?.ai_rating,v=a?.[field];td.textContent=a?.method==="historical_proxy_v2"&&a.status==="provisional"&&Number.isInteger(v)&&v>=1&&v<=5?String(v):"—";if(field==="change"&&Number.isInteger(a?.post_overall)&&Number.isInteger(a?.overall)){const d=a.post_overall-a.overall;td.textContent=d>0?"▲"+d:d<0?"▼"+Math.abs(d):"0";td.style.color=d>0?"#168044":d<0?"#bb2333":"#574134";}if(field==="overall"&&td.textContent!=="—"){td.title="正常着順 "+a.classified_samples+"件・展示 "+a.exhibition_samples+"件・2連率 "+a.top2+"%・平均展示順位 "+a.average_exhibition_rank; }tr.append(td);}
+ for(let i=1;i<=6;i++){const td=document.createElement("td"),a=entries.find(e=>e.lane===i)?.ai_rating,v=a?.[field];td.textContent=a?.method==="historical_proxy_v2"&&a.status==="provisional"&&Number.isInteger(v)&&v>=1&&v<=5?String(v):"—";if(a?.status==="provisional"&&["score_100","post_score_100","current_exhibition_rank"].includes(field)&&typeof v==="number"&&Number.isFinite(v)){td.textContent=v.toFixed(1);}if(field==="change"&&Number.isInteger(a?.post_overall)&&Number.isInteger(a?.overall)){const d=a.post_overall-a.overall;td.textContent=d>0?"▲"+d:d<0?"▼"+Math.abs(d):"0";td.style.color=d>0?"#168044":d<0?"#bb2333":"#574134";}if(field==="overall"&&td.textContent!=="—"){td.title="正常着順 "+a.classified_samples+"件・展示 "+a.exhibition_samples+"件・2連率 "+a.top2+"%・平均展示順位 "+a.average_exhibition_rank; }tr.append(td);}
  body.append(tr);}
  table.append(body);root.replaceChildren(table);
- el("aiRatingStatus").textContent="展示前は選手・コース補正を含む暫定指標。展示後は当日展示順位40%を反映。必要な履歴が不足する場合や個別足は未評価。";
+ el("aiRatingStatus").textContent="展示前は選手・コース補正を含む暫定指標。展示後は展示前点数60%＋当日展示順位40%。点数は100点満点の暫定指標。出足等は直接計測なしのため未評価。";
 }
 
 const ratingFields=[["出足","departure"],["行き足","acceleration"],["伸び足","stretch"],["回り足","turn"],["総合","overall"]];
@@ -154,7 +154,8 @@ async function refreshExhibition(){
  if(a?.method!=="historical_proxy_v2"||a.status!=="provisional"||typeof a.score_100!=="number"||!Number.isFinite(a.score_100)||a.score_100<0||a.score_100>100)continue;
  const rank=1+matched.filter(t=>t<matched[i]).length+(matched.filter(t=>t===matched[i]).length-1)/2;
  const c=a.components;if(!c||!["adjusted","recent","exhibition","cycle","stability"].every(k=>typeof c[k]==="number"&&Number.isFinite(c[k])&&c[k]>=0&&c[k]<=100))continue;
- const score=.15*c.adjusted+.15*c.recent+.10*c.exhibition+.10*c.cycle+.10*c.stability+.40*(6-rank)*20;
+ const score=.60*a.score_100+.40*(6-rank)*20;
+ a.post_score_100=score;a.current_exhibition_rank=rank;
  a.post_overall=score>=80?5:score>=65?4:score>=45?3:score>=25?2:1;
  }
  if(request!==exhibitionRequest)return;
