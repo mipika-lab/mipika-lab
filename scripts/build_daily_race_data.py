@@ -36,7 +36,11 @@ def run(source,day,root,cycles_path=None):
             calendars[venue]={dt.date.fromisoformat(k):v for k,v in dates.items()}
             if any(type(v) is not int or not 1<=v<=15 for v in calendars[venue].values()):
                 raise ValueError("invalid meeting day")
-    records=list(build(programs,history,day,motor_cycles=cycles,meeting_calendars=calendars))
+    roster_path=root/"racer-sex.json"
+    roster=json.loads(roster_path.read_text(encoding="utf-8")) if roster_path.exists() else None
+    if roster is not None and (not isinstance(roster,dict) or any(not isinstance(k,str) or len(k)!=4 or not k.isdigit() or type(v) is not int or v not in (1,2) for k,v in roster.items())):
+        raise ValueError("invalid racer sex roster")
+    records=list(build(programs,history,day,motor_cycles=cycles,meeting_calendars=calendars,racer_roster=roster))
     if len(records)!=program_report["race_total"]: raise ValueError("program/analysis count mismatch; check old local snapshots")
     for folder in ("programs","analysis"):
         dest=root/folder/day.strftime("%Y%m%d")
