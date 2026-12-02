@@ -54,11 +54,13 @@ def summarize(rows):
     # Only classified finishes; missing or disqualified finishes are reported separately.
     finishes=[e["finish"] for e in rows if type(e.get("finish")) is int and 1<=e["finish"]<=6]
     starts=[e["st"] for e in rows if e.get("start_status")=="normal" and type(e.get("st")) in (float,int) and math.isfinite(e["st"]) and e["st"]>=0]
+    ranks=[e["_st_rank"] for e in rows if e.get("_st_rank") is not None]
     n=len(finishes)
     return dict(starts=len(rows),classified=n,unclassified=len(rows)-n,
         top2=round(100*sum(x<=2 for x in finishes)/n,2) if n else None,
         top3=round(100*sum(x<=3 for x in finishes)/n,2) if n else None,
         wins=sum(x==1 for x in finishes),average_st=round(sum(starts)/len(starts),3) if starts else None,
+        average_rank=round(sum(ranks)/len(ranks),2) if ranks else None, rank_samples=len(ranks), win_rate=round(100*sum(x==1 for x in finishes)/n,2) if n else None,
         st_samples=len(starts),denominator="classified_finishes", patterns=outcome_patterns(rows),
         recent_finishes=[dict(date=e["_date"],venue=e["_venue"],race=e["_race"],finish=e.get("finish"),status=e.get("finish_status")) for e in sorted(rows,key=lambda e:(e["_date"],e["_race"],e["_venue"]),reverse=True)[:10]])
 
@@ -162,8 +164,10 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
         winners=[e for e in d["entries"] if e.get("finish")==1]
         winner=winners[0] if len(winners)==1 else {}
         exhibition=[x["exhibition_time"] for x in d["entries"] if type(x.get("exhibition_time")) in (int,float) and math.isfinite(x["exhibition_time"]) and x["exhibition_time"]>0]
+        normal=[x for x in d["entries"] if x.get("start_status")=="normal" and type(x.get("st")) in (int,float) and math.isfinite(x["st"]) and x["st"]>=0]
         for entry in d["entries"]:
             e=dict(entry, _date=day.isoformat(), _venue=d["venue"], _race=d["race"], _winner_course=winner.get("course"), _winner_method=d.get("winning_method") if winner else None)
+            e["_st_rank"]=1+sum(x["st"]<e["st"] for x in normal) if entry in normal else None
             reg=str(e["registration"])
             if in_window: overall[reg].append(e)
             t=e.get("exhibition_time")
@@ -213,7 +217,7 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
                 local_assumed_course=summarize(local[reg,d["venue"],lane])))
         yield dict(schema_version=1,date=day.isoformat(),venue=d["venue"],race=d["race"],
             history_start=start.isoformat(),history_end_exclusive=as_of.isoformat(),
-            available_result_days=len(dates),course_basis="scheduled_lane_not_actual_entry",
+            available_result_days=len(dates),course_basis="actual_result_course",
             entries=entries)
 
 def main():
