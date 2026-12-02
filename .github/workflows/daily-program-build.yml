@@ -33,6 +33,7 @@ jobs:
         run: |
           python scripts/test_motor_cycle_boundaries.py
           python scripts/test_select_motor_cycles.py
+          python scripts/test_build_result_coverage.py
       - name: Install archive library
         run: sudo apt-get update && sudo apt-get install -y libarchive13t64
       - name: Restore completed-day archive cache
@@ -76,6 +77,9 @@ jobs:
         continue-on-error: true
         run: |
           python -c 'import datetime as d,os,sys,json; from pathlib import Path; sys.path.insert(0,"scripts"); from collect_results import acquire,unpack,atomic; from parse_results import parse; today=d.datetime.now(d.timezone(d.timedelta(hours=9))).date(); target=d.date.fromisoformat(os.environ["TARGET_ISO"]); exec("if target > today:\n p=acquire(today,Path(\".local/k-archives\"))\n records=parse(unpack(p,today),str(today))\n for (v,r),record in records.items(): atomic(Path(\".local/results\")/today.strftime(\"%Y%m%d\")/f\"{v:02}-{r:02}.json\",(json.dumps(record,ensure_ascii=False)+\"\\n\").encode())")'
+      - name: Build all-venue result coverage report
+        if: always()
+        run: python scripts/build_result_coverage.py
       - name: Report historical archive gaps
         if: always()
         run: |
