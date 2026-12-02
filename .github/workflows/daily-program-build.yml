@@ -21,7 +21,7 @@ jobs:
   build:
     if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,10 +45,10 @@ jobs:
           MANUAL_TARGET: ${{ inputs.target }}
         run: |
           python -c 'import datetime as d,os; day=d.datetime.now(d.timezone(d.timedelta(hours=9))).date(); tomorrow=os.environ["MANUAL_TARGET"]=="tomorrow" or os.environ["EVENT_SCHEDULE"] in ("15 9 * * *","15 12 * * *","15 14 * * *"); day+=d.timedelta(days=int(tomorrow)); open(os.environ["GITHUB_ENV"],"a").write("TARGET_ISO="+str(day)+"\nTARGET_DATE="+day.strftime("%Y%m%d")+"\n")'
-      - name: Import recent completed results
+      - name: Import rolling year of completed results
         continue-on-error: true
         run: |
-          python -c 'import datetime as d,subprocess; today=d.datetime.now(d.timezone(d.timedelta(hours=9))).date(); subprocess.check_call(["python","scripts/collect_results.py","--start",str(today-d.timedelta(days=14)),"--end",str(today-d.timedelta(days=1)),"--venue","0","--allow-download"])'
+          python -c 'import datetime as d,subprocess; today=d.datetime.now(d.timezone(d.timedelta(hours=9))).date(); subprocess.check_call(["python","scripts/collect_results.py","--start",str(today-d.timedelta(days=365)),"--end",str(today-d.timedelta(days=1)),"--venue","0","--allow-download"])'
       - name: Import today's completed archive when available
         if: env.TARGET_ISO != ''
         continue-on-error: true
