@@ -213,8 +213,8 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
                 local[reg,d["venue"],c].append(e)
                 if (day,d["venue"]) in graded_days:
                     graded_courses[reg,c].append(e)
-                if meeting_category=='mixed':
-                    meeting_courses[reg,c].append(e)
+                if meeting_category in ('mixed','women_observed_day'):
+                    meeting_courses[meeting_category,reg,c].append(e)
                 if category in ('women','mixed'):
                     composition_courses[category,reg,c].append(e)
                 if winner.get('course') == 1 and d.get('winning_method') == '逃げ':
@@ -258,7 +258,8 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
                 escape_courses={str(c):summarize(escape_courses[reg,c]) for c in range(1,7)},
                 women_courses={str(c):summarize(composition_courses['women',reg,c]) for c in range(1,7)} if racer_roster else None,
                 mixed_courses={str(c):summarize(composition_courses['mixed',reg,c]) for c in range(1,7)} if racer_roster else None,
-                observed_mixed_meeting_courses={str(c):summarize(meeting_courses[reg,c]) for c in range(1,7)} if racer_roster else None,
+                observed_mixed_meeting_courses={str(c):summarize(meeting_courses['mixed',reg,c]) for c in range(1,7)} if racer_roster else None,
+                observed_women_meeting_courses={str(c):summarize(meeting_courses['women_observed_day',reg,c]) for c in range(1,7)} if racer_roster else None,
                 candidate_high_grade_courses={str(c):summarize(graded_courses[reg,c]) for c in range(1,7)},
                 assumed_course=summarize(courses[reg,lane]),
                 local_assumed_course=summarize(local[reg,d["venue"],lane])))
@@ -267,7 +268,7 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
             available_result_days=len(dates),course_basis="actual_result_course",
             composition_basis='actual_participant_sex_not_meeting_type',composition_race_counts=dict(composition_counts),
             high_grade_scope="candidate_calendar_not_independently_verified",
-            observed_meeting_basis='both_sexes_observed_before_target_date_not_official_eligibility',observed_meeting_race_counts=dict(meeting_counts),
+            observed_meeting_basis='observed_participants_and_reviewed_program_days_before_target_date_not_official_eligibility',observed_meeting_race_counts=dict(meeting_counts),
             entries=entries)
 
 def main():
