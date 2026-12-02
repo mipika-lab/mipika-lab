@@ -31,12 +31,12 @@ function drawAIRating(entries=[]){
  for(let i=1;i<=6;i++){const th=document.createElement("th");th.scope="col";th.textContent=i;th.style.background=colors[i-1];th.style.color=i===1||i===5?"#222":"white";hr.append(th);}
  head.append(hr);table.append(head);
  const body=document.createElement("tbody");
- for(const [label,field] of [["出足","departure"],["行き足","acceleration"],["伸び足","stretch"],["回り足","turn"],["展示前総合","overall"],["展示前点数","score_100"],["展示後総合","post_overall"],["展示後点数","post_score_100"],["当日展示順","current_exhibition_rank"],["変動","change"]]){
+ for(const [label,field] of [["出足","departure"],["行き足","acceleration"],["伸び足","stretch"],["回り足","turn"],["一周参考","lap_time"],["旋回参考","turn_time"],["展示前総合","overall"],["展示前点数","score_100"],["展示後総合","post_overall"],["展示後点数","post_score_100"],["当日展示順","current_exhibition_rank"],["変動","change"]]){
  const tr=document.createElement("tr"),th=document.createElement("th");th.scope="row";th.textContent=label;tr.append(th);
- for(let i=1;i<=6;i++){const td=document.createElement("td"),a=entries.find(e=>e.lane===i)?.ai_rating,v=a?.[field];td.textContent=a?.method==="historical_proxy_v2"&&a.status==="provisional"&&Number.isInteger(v)&&v>=1&&v<=5?String(v):"—";if(a?.status==="provisional"&&["score_100","post_score_100","current_exhibition_rank"].includes(field)&&typeof v==="number"&&Number.isFinite(v)){td.textContent=v.toFixed(1);}if(field==="change"&&Number.isInteger(a?.post_overall)&&Number.isInteger(a?.overall)){const d=a.post_overall-a.overall;td.textContent=d>0?"▲"+d:d<0?"▼"+Math.abs(d):"0";td.style.color=d>0?"#168044":d<0?"#bb2333":"#574134";}if(field==="overall"&&td.textContent!=="—"){td.title="正常着順 "+a.classified_samples+"件・展示 "+a.exhibition_samples+"件・2連率 "+a.top2+"%・平均展示順位 "+a.average_exhibition_rank; }tr.append(td);}
+ for(let i=1;i<=6;i++){const td=document.createElement("td"),a=entries.find(e=>e.lane===i)?.ai_rating,v=a?.[field];td.textContent=a?.method==="historical_proxy_v2"&&a.status==="provisional"&&Number.isInteger(v)&&v>=1&&v<=5?String(v):"—";if(a?.status==="provisional"&&["score_100","post_score_100","current_exhibition_rank"].includes(field)&&typeof v==="number"&&Number.isFinite(v)){td.textContent=v.toFixed(1);}if(["lap_time","turn_time"].includes(field)){const m=entries.find(e=>e.lane===i)?.measured_exhibition?.[field];if(m){td.textContent=String(m.rating);td.title=m.time.toFixed(2)+"秒・順位 "+m.rank;}}if(field==="change"&&Number.isInteger(a?.post_overall)&&Number.isInteger(a?.overall)){const d=a.post_overall-a.overall;td.textContent=d>0?"▲"+d:d<0?"▼"+Math.abs(d):"0";td.style.color=d>0?"#168044":d<0?"#bb2333":"#574134";}if(field==="overall"&&td.textContent!=="—"){td.title="正常着順 "+a.classified_samples+"件・展示 "+a.exhibition_samples+"件・2連率 "+a.top2+"%・平均展示順位 "+a.average_exhibition_rank; }tr.append(td);}
  body.append(tr);}
  table.append(body);root.replaceChildren(table);
- el("aiRatingStatus").textContent="展示前は選手・コース補正を含む暫定指標。展示後は展示前点数60%＋当日展示順位40%。点数は100点満点の暫定指標。出足等は直接計測なしのため未評価。";
+ el("aiRatingStatus").textContent="展示前は選手・コース補正を含む暫定指標。展示後は展示前点数60%＋当日展示順位40%。点数は100点満点の暫定指標。個別足は直接計測なしのため未評価。一周・旋回参考は尼崎独自展示の未レビュー計測値による相対5段階評価で、モーター単体の性能ではありません。";
 }
 
 const ratingFields=[["出足","departure"],["行き足","acceleration"],["伸び足","stretch"],["回り足","turn"],["総合","overall"]];
@@ -140,7 +140,7 @@ function drawExhibition(entries=[],data=null){
 async function refreshExhibition(){
  if(!valid||ratingEntries.length!==6)return;
  const request=++exhibitionRequest;
- const base=ratingEntries.map(e=>({...e,ai_rating:e.ai_rating?{...e.ai_rating,post_overall:null}:null}));
+ const base=ratingEntries.map(e=>({...e,measured_exhibition:null,ai_rating:e.ai_rating?{...e.ai_rating,post_overall:null,post_score_100:null,current_exhibition_rank:null}:null}));
  try{
  const suffix=date.replaceAll("-","")+"/"+String(venue).padStart(2,"0")+"-"+String(race).padStart(2,"0")+".json";
  const res=await fetch("./data/exhibition/"+suffix,{cache:"no-store"});
@@ -149,6 +149,11 @@ async function refreshExhibition(){
  const v=snapshot?.venues?.[String(venue)];
  if(d.schema_version!==1||d.date!==date||d.venue!==venue||d.race!==race||d.source!=="official_pre_race"||!Number.isFinite(observed)||!Number.isFinite(deadlineAt)||observed>Math.min(Date.now(),deadlineAt)||observed<Date.parse(date+"T00:00:00+09:00")||snapshot?.date!==date||v?.status!=="parsed"||v.cancellation_check_error||v.cancelled_races?.includes(race)||!Array.isArray(d.entries)||d.entries.length!==6||new Set(d.entries.map(e=>e.lane)).size!==6)throw Error("invalid exhibition");
  const matched=base.map(e=>{const x=d.entries.find(z=>z.lane===e.lane&&String(z.registration)===String(e.registration)&&z.motor_number===e.motor_number);if(!x||typeof x.exhibition_time!=="number"||!Number.isFinite(x.exhibition_time)||x.exhibition_time<=0)throw Error("entry mismatch");return x.exhibition_time;});
+ const original=d.original_exhibition_candidate;
+ if(original?.schema_version===1&&original.date===date&&original.venue===venue&&original.race===race&&venue===13&&original.reviewed===false&&["complete","partial"].includes(original.status)&&original.source_url==="https://www.boatrace-amagasaki.jp/modules/yosou/group-cyokuzen.php?day="+date.replaceAll("-","")+"&race="+race+"&kind=2&if=1"&&Date.parse(original.collected_at)>=observed&&Date.parse(original.collected_at)<=Math.min(Date.now(),deadlineAt)&&Array.isArray(original.rows)&&original.rows.length===6&&[1,2,3,4,5,6].every(l=>original.rows.filter(x=>x.boat===l).length===1)){
+ for(const metric of ["lap_time","turn_time"]){const values=base.map(e=>original.rows.find(x=>x.boat===e.lane)[metric]);if(!values.every(x=>typeof x==="number"&&Number.isFinite(x)&&x>0))continue;
+ for(let i=0;i<6;i++){const rank=1+values.filter(x=>x<values[i]).length+(values.filter(x=>x===values[i]).length-1)/2,score=20*(6-rank);base[i].measured_exhibition??={};base[i].measured_exhibition[metric]={time:values[i],rank,rating:score>=80?5:score>=65?4:score>=45?3:score>=25?2:1};}}
+ }
  for(let i=0;i<base.length;i++){
  const a=base[i].ai_rating;
  if(a?.method!=="historical_proxy_v2"||a.status!=="provisional"||typeof a.score_100!=="number"||!Number.isFinite(a.score_100)||a.score_100<0||a.score_100>100)continue;
