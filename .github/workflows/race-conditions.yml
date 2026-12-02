@@ -45,12 +45,21 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - run: pip install beautifulsoup4
       - run: python scripts/collect_race_conditions.py
+      - name: Build entry alerts from collected exhibition snapshots
+        run: |
+          day=$(TZ=Asia/Tokyo date +%F)
+          key=${day//-/}
+          mkdir -p "data/exhibition/$key"
+          if ! node scripts/build_entry_alerts.mjs "$day" "data/deadlines/$key.json" "data/exhibition/$key" "data/entry-alerts/$key.json"; then
+            echo '::warning::Entry alerts unavailable; deadline snapshot not fresh or invalid'
+          fi
       - if: vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
         run: |
           git config user.name "mipika-lab automation"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- data/race-conditions/ data/exhibition-coverage/
           if [ -d data/exhibition ]; then git add -- data/exhibition/; fi
+          if [ -d data/entry-alerts ]; then git add -- data/entry-alerts/; fi
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Update race weather and reference tide"
           git pull --rebase origin main
