@@ -747,7 +747,8 @@ document.querySelectorAll('.gallery-filter').forEach(b=>b.addEventListener('clic
 document.getElementById('gallery-close').addEventListener('click',()=>viewer.close());
 viewer.addEventListener('close',()=>{const v=viewerBody.querySelector('video');if(v)v.pause();viewerBody.replaceChildren();});
 fetch(API,{headers:{'Accept':'application/vnd.github+json'}})
- .then(r=>{if(r.status===404)return [];if(!r.ok)throw Error('GitHub API '+r.status);return r.json();})
+ .then(r=>{if(!r.ok)throw Error('GitHub API '+r.status);return r.json();})
+ .catch(()=>fetch('./gallery/manifest.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Gallery manifest '+r.status);return r.json();}))
  .then(files=>{
   if(!Array.isArray(files))throw Error('folder');
   entries=files.filter(f=>f.type==='file'&&(photoExt.test(f.name)||videoExt.test(f.name)))
