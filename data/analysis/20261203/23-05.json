@@ -14,12 +14,20 @@
     "women": 4774
   },
   "high_grade_scope": "candidate_calendar_not_independently_verified",
-  "observed_meeting_basis": "both_sexes_observed_before_target_date_not_official_eligibility",
+  "calendar_match_basis": "date_venue_title_and_women_observation_with_reviewed_race_grades",
+  "calendar_match_counts": {
+    "women_matched": 3810,
+    "grade_matched": 3343,
+    "reviewed_grade_G3": 64,
+    "reviewed_grade_PG1": 8,
+    "reviewed_grade_G2": 25,
+    "reviewed_grade_SG": 47
+  },
+  "observed_meeting_basis": "observed_participants_and_reviewed_program_days_before_target_date_not_official_eligibility",
   "observed_meeting_race_counts": {
     "mixed": 26457,
-    "women_observed_day": 3720,
-    "men_observed_day": 25572,
-    "unknown": 281
+    "women_observed_day": 3785,
+    "men_observed_day": 25788
   },
   "entries": [
     {
@@ -144,7 +152,7 @@
               "status": "04"
             }
           ],
-          "average_exhibition_rank": 2.76,
+          "average_exhibition_rank": 2.9,
           "exhibition_samples": 41
         },
         "ai_rating": {
@@ -157,16 +165,16 @@
           "classified_samples": 40,
           "exhibition_samples": 41,
           "top2": 32.5,
-          "average_exhibition_rank": 2.76,
+          "average_exhibition_rank": 2.9,
           "adjusted_samples": 40,
           "recent_samples": 15,
           "status": "provisional",
           "components": {
-            "adjusted": 41.56,
+            "adjusted": 41.58,
             "recent": 36.666666666666664,
-            "exhibition": 64.80000000000001,
+            "exhibition": 62.0,
             "cycle": 49.166666666666664,
-            "stability": 44.98391344440318
+            "stability": 44.43733273095
           },
           "weights": {
             "adjusted": 30,
@@ -175,11 +183,14 @@
             "cycle": 15,
             "stability": 10
           },
-          "score_100": 46.4681
+          "score_100": 45.8594,
+          "adjusted_top2_delta": -8.42,
+          "exhibition_rank_sd": 1.389,
+          "individual_foot_status": "not_measured"
         },
         "course_adjusted": {
           "samples": 40,
-          "mean_top2_residual": -0.0844
+          "mean_top2_residual": -0.0842
         },
         "last_30_days": {
           "starts": 16,
@@ -291,7 +302,7 @@
               "status": "04"
             }
           ],
-          "average_exhibition_rank": 2.38,
+          "average_exhibition_rank": 2.44,
           "exhibition_samples": 16
         },
         "previous_record": {
@@ -306,7 +317,7 @@
           "st": 0.19,
           "start_status": "normal",
           "exhibition_time": 6.7,
-          "exhibition_rank": 2
+          "exhibition_rank": 2.0
         },
         "usage_history": [
           {
@@ -321,7 +332,7 @@
             "st": 0.19,
             "start_status": "normal",
             "exhibition_time": 6.7,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-11-16",
@@ -335,7 +346,7 @@
             "st": 0.12,
             "start_status": "normal",
             "exhibition_time": 6.77,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-11-16",
@@ -349,7 +360,7 @@
             "st": 0.08,
             "start_status": "normal",
             "exhibition_time": 6.68,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-11-15",
@@ -363,7 +374,7 @@
             "st": 0.18,
             "start_status": "normal",
             "exhibition_time": 6.75,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-11-14",
@@ -377,7 +388,7 @@
             "st": 0.1,
             "start_status": "normal",
             "exhibition_time": 6.7,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-11-14",
@@ -391,7 +402,7 @@
             "st": 0.05,
             "start_status": "normal",
             "exhibition_time": 6.64,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-13",
@@ -405,7 +416,7 @@
             "st": 0.17,
             "start_status": "normal",
             "exhibition_time": 6.68,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.5
           },
           {
             "date": "2026-11-13",
@@ -419,7 +430,7 @@
             "st": 0.11,
             "start_status": "normal",
             "exhibition_time": 6.64,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-12",
@@ -433,7 +444,7 @@
             "st": 0.24,
             "start_status": "normal",
             "exhibition_time": 6.63,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-11-09",
@@ -447,7 +458,7 @@
             "st": 0.23,
             "start_status": "normal",
             "exhibition_time": 6.73,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-11-08",
@@ -461,7 +472,7 @@
             "st": null,
             "start_status": "F",
             "exhibition_time": 6.61,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-11-08",
@@ -475,7 +486,7 @@
             "st": 0.11,
             "start_status": "normal",
             "exhibition_time": 6.63,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-07",
@@ -489,7 +500,7 @@
             "st": 0.13,
             "start_status": "normal",
             "exhibition_time": 6.96,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-11-07",
@@ -503,7 +514,7 @@
             "st": 0.38,
             "start_status": "normal",
             "exhibition_time": 6.86,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-06",
@@ -517,7 +528,7 @@
             "st": 0.24,
             "start_status": "normal",
             "exhibition_time": 6.82,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-11-06",
@@ -531,7 +542,7 @@
             "st": 0.06,
             "start_status": "normal",
             "exhibition_time": 6.72,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.5
           },
           {
             "date": "2026-10-31",
@@ -545,7 +556,7 @@
             "st": 0.15,
             "start_status": "normal",
             "exhibition_time": 6.65,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-10-30",
@@ -559,7 +570,7 @@
             "st": 0.16,
             "start_status": "normal",
             "exhibition_time": 6.68,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-30",
@@ -573,7 +584,7 @@
             "st": 0.16,
             "start_status": "normal",
             "exhibition_time": 6.72,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.5
           },
           {
             "date": "2026-10-29",
@@ -587,7 +598,7 @@
             "st": 0.12,
             "start_status": "normal",
             "exhibition_time": 6.69,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.5
           },
           {
             "date": "2026-10-29",
@@ -601,7 +612,7 @@
             "st": 0.15,
             "start_status": "normal",
             "exhibition_time": 6.65,
-            "exhibition_rank": 3
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-10-28",
@@ -615,7 +626,7 @@
             "st": 0.16,
             "start_status": "normal",
             "exhibition_time": 6.78,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.5
           },
           {
             "date": "2026-10-27",
@@ -629,7 +640,7 @@
             "st": 0.13,
             "start_status": "normal",
             "exhibition_time": 6.81,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.5
           },
           {
             "date": "2026-10-27",
@@ -643,7 +654,7 @@
             "st": 0.09,
             "start_status": "normal",
             "exhibition_time": 6.78,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-10-12",
@@ -657,7 +668,7 @@
             "st": 0.14,
             "start_status": "normal",
             "exhibition_time": 6.79,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.5
           },
           {
             "date": "2026-10-11",
@@ -671,7 +682,7 @@
             "st": 0.06,
             "start_status": "normal",
             "exhibition_time": 6.78,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-10-11",
@@ -685,7 +696,7 @@
             "st": 0.16,
             "start_status": "normal",
             "exhibition_time": 6.8,
-            "exhibition_rank": 6
+            "exhibition_rank": 6.0
           },
           {
             "date": "2026-10-10",
@@ -699,7 +710,7 @@
             "st": 0.17,
             "start_status": "normal",
             "exhibition_time": 6.76,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-10-09",
@@ -713,7 +724,7 @@
             "st": 0.03,
             "start_status": "normal",
             "exhibition_time": 6.77,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-10-09",
@@ -727,7 +738,7 @@
             "st": 0.17,
             "start_status": "normal",
             "exhibition_time": 6.65,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-10-08",
@@ -741,7 +752,7 @@
             "st": 0.02,
             "start_status": "normal",
             "exhibition_time": 6.88,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-10-08",
@@ -755,7 +766,7 @@
             "st": 0.16,
             "start_status": "normal",
             "exhibition_time": 6.67,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.5
           },
           {
             "date": "2026-09-20",
@@ -769,7 +780,7 @@
             "st": 0.14,
             "start_status": "normal",
             "exhibition_time": 7.02,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-09-20",
@@ -783,7 +794,7 @@
             "st": 0.16,
             "start_status": "normal",
             "exhibition_time": 7.03,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.5
           },
           {
             "date": "2026-09-19",
@@ -797,7 +808,7 @@
             "st": 0.21,
             "start_status": "normal",
             "exhibition_time": 6.88,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-09-19",
@@ -811,7 +822,7 @@
             "st": 0.16,
             "start_status": "normal",
             "exhibition_time": 6.84,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-09-18",
@@ -825,7 +836,7 @@
             "st": 0.12,
             "start_status": "normal",
             "exhibition_time": 6.91,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.5
           },
           {
             "date": "2026-09-17",
@@ -839,7 +850,7 @@
             "st": 0.19,
             "start_status": "normal",
             "exhibition_time": 6.95,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-09-17",
@@ -853,7 +864,7 @@
             "st": 0.02,
             "start_status": "normal",
             "exhibition_time": 6.83,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-09-16",
@@ -867,7 +878,7 @@
             "st": 0.21,
             "start_status": "normal",
             "exhibition_time": 6.9,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-09-16",
@@ -881,7 +892,7 @@
             "st": 0.08,
             "start_status": "normal",
             "exhibition_time": 6.96,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           }
         ],
         "usage_history_scope": "verified_cycle_before_target_date",
@@ -3971,6 +3982,408 @@
           ]
         }
       },
+      "observed_women_meeting_courses": {
+        "1": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "2": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "3": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "4": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "5": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "6": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        }
+      },
+      "calendar_women_courses": {
+        "1": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "2": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "3": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "4": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "5": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "6": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        }
+      },
+      "calendar_high_grade_courses": {
+        "1": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "2": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "3": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "4": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "5": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "6": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        }
+      },
       "candidate_high_grade_courses": {
         "1": {
           "starts": 0,
@@ -4413,7 +4826,7 @@
               "status": "04"
             }
           ],
-          "average_exhibition_rank": 2.62,
+          "average_exhibition_rank": 2.84,
           "exhibition_samples": 50
         },
         "ai_rating": {
@@ -4426,16 +4839,16 @@
           "classified_samples": 49,
           "exhibition_samples": 50,
           "top2": 24.49,
-          "average_exhibition_rank": 2.62,
+          "average_exhibition_rank": 2.84,
           "adjusted_samples": 49,
           "recent_samples": 18,
           "status": "provisional",
           "components": {
-            "adjusted": 49.28,
+            "adjusted": 49.27,
             "recent": 33.336666666666666,
-            "exhibition": 67.6,
+            "exhibition": 63.2,
             "cycle": 41.15666666666666,
-            "stability": 41.81959092615453
+            "stability": 43.08743548213628
           },
           "weights": {
             "adjusted": 30,
@@ -4444,11 +4857,14 @@
             "cycle": 15,
             "stability": 10
           },
-          "score_100": 46.9936
+          "score_100": 46.2374,
+          "adjusted_top2_delta": -0.73,
+          "exhibition_rank_sd": 1.423,
+          "individual_foot_status": "not_measured"
         },
         "course_adjusted": {
           "samples": 49,
-          "mean_top2_residual": -0.0072
+          "mean_top2_residual": -0.0073
         },
         "last_30_days": {
           "starts": 18,
@@ -4558,7 +4974,7 @@
               "status": "04"
             }
           ],
-          "average_exhibition_rank": 3.33,
+          "average_exhibition_rank": 3.61,
           "exhibition_samples": 18
         },
         "previous_record": {
@@ -4573,7 +4989,7 @@
           "st": 0.14,
           "start_status": "normal",
           "exhibition_time": 6.63,
-          "exhibition_rank": 1
+          "exhibition_rank": 1.0
         },
         "usage_history": [
           {
@@ -4588,7 +5004,7 @@
             "st": 0.14,
             "start_status": "normal",
             "exhibition_time": 6.63,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-30",
@@ -4602,7 +5018,7 @@
             "st": 0.16,
             "start_status": "normal",
             "exhibition_time": 6.65,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.5
           },
           {
             "date": "2026-11-29",
@@ -4616,7 +5032,7 @@
             "st": 0.08,
             "start_status": "normal",
             "exhibition_time": 6.71,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.5
           },
           {
             "date": "2026-11-28",
@@ -4630,7 +5046,7 @@
             "st": 0.31,
             "start_status": "normal",
             "exhibition_time": 6.65,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-11-28",
@@ -4644,7 +5060,7 @@
             "st": 0.19,
             "start_status": "normal",
             "exhibition_time": 6.75,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-11-27",
@@ -4658,7 +5074,7 @@
             "st": 0.41,
             "start_status": "normal",
             "exhibition_time": 6.72,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.5
           },
           {
             "date": "2026-11-27",
@@ -4672,7 +5088,7 @@
             "st": 0.21,
             "start_status": "normal",
             "exhibition_time": 6.7,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-26",
@@ -4686,7 +5102,7 @@
             "st": 0.2,
             "start_status": "normal",
             "exhibition_time": 6.65,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.5
           },
           {
             "date": "2026-11-17",
@@ -4700,7 +5116,7 @@
             "st": 0.24,
             "start_status": "normal",
             "exhibition_time": 6.82,
-            "exhibition_rank": 3
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-11-17",
@@ -4714,7 +5130,7 @@
             "st": 0.21,
             "start_status": "normal",
             "exhibition_time": 6.71,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.5
           },
           {
             "date": "2026-11-16",
@@ -4728,7 +5144,7 @@
             "st": 0.25,
             "start_status": "normal",
             "exhibition_time": 6.83,
-            "exhibition_rank": 6
+            "exhibition_rank": 6.0
           },
           {
             "date": "2026-11-16",
@@ -4742,7 +5158,7 @@
             "st": 0.15,
             "start_status": "normal",
             "exhibition_time": 6.74,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-11-15",
@@ -4756,7 +5172,7 @@
             "st": 0.16,
             "start_status": "normal",
             "exhibition_time": 6.86,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.5
           },
           {
             "date": "2026-11-15",
@@ -4770,7 +5186,7 @@
             "st": 0.21,
             "start_status": "normal",
             "exhibition_time": 6.77,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-11-14",
@@ -4784,7 +5200,7 @@
             "st": 0.08,
             "start_status": "normal",
             "exhibition_time": 6.72,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-11-13",
@@ -4798,7 +5214,7 @@
             "st": 0.25,
             "start_status": "normal",
             "exhibition_time": 6.78,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-11-12",
@@ -4812,7 +5228,7 @@
             "st": 0.33,
             "start_status": "normal",
             "exhibition_time": 6.65,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.5
           },
           {
             "date": "2026-11-12",
@@ -4826,7 +5242,7 @@
             "st": 0.26,
             "start_status": "normal",
             "exhibition_time": 6.7,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.5
           },
           {
             "date": "2026-10-31",
@@ -4840,7 +5256,7 @@
             "st": 0.31,
             "start_status": "normal",
             "exhibition_time": 6.66,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.5
           },
           {
             "date": "2026-10-31",
@@ -4854,7 +5270,7 @@
             "st": 0.19,
             "start_status": "normal",
             "exhibition_time": 6.65,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.5
           },
           {
             "date": "2026-10-30",
@@ -4868,7 +5284,7 @@
             "st": 0.1,
             "start_status": "normal",
             "exhibition_time": 6.72,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-10-30",
@@ -4882,7 +5298,7 @@
             "st": 0.04,
             "start_status": "normal",
             "exhibition_time": 6.73,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-10-29",
@@ -4896,7 +5312,7 @@
             "st": 0.23,
             "start_status": "normal",
             "exhibition_time": 6.66,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.5
           },
           {
             "date": "2026-10-29",
@@ -4910,7 +5326,7 @@
             "st": 0.17,
             "start_status": "normal",
             "exhibition_time": 6.63,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-10-28",
@@ -4924,7 +5340,7 @@
             "st": 0.2,
             "start_status": "normal",
             "exhibition_time": 6.76,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.5
           },
           {
             "date": "2026-10-27",
@@ -4938,7 +5354,7 @@
             "st": 0.12,
             "start_status": "normal",
             "exhibition_time": 6.76,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.5
           },
           {
             "date": "2026-10-27",
@@ -4952,7 +5368,7 @@
             "st": 0.19,
             "start_status": "normal",
             "exhibition_time": 6.73,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.5
           },
           {
             "date": "2026-10-23",
@@ -4966,7 +5382,7 @@
             "st": 0.1,
             "start_status": "normal",
             "exhibition_time": 6.7,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-10-23",
@@ -4980,7 +5396,7 @@
             "st": 0.1,
             "start_status": "normal",
             "exhibition_time": 6.6,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-22",
@@ -4994,7 +5410,7 @@
             "st": 0.02,
             "start_status": "normal",
             "exhibition_time": 6.88,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-10-21",
@@ -5008,7 +5424,7 @@
             "st": 0.11,
             "start_status": "normal",
             "exhibition_time": 6.7,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-10-21",
@@ -5022,7 +5438,7 @@
             "st": 0.01,
             "start_status": "normal",
             "exhibition_time": 6.71,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.5
           },
           {
             "date": "2026-10-20",
@@ -5036,7 +5452,7 @@
             "st": 0.22,
             "start_status": "normal",
             "exhibition_time": 6.65,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-19",
@@ -5050,7 +5466,7 @@
             "st": 0.11,
             "start_status": "normal",
             "exhibition_time": 6.69,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-10-19",
@@ -5064,7 +5480,7 @@
             "st": 0.03,
             "start_status": "normal",
             "exhibition_time": 6.69,
-            "exhibition_rank": 1
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-10-18",
@@ -5078,7 +5494,7 @@
             "st": 0.16,
             "start_status": "normal",
             "exhibition_time": 6.63,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-12",
@@ -5092,7 +5508,7 @@
             "st": 0.26,
             "start_status": "normal",
             "exhibition_time": 6.67,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-12",
@@ -5106,7 +5522,7 @@
             "st": 0.08,
             "start_status": "normal",
             "exhibition_time": 6.7,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-10-11",
@@ -5120,7 +5536,7 @@
             "st": 0.11,
             "start_status": "normal",
             "exhibition_time": 6.7,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-10-10",
@@ -5134,7 +5550,7 @@
             "st": 0.29,
             "start_status": "normal",
             "exhibition_time": 6.59,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-09",
@@ -5148,7 +5564,7 @@
             "st": null,
             "start_status": "F",
             "exhibition_time": 6.65,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-10-08",
@@ -5162,7 +5578,7 @@
             "st": 0.19,
             "start_status": "normal",
             "exhibition_time": 6.72,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-05",
@@ -5176,7 +5592,7 @@
             "st": 0.06,
             "start_status": "normal",
             "exhibition_time": 6.79,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-10-04",
@@ -5190,7 +5606,7 @@
             "st": 0.31,
             "start_status": "normal",
             "exhibition_time": 6.69,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-10-03",
@@ -5204,7 +5620,7 @@
             "st": 0.21,
             "start_status": "normal",
             "exhibition_time": 6.94,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.5
           },
           {
             "date": "2026-10-03",
@@ -5218,7 +5634,7 @@
             "st": 0.05,
             "start_status": "normal",
             "exhibition_time": 6.66,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-10-02",
@@ -5232,7 +5648,7 @@
             "st": 0.21,
             "start_status": "normal",
             "exhibition_time": 6.82,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-10-01",
@@ -5246,7 +5662,7 @@
             "st": 0.19,
             "start_status": "normal",
             "exhibition_time": 6.82,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.5
           },
           {
             "date": "2026-10-01",
@@ -5260,7 +5676,7 @@
             "st": 0.23,
             "start_status": "normal",
             "exhibition_time": 6.71,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.5
           },
           {
             "date": "2026-09-30",
@@ -5274,7 +5690,7 @@
             "st": 0.25,
             "start_status": "normal",
             "exhibition_time": 6.79,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           }
         ],
         "usage_history_scope": "verified_cycle_before_target_date",
@@ -8377,6 +8793,408 @@
           ]
         }
       },
+      "observed_women_meeting_courses": {
+        "1": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "2": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "3": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "4": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "5": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "6": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        }
+      },
+      "calendar_women_courses": {
+        "1": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "2": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "3": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "4": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "5": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "6": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        }
+      },
+      "calendar_high_grade_courses": {
+        "1": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "2": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "3": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "4": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "5": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "6": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        }
+      },
       "candidate_high_grade_courses": {
         "1": {
           "starts": 0,
@@ -8790,7 +9608,7 @@
               "status": "02"
             }
           ],
-          "average_exhibition_rank": 2.18,
+          "average_exhibition_rank": 2.34,
           "exhibition_samples": 51
         },
         "ai_rating": {
@@ -8803,16 +9621,16 @@
           "classified_samples": 49,
           "exhibition_samples": 51,
           "top2": 32.65,
-          "average_exhibition_rank": 2.18,
+          "average_exhibition_rank": 2.34,
           "adjusted_samples": 48,
           "recent_samples": 23,
           "status": "provisional",
           "components": {
-            "adjusted": 53.73,
+            "adjusted": 53.69,
             "recent": 55.79666666666666,
-            "exhibition": 76.39999999999999,
+            "exhibition": 73.2,
             "cycle": 49.31666666666667,
-            "stability": 49.46194919658977
+            "stability": 46.64360360252565
           },
           "weights": {
             "adjusted": 30,
@@ -8821,11 +9639,14 @@
             "cycle": 15,
             "stability": 10
           },
-          "score_100": 57.6919
+          "score_100": 56.758,
+          "adjusted_top2_delta": 3.69,
+          "exhibition_rank_sd": 1.334,
+          "individual_foot_status": "not_measured"
         },
         "course_adjusted": {
           "samples": 48,
-          "mean_top2_residual": 0.0373
+          "mean_top2_residual": 0.0369
         },
         "last_30_days": {
           "starts": 25,
@@ -8936,7 +9757,7 @@
               "status": "02"
             }
           ],
-          "average_exhibition_rank": 2.44,
+          "average_exhibition_rank": 2.6,
           "exhibition_samples": 25
         },
         "previous_record": {
@@ -8951,7 +9772,7 @@
           "st": 0.17,
           "start_status": "normal",
           "exhibition_time": 6.62,
-          "exhibition_rank": 2
+          "exhibition_rank": 2.0
         },
         "usage_history": [
           {
@@ -8966,7 +9787,7 @@
             "st": 0.17,
             "start_status": "normal",
             "exhibition_time": 6.62,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-11-30",
@@ -8980,7 +9801,7 @@
             "st": 0.18,
             "start_status": "normal",
             "exhibition_time": 6.63,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-29",
@@ -8994,7 +9815,7 @@
             "st": 0.18,
             "start_status": "normal",
             "exhibition_time": 6.72,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-11-28",
@@ -9008,7 +9829,7 @@
             "st": 0.13,
             "start_status": "normal",
             "exhibition_time": 6.63,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-11-28",
@@ -9022,7 +9843,7 @@
             "st": 0.15,
             "start_status": "normal",
             "exhibition_time": 6.73,
-            "exhibition_rank": 3
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-11-27",
@@ -9036,7 +9857,7 @@
             "st": 0.22,
             "start_status": "normal",
             "exhibition_time": 6.74,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-11-26",
@@ -9050,7 +9871,7 @@
             "st": 0.31,
             "start_status": "normal",
             "exhibition_time": 6.63,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-11-26",
@@ -9064,7 +9885,7 @@
             "st": 0.16,
             "start_status": "normal",
             "exhibition_time": 6.64,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.5
           },
           {
             "date": "2026-11-17",
@@ -9078,7 +9899,7 @@
             "st": 0.14,
             "start_status": "normal",
             "exhibition_time": 6.74,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-11-16",
@@ -9092,7 +9913,7 @@
             "st": 0.06,
             "start_status": "normal",
             "exhibition_time": 6.73,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-16",
@@ -9106,7 +9927,7 @@
             "st": 0.18,
             "start_status": "normal",
             "exhibition_time": 6.59,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.5
           },
           {
             "date": "2026-11-15",
@@ -9120,7 +9941,7 @@
             "st": 0.15,
             "start_status": "normal",
             "exhibition_time": 6.85,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.5
           },
           {
             "date": "2026-11-15",
@@ -9134,7 +9955,7 @@
             "st": 0.16,
             "start_status": "normal",
             "exhibition_time": 6.8,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-11-14",
@@ -9148,7 +9969,7 @@
             "st": 0.22,
             "start_status": "normal",
             "exhibition_time": 6.69,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-11-13",
@@ -9162,7 +9983,7 @@
             "st": 0.15,
             "start_status": "normal",
             "exhibition_time": 6.68,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-11-13",
@@ -9176,7 +9997,7 @@
             "st": 0.1,
             "start_status": "normal",
             "exhibition_time": 6.64,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-12",
@@ -9190,7 +10011,7 @@
             "st": 0.14,
             "start_status": "normal",
             "exhibition_time": 6.63,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.5
           },
           {
             "date": "2026-11-12",
@@ -9204,7 +10025,7 @@
             "st": 0.17,
             "start_status": "normal",
             "exhibition_time": 6.65,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-11-09",
@@ -9218,7 +10039,7 @@
             "st": 0.27,
             "start_status": "normal",
             "exhibition_time": 6.71,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.5
           },
           {
             "date": "2026-11-09",
@@ -9232,7 +10053,7 @@
             "st": 0.28,
             "start_status": "normal",
             "exhibition_time": 6.71,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-11-08",
@@ -9246,7 +10067,7 @@
             "st": 0.27,
             "start_status": "normal",
             "exhibition_time": 6.71,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-11-08",
@@ -9260,7 +10081,7 @@
             "st": 0.16,
             "start_status": "normal",
             "exhibition_time": 6.66,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.5
           },
           {
             "date": "2026-11-07",
@@ -9274,7 +10095,7 @@
             "st": 0.31,
             "start_status": "normal",
             "exhibition_time": 6.86,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-11-06",
@@ -9288,7 +10109,7 @@
             "st": 0.17,
             "start_status": "normal",
             "exhibition_time": 6.72,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-06",
@@ -9302,7 +10123,7 @@
             "st": 0.21,
             "start_status": "normal",
             "exhibition_time": 6.7,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-23",
@@ -9316,7 +10137,7 @@
             "st": 0.22,
             "start_status": "normal",
             "exhibition_time": 6.64,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-10-22",
@@ -9330,7 +10151,7 @@
             "st": 0.12,
             "start_status": "normal",
             "exhibition_time": 6.87,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.5
           },
           {
             "date": "2026-10-22",
@@ -9344,7 +10165,7 @@
             "st": 0.17,
             "start_status": "normal",
             "exhibition_time": 6.83,
-            "exhibition_rank": 3
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-10-21",
@@ -9358,7 +10179,7 @@
             "st": 0.26,
             "start_status": "normal",
             "exhibition_time": 6.72,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.5
           },
           {
             "date": "2026-10-20",
@@ -9372,7 +10193,7 @@
             "st": 0.19,
             "start_status": "normal",
             "exhibition_time": 6.64,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-10-20",
@@ -9386,7 +10207,7 @@
             "st": 0.12,
             "start_status": "normal",
             "exhibition_time": 6.7,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.5
           },
           {
             "date": "2026-10-19",
@@ -9400,7 +10221,7 @@
             "st": 0.13,
             "start_status": "normal",
             "exhibition_time": 6.76,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-10-18",
@@ -9414,7 +10235,7 @@
             "st": 0.34,
             "start_status": "normal",
             "exhibition_time": 6.76,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-10-18",
@@ -9428,7 +10249,7 @@
             "st": 0.11,
             "start_status": "normal",
             "exhibition_time": 6.68,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-10-12",
@@ -9442,7 +10263,7 @@
             "st": 0.19,
             "start_status": "normal",
             "exhibition_time": 6.76,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.5
           },
           {
             "date": "2026-10-12",
@@ -9456,7 +10277,7 @@
             "st": 0.11,
             "start_status": "normal",
             "exhibition_time": 6.67,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-11",
@@ -9470,7 +10291,7 @@
             "st": 0.12,
             "start_status": "normal",
             "exhibition_time": 6.73,
-            "exhibition_rank": 3
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-10-10",
@@ -9484,7 +10305,7 @@
             "st": 0.05,
             "start_status": "normal",
             "exhibition_time": 6.71,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.5
           },
           {
             "date": "2026-10-10",
@@ -9498,7 +10319,7 @@
             "st": 0.07,
             "start_status": "normal",
             "exhibition_time": 6.66,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-10-09",
@@ -9512,7 +10333,7 @@
             "st": 0.15,
             "start_status": "normal",
             "exhibition_time": 6.66,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-09",
@@ -9526,7 +10347,7 @@
             "st": 0.09,
             "start_status": "normal",
             "exhibition_time": 6.63,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-08",
@@ -9540,7 +10361,7 @@
             "st": 0.09,
             "start_status": "normal",
             "exhibition_time": 6.73,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-05",
@@ -9554,7 +10375,7 @@
             "st": 0.19,
             "start_status": "normal",
             "exhibition_time": 6.62,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-04",
@@ -9568,7 +10389,7 @@
             "st": 0.18,
             "start_status": "normal",
             "exhibition_time": 6.57,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-04",
@@ -9582,7 +10403,7 @@
             "st": 0.3,
             "start_status": "normal",
             "exhibition_time": 6.6,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-03",
@@ -9596,7 +10417,7 @@
             "st": 0.11,
             "start_status": "normal",
             "exhibition_time": 6.54,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-02",
@@ -9610,7 +10431,7 @@
             "st": 0.08,
             "start_status": "normal",
             "exhibition_time": 6.69,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-02",
@@ -9624,7 +10445,7 @@
             "st": 0.14,
             "start_status": "normal",
             "exhibition_time": 6.66,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-01",
@@ -9638,7 +10459,7 @@
             "st": 0.25,
             "start_status": "normal",
             "exhibition_time": 6.69,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-01",
@@ -9652,7 +10473,7 @@
             "st": 0.11,
             "start_status": "normal",
             "exhibition_time": 6.63,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-09-30",
@@ -9666,7 +10487,7 @@
             "st": 0.11,
             "start_status": "normal",
             "exhibition_time": 6.64,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           }
         ],
         "usage_history_scope": "verified_cycle_before_target_date",
@@ -12527,6 +13348,408 @@
           ]
         }
       },
+      "observed_women_meeting_courses": {
+        "1": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "2": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "3": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "4": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "5": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "6": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        }
+      },
+      "calendar_women_courses": {
+        "1": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "2": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "3": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "4": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "5": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "6": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        }
+      },
+      "calendar_high_grade_courses": {
+        "1": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "2": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "3": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "4": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "5": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "6": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        }
+      },
       "candidate_high_grade_courses": {
         "1": {
           "starts": 0,
@@ -12923,7 +14146,7 @@
               "status": "05"
             }
           ],
-          "average_exhibition_rank": 3.33,
+          "average_exhibition_rank": 3.53,
           "exhibition_samples": 45
         },
         "ai_rating": {
@@ -12936,16 +14159,16 @@
           "classified_samples": 43,
           "exhibition_samples": 45,
           "top2": 32.56,
-          "average_exhibition_rank": 3.33,
+          "average_exhibition_rank": 3.53,
           "adjusted_samples": 43,
           "recent_samples": 12,
           "status": "provisional",
           "components": {
-            "adjusted": 49.64,
+            "adjusted": 49.61,
             "recent": 58.336666666666666,
-            "exhibition": 53.4,
+            "exhibition": 49.400000000000006,
             "cycle": 49.22666666666667,
-            "stability": 43.431457505076196
+            "stability": 44.799355881374794
           },
           "weights": {
             "adjusted": 30,
@@ -12954,11 +14177,14 @@
             "cycle": 15,
             "stability": 10
           },
-          "score_100": 51.8833
+          "score_100": 51.2111,
+          "adjusted_top2_delta": -0.39,
+          "exhibition_rank_sd": 1.38,
+          "individual_foot_status": "not_measured"
         },
         "course_adjusted": {
           "samples": 43,
-          "mean_top2_residual": -0.0036
+          "mean_top2_residual": -0.0039
         },
         "last_30_days": {
           "starts": 13,
@@ -13064,7 +14290,7 @@
               "status": "05"
             }
           ],
-          "average_exhibition_rank": 2.77,
+          "average_exhibition_rank": 3.04,
           "exhibition_samples": 13
         },
         "previous_record": {
@@ -13079,7 +14305,7 @@
           "st": 0.1,
           "start_status": "normal",
           "exhibition_time": 6.69,
-          "exhibition_rank": 1
+          "exhibition_rank": 1.5
         },
         "usage_history": [
           {
@@ -13094,7 +14320,7 @@
             "st": 0.1,
             "start_status": "normal",
             "exhibition_time": 6.69,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.5
           },
           {
             "date": "2026-11-28",
@@ -13108,7 +14334,7 @@
             "st": 0.17,
             "start_status": "normal",
             "exhibition_time": 6.62,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.5
           },
           {
             "date": "2026-11-28",
@@ -13122,7 +14348,7 @@
             "st": 0.13,
             "start_status": "normal",
             "exhibition_time": 6.73,
-            "exhibition_rank": 3
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-11-27",
@@ -13136,7 +14362,7 @@
             "st": 0.06,
             "start_status": "normal",
             "exhibition_time": 6.67,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-26",
@@ -13150,7 +14376,7 @@
             "st": 0.08,
             "start_status": "normal",
             "exhibition_time": 6.65,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-11-26",
@@ -13164,7 +14390,7 @@
             "st": 0.27,
             "start_status": "normal",
             "exhibition_time": 6.68,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.5
           },
           {
             "date": "2026-11-09",
@@ -13178,7 +14404,7 @@
             "st": 0.12,
             "start_status": "normal",
             "exhibition_time": 6.7,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-11-09",
@@ -13192,7 +14418,7 @@
             "st": 0.1,
             "start_status": "normal",
             "exhibition_time": 6.72,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.5
           },
           {
             "date": "2026-11-08",
@@ -13206,7 +14432,7 @@
             "st": 0.13,
             "start_status": "normal",
             "exhibition_time": 6.66,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.5
           },
           {
             "date": "2026-11-08",
@@ -13220,7 +14446,7 @@
             "st": 0.19,
             "start_status": "normal",
             "exhibition_time": 6.65,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-11-07",
@@ -13234,7 +14460,7 @@
             "st": 0.28,
             "start_status": "normal",
             "exhibition_time": 6.91,
-            "exhibition_rank": 6
+            "exhibition_rank": 6.0
           },
           {
             "date": "2026-11-06",
@@ -13248,7 +14474,7 @@
             "st": 0.04,
             "start_status": "normal",
             "exhibition_time": 6.71,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-11-06",
@@ -13262,7 +14488,7 @@
             "st": 0.29,
             "start_status": "normal",
             "exhibition_time": 6.72,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-10-31",
@@ -13276,7 +14502,7 @@
             "st": 0.26,
             "start_status": "normal",
             "exhibition_time": 6.74,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.5
           },
           {
             "date": "2026-10-30",
@@ -13290,7 +14516,7 @@
             "st": 0.17,
             "start_status": "normal",
             "exhibition_time": 6.75,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-10-29",
@@ -13304,7 +14530,7 @@
             "st": 0.14,
             "start_status": "normal",
             "exhibition_time": 6.64,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-10-28",
@@ -13318,7 +14544,7 @@
             "st": null,
             "start_status": "F",
             "exhibition_time": 6.75,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-10-28",
@@ -13332,7 +14558,7 @@
             "st": 0.07,
             "start_status": "normal",
             "exhibition_time": 6.77,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-10-27",
@@ -13346,7 +14572,7 @@
             "st": 0.07,
             "start_status": "normal",
             "exhibition_time": 6.72,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-10-23",
@@ -13360,7 +14586,7 @@
             "st": 0.02,
             "start_status": "normal",
             "exhibition_time": 6.71,
-            "exhibition_rank": 3
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-10-22",
@@ -13374,7 +14600,7 @@
             "st": 0.16,
             "start_status": "normal",
             "exhibition_time": 6.97,
-            "exhibition_rank": 6
+            "exhibition_rank": 6.0
           },
           {
             "date": "2026-10-22",
@@ -13388,7 +14614,7 @@
             "st": 0.11,
             "start_status": "normal",
             "exhibition_time": 6.83,
-            "exhibition_rank": 3
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-10-21",
@@ -13402,7 +14628,7 @@
             "st": 0.07,
             "start_status": "normal",
             "exhibition_time": 6.73,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-10-20",
@@ -13416,7 +14642,7 @@
             "st": 0.13,
             "start_status": "normal",
             "exhibition_time": 6.71,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-10-20",
@@ -13430,7 +14656,7 @@
             "st": 0.15,
             "start_status": "normal",
             "exhibition_time": 6.66,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-10-19",
@@ -13444,7 +14670,7 @@
             "st": 0.14,
             "start_status": "normal",
             "exhibition_time": 6.72,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-10-18",
@@ -13458,7 +14684,7 @@
             "st": 0.15,
             "start_status": "normal",
             "exhibition_time": 6.67,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-10-18",
@@ -13472,7 +14698,7 @@
             "st": 0.16,
             "start_status": "normal",
             "exhibition_time": 6.68,
-            "exhibition_rank": 6
+            "exhibition_rank": 6.0
           },
           {
             "date": "2026-10-12",
@@ -13486,7 +14712,7 @@
             "st": 0.13,
             "start_status": "normal",
             "exhibition_time": 6.75,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.5
           },
           {
             "date": "2026-10-11",
@@ -13500,7 +14726,7 @@
             "st": 0.18,
             "start_status": "normal",
             "exhibition_time": 6.83,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-10-11",
@@ -13514,7 +14740,7 @@
             "st": 0.34,
             "start_status": "normal",
             "exhibition_time": 6.76,
-            "exhibition_rank": 4
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-10-10",
@@ -13528,7 +14754,7 @@
             "st": 0.12,
             "start_status": "normal",
             "exhibition_time": 6.75,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-10-09",
@@ -13542,7 +14768,7 @@
             "st": 0.15,
             "start_status": "normal",
             "exhibition_time": 6.77,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.5
           },
           {
             "date": "2026-10-09",
@@ -13556,7 +14782,7 @@
             "st": 0.26,
             "start_status": "normal",
             "exhibition_time": 6.78,
-            "exhibition_rank": 6
+            "exhibition_rank": 6.0
           },
           {
             "date": "2026-10-08",
@@ -13570,7 +14796,7 @@
             "st": 0.17,
             "start_status": "normal",
             "exhibition_time": 6.83,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-10-08",
@@ -13584,7 +14810,7 @@
             "st": 0.25,
             "start_status": "normal",
             "exhibition_time": 6.7,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-09-20",
@@ -13598,7 +14824,7 @@
             "st": 0.14,
             "start_status": "normal",
             "exhibition_time": 7.1,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-09-20",
@@ -13612,7 +14838,7 @@
             "st": 0.18,
             "start_status": "normal",
             "exhibition_time": 6.92,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-09-19",
@@ -13626,7 +14852,7 @@
             "st": 0.12,
             "start_status": "normal",
             "exhibition_time": 6.92,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-09-19",
@@ -13640,7 +14866,7 @@
             "st": 0.2,
             "start_status": "normal",
             "exhibition_time": 6.9,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.5
           },
           {
             "date": "2026-09-18",
@@ -13654,7 +14880,7 @@
             "st": 0.19,
             "start_status": "normal",
             "exhibition_time": 6.79,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.5
           },
           {
             "date": "2026-09-17",
@@ -13668,7 +14894,7 @@
             "st": 0.14,
             "start_status": "normal",
             "exhibition_time": 6.99,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-09-17",
@@ -13682,7 +14908,7 @@
             "st": 0.07,
             "start_status": "normal",
             "exhibition_time": 6.92,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-09-16",
@@ -13696,7 +14922,7 @@
             "st": 0.21,
             "start_status": "normal",
             "exhibition_time": 6.94,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-09-16",
@@ -13710,7 +14936,7 @@
             "st": 0.13,
             "start_status": "normal",
             "exhibition_time": 6.95,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           }
         ],
         "usage_history_scope": "verified_cycle_before_target_date",
@@ -16648,6 +17874,408 @@
           ]
         }
       },
+      "observed_women_meeting_courses": {
+        "1": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "2": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "3": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "4": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "5": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "6": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        }
+      },
+      "calendar_women_courses": {
+        "1": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "2": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "3": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "4": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "5": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "6": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        }
+      },
+      "calendar_high_grade_courses": {
+        "1": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "2": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "3": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "4": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "5": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "6": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        }
+      },
       "candidate_high_grade_courses": {
         "1": {
           "starts": 0,
@@ -17056,7 +18684,7 @@
               "status": "02"
             }
           ],
-          "average_exhibition_rank": 2.32,
+          "average_exhibition_rank": 2.4,
           "exhibition_samples": 53
         },
         "ai_rating": {
@@ -17069,16 +18697,16 @@
           "classified_samples": 53,
           "exhibition_samples": 53,
           "top2": 50.94,
-          "average_exhibition_rank": 2.32,
+          "average_exhibition_rank": 2.4,
           "adjusted_samples": 53,
           "recent_samples": 18,
           "status": "provisional",
           "components": {
             "adjusted": 62.08,
             "recent": 61.10666666666666,
-            "exhibition": 73.60000000000001,
+            "exhibition": 72.0,
             "cycle": 67.60666666666665,
-            "stability": 31.03521931133183
+            "stability": 30.570139579731773
           },
           "weights": {
             "adjusted": 30,
@@ -17087,7 +18715,10 @@
             "cycle": 15,
             "stability": 10
           },
-          "score_100": 61.8652
+          "score_100": 61.4987,
+          "adjusted_top2_delta": 12.08,
+          "exhibition_rank_sd": 1.736,
+          "individual_foot_status": "not_measured"
         },
         "course_adjusted": {
           "samples": 53,
@@ -17221,7 +18852,7 @@
           "st": 0.12,
           "start_status": "normal",
           "exhibition_time": 6.54,
-          "exhibition_rank": 1
+          "exhibition_rank": 1.0
         },
         "usage_history": [
           {
@@ -17236,7 +18867,7 @@
             "st": 0.12,
             "start_status": "normal",
             "exhibition_time": 6.54,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-30",
@@ -17250,7 +18881,7 @@
             "st": 0.11,
             "start_status": "normal",
             "exhibition_time": 6.5,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-29",
@@ -17264,7 +18895,7 @@
             "st": 0.23,
             "start_status": "normal",
             "exhibition_time": 6.63,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-29",
@@ -17278,7 +18909,7 @@
             "st": 0.05,
             "start_status": "normal",
             "exhibition_time": 6.58,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-28",
@@ -17292,7 +18923,7 @@
             "st": 0.1,
             "start_status": "normal",
             "exhibition_time": 6.52,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-27",
@@ -17306,7 +18937,7 @@
             "st": 0.21,
             "start_status": "normal",
             "exhibition_time": 6.54,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-27",
@@ -17320,7 +18951,7 @@
             "st": 0.19,
             "start_status": "normal",
             "exhibition_time": 6.56,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-26",
@@ -17334,7 +18965,7 @@
             "st": 0.04,
             "start_status": "normal",
             "exhibition_time": 6.51,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-26",
@@ -17348,7 +18979,7 @@
             "st": 0.14,
             "start_status": "normal",
             "exhibition_time": 6.53,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-17",
@@ -17362,7 +18993,7 @@
             "st": 0.07,
             "start_status": "normal",
             "exhibition_time": 6.7,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-17",
@@ -17376,7 +19007,7 @@
             "st": 0.12,
             "start_status": "normal",
             "exhibition_time": 6.71,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-11-16",
@@ -17390,7 +19021,7 @@
             "st": 0.11,
             "start_status": "normal",
             "exhibition_time": 6.69,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-15",
@@ -17404,7 +19035,7 @@
             "st": 0.1,
             "start_status": "normal",
             "exhibition_time": 6.78,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-14",
@@ -17418,7 +19049,7 @@
             "st": 0.21,
             "start_status": "normal",
             "exhibition_time": 6.59,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-14",
@@ -17432,7 +19063,7 @@
             "st": 0.1,
             "start_status": "normal",
             "exhibition_time": 6.62,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-13",
@@ -17446,7 +19077,7 @@
             "st": 0.11,
             "start_status": "normal",
             "exhibition_time": 6.7,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-11-13",
@@ -17460,7 +19091,7 @@
             "st": 0.18,
             "start_status": "normal",
             "exhibition_time": 6.64,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-12",
@@ -17474,7 +19105,7 @@
             "st": 0.15,
             "start_status": "normal",
             "exhibition_time": 6.62,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-31",
@@ -17488,7 +19119,7 @@
             "st": 0.12,
             "start_status": "normal",
             "exhibition_time": 6.63,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-31",
@@ -17502,7 +19133,7 @@
             "st": 0.14,
             "start_status": "normal",
             "exhibition_time": 6.63,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-10-30",
@@ -17516,7 +19147,7 @@
             "st": 0.17,
             "start_status": "normal",
             "exhibition_time": 6.74,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-10-30",
@@ -17530,7 +19161,7 @@
             "st": 0.19,
             "start_status": "normal",
             "exhibition_time": 6.7,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-10-29",
@@ -17544,7 +19175,7 @@
             "st": 0.18,
             "start_status": "normal",
             "exhibition_time": 6.63,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-29",
@@ -17558,7 +19189,7 @@
             "st": 0.18,
             "start_status": "normal",
             "exhibition_time": 6.61,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.5
           },
           {
             "date": "2026-10-28",
@@ -17572,7 +19203,7 @@
             "st": 0.19,
             "start_status": "normal",
             "exhibition_time": 6.76,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.5
           },
           {
             "date": "2026-10-27",
@@ -17586,7 +19217,7 @@
             "st": 0.06,
             "start_status": "normal",
             "exhibition_time": 6.78,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.5
           },
           {
             "date": "2026-10-27",
@@ -17600,7 +19231,7 @@
             "st": 0.2,
             "start_status": "normal",
             "exhibition_time": 6.76,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.5
           },
           {
             "date": "2026-10-22",
@@ -17614,7 +19245,7 @@
             "st": 0.06,
             "start_status": "normal",
             "exhibition_time": 6.97,
-            "exhibition_rank": 6
+            "exhibition_rank": 6.0
           },
           {
             "date": "2026-10-21",
@@ -17628,7 +19259,7 @@
             "st": 0.11,
             "start_status": "normal",
             "exhibition_time": 6.73,
-            "exhibition_rank": 6
+            "exhibition_rank": 6.0
           },
           {
             "date": "2026-10-21",
@@ -17642,7 +19273,7 @@
             "st": 0.15,
             "start_status": "normal",
             "exhibition_time": 6.68,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-10-20",
@@ -17656,7 +19287,7 @@
             "st": 0.11,
             "start_status": "normal",
             "exhibition_time": 6.65,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.5
           },
           {
             "date": "2026-10-19",
@@ -17670,7 +19301,7 @@
             "st": 0.07,
             "start_status": "normal",
             "exhibition_time": 6.67,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-19",
@@ -17684,7 +19315,7 @@
             "st": 0.17,
             "start_status": "normal",
             "exhibition_time": 6.7,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-10-18",
@@ -17698,7 +19329,7 @@
             "st": 0.08,
             "start_status": "normal",
             "exhibition_time": 6.66,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-10-12",
@@ -17712,7 +19343,7 @@
             "st": 0.09,
             "start_status": "normal",
             "exhibition_time": 6.76,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-11",
@@ -17726,7 +19357,7 @@
             "st": 0.16,
             "start_status": "normal",
             "exhibition_time": 6.74,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-11",
@@ -17740,7 +19371,7 @@
             "st": 0.05,
             "start_status": "normal",
             "exhibition_time": 6.66,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-10",
@@ -17754,7 +19385,7 @@
             "st": 0.15,
             "start_status": "normal",
             "exhibition_time": 6.74,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-10",
@@ -17768,7 +19399,7 @@
             "st": 0.2,
             "start_status": "normal",
             "exhibition_time": 6.64,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-09",
@@ -17782,7 +19413,7 @@
             "st": 0.15,
             "start_status": "normal",
             "exhibition_time": 6.67,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-10-08",
@@ -17796,7 +19427,7 @@
             "st": 0.22,
             "start_status": "normal",
             "exhibition_time": 6.71,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-08",
@@ -17810,7 +19441,7 @@
             "st": 0.12,
             "start_status": "normal",
             "exhibition_time": 6.74,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.5
           },
           {
             "date": "2026-10-05",
@@ -17824,7 +19455,7 @@
             "st": 0.15,
             "start_status": "normal",
             "exhibition_time": 6.72,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-10-05",
@@ -17838,7 +19469,7 @@
             "st": 0.26,
             "start_status": "normal",
             "exhibition_time": 6.82,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.5
           },
           {
             "date": "2026-10-04",
@@ -17852,7 +19483,7 @@
             "st": 0.11,
             "start_status": "normal",
             "exhibition_time": 6.74,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-10-04",
@@ -17866,7 +19497,7 @@
             "st": 0.01,
             "start_status": "normal",
             "exhibition_time": 6.74,
-            "exhibition_rank": 6
+            "exhibition_rank": 6.0
           },
           {
             "date": "2026-10-03",
@@ -17880,7 +19511,7 @@
             "st": 0.18,
             "start_status": "normal",
             "exhibition_time": 6.93,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-10-02",
@@ -17894,7 +19525,7 @@
             "st": 0.1,
             "start_status": "normal",
             "exhibition_time": 7.0,
-            "exhibition_rank": 6
+            "exhibition_rank": 6.0
           },
           {
             "date": "2026-10-02",
@@ -17908,7 +19539,7 @@
             "st": 0.09,
             "start_status": "normal",
             "exhibition_time": 6.85,
-            "exhibition_rank": 6
+            "exhibition_rank": 6.0
           },
           {
             "date": "2026-10-01",
@@ -17922,7 +19553,7 @@
             "st": 0.09,
             "start_status": "normal",
             "exhibition_time": 6.91,
-            "exhibition_rank": 6
+            "exhibition_rank": 6.0
           },
           {
             "date": "2026-10-01",
@@ -17936,7 +19567,7 @@
             "st": 0.19,
             "start_status": "normal",
             "exhibition_time": 6.76,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-09-30",
@@ -17950,7 +19581,7 @@
             "st": 0.18,
             "start_status": "normal",
             "exhibition_time": 6.85,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-09-30",
@@ -17964,7 +19595,7 @@
             "st": 0.09,
             "start_status": "normal",
             "exhibition_time": 6.78,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.5
           }
         ],
         "usage_history_scope": "verified_cycle_before_target_date",
@@ -21618,6 +23249,1442 @@
           ]
         }
       },
+      "observed_women_meeting_courses": {
+        "1": {
+          "starts": 15,
+          "classified": 15,
+          "unclassified": 0,
+          "top2": 60.0,
+          "top3": 80.0,
+          "wins": 6,
+          "average_st": 0.125,
+          "average_rank": 2.93,
+          "rank_samples": 15,
+          "win_rate": 40.0,
+          "st_samples": 15,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {
+              "逃げ": 6
+            },
+            "loss_by_winner_course": {
+              "2": {
+                "差し": 3,
+                "まくり": 1
+              },
+              "3": {
+                "抜き": 1,
+                "まくり": 2
+              },
+              "4": {
+                "差し": 1
+              },
+              "6": {
+                "まくり差し": 1
+              }
+            },
+            "known_losses": 9,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": [
+            {
+              "date": "2026-11-05",
+              "venue": 9,
+              "race": 6,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-11-03",
+              "venue": 9,
+              "race": 7,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-10-16",
+              "venue": 20,
+              "race": 4,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-10-06",
+              "venue": 19,
+              "race": 11,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-10-05",
+              "venue": 19,
+              "race": 9,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-10-02",
+              "venue": 19,
+              "race": 4,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-09-23",
+              "venue": 17,
+              "race": 5,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-09-21",
+              "venue": 17,
+              "race": 7,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-07-29",
+              "venue": 4,
+              "race": 1,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-07-26",
+              "venue": 4,
+              "race": 3,
+              "finish": 2,
+              "status": "02"
+            }
+          ]
+        },
+        "2": {
+          "starts": 13,
+          "classified": 13,
+          "unclassified": 0,
+          "top2": 38.46,
+          "top3": 69.23,
+          "wins": 5,
+          "average_st": 0.135,
+          "average_rank": 2.46,
+          "rank_samples": 13,
+          "win_rate": 38.46,
+          "st_samples": 13,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {
+              "まくり": 2,
+              "差し": 3
+            },
+            "loss_by_winner_course": {
+              "1": {
+                "逃げ": 5
+              },
+              "4": {
+                "恵まれ": 1,
+                "差し": 1,
+                "まくり差し": 1
+              }
+            },
+            "known_losses": 8,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": [
+            {
+              "date": "2026-11-01",
+              "venue": 9,
+              "race": 5,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-10-18",
+              "venue": 20,
+              "race": 8,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-10-15",
+              "venue": 20,
+              "race": 7,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-10-03",
+              "venue": 19,
+              "race": 11,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-09-20",
+              "venue": 17,
+              "race": 2,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-08-23",
+              "venue": 16,
+              "race": 2,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-07-30",
+              "venue": 4,
+              "race": 10,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-07-27",
+              "venue": 4,
+              "race": 12,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-07-12",
+              "venue": 11,
+              "race": 7,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-07-07",
+              "venue": 11,
+              "race": 2,
+              "finish": 5,
+              "status": "05"
+            }
+          ]
+        },
+        "3": {
+          "starts": 16,
+          "classified": 16,
+          "unclassified": 0,
+          "top2": 43.75,
+          "top3": 81.25,
+          "wins": 3,
+          "average_st": 0.144,
+          "average_rank": 2.62,
+          "rank_samples": 16,
+          "win_rate": 18.75,
+          "st_samples": 16,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {
+              "抜き": 1,
+              "まくり": 1,
+              "差し": 1
+            },
+            "loss_by_winner_course": {
+              "1": {
+                "逃げ": 4,
+                "抜き": 1
+              },
+              "2": {
+                "まくり": 3,
+                "差し": 1
+              },
+              "4": {
+                "まくり": 2,
+                "差し": 1
+              },
+              "5": {
+                "まくり": 1
+              }
+            },
+            "known_losses": 13,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": [
+            {
+              "date": "2026-11-04",
+              "venue": 9,
+              "race": 10,
+              "finish": 6,
+              "status": "06"
+            },
+            {
+              "date": "2026-11-03",
+              "venue": 9,
+              "race": 11,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-10-31",
+              "venue": 9,
+              "race": 6,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-10-18",
+              "venue": 20,
+              "race": 4,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-10-17",
+              "venue": 20,
+              "race": 12,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-10-13",
+              "venue": 20,
+              "race": 6,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-10-02",
+              "venue": 19,
+              "race": 9,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-09-22",
+              "venue": 17,
+              "race": 11,
+              "finish": 6,
+              "status": "06"
+            },
+            {
+              "date": "2026-09-18",
+              "venue": 17,
+              "race": 1,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-07-30",
+              "venue": 4,
+              "race": 2,
+              "finish": 1,
+              "status": "01"
+            }
+          ]
+        },
+        "4": {
+          "starts": 13,
+          "classified": 13,
+          "unclassified": 0,
+          "top2": 46.15,
+          "top3": 69.23,
+          "wins": 3,
+          "average_st": 0.128,
+          "average_rank": 2.31,
+          "rank_samples": 13,
+          "win_rate": 23.08,
+          "st_samples": 13,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {
+              "まくり": 2,
+              "まくり差し": 1
+            },
+            "loss_by_winner_course": {
+              "1": {
+                "逃げ": 6
+              },
+              "2": {
+                "まくり": 1,
+                "差し": 1
+              },
+              "3": {
+                "まくり": 1,
+                "差し": 1
+              }
+            },
+            "known_losses": 10,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": [
+            {
+              "date": "2026-11-04",
+              "venue": 9,
+              "race": 5,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-11-02",
+              "venue": 9,
+              "race": 7,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-10-17",
+              "venue": 20,
+              "race": 7,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-10-15",
+              "venue": 20,
+              "race": 2,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-10-06",
+              "venue": 19,
+              "race": 6,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-10-03",
+              "venue": 19,
+              "race": 3,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-09-22",
+              "venue": 17,
+              "race": 3,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-09-19",
+              "venue": 17,
+              "race": 6,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-07-28",
+              "venue": 4,
+              "race": 4,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-07-09",
+              "venue": 11,
+              "race": 2,
+              "finish": 4,
+              "status": "04"
+            }
+          ]
+        },
+        "5": {
+          "starts": 13,
+          "classified": 13,
+          "unclassified": 0,
+          "top2": 30.77,
+          "top3": 53.85,
+          "wins": 1,
+          "average_st": 0.162,
+          "average_rank": 3.0,
+          "rank_samples": 13,
+          "win_rate": 7.69,
+          "st_samples": 13,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {
+              "まくり": 1
+            },
+            "loss_by_winner_course": {
+              "1": {
+                "逃げ": 6
+              },
+              "2": {
+                "まくり": 3
+              },
+              "3": {
+                "まくり": 2,
+                "まくり差し": 1
+              }
+            },
+            "known_losses": 12,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": [
+            {
+              "date": "2026-11-05",
+              "venue": 9,
+              "race": 11,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-10-31",
+              "venue": 9,
+              "race": 1,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-10-14",
+              "venue": 20,
+              "race": 5,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-10-05",
+              "venue": 19,
+              "race": 1,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-10-01",
+              "venue": 19,
+              "race": 1,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-09-23",
+              "venue": 17,
+              "race": 10,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-09-18",
+              "venue": 17,
+              "race": 10,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-08-23",
+              "venue": 16,
+              "race": 8,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-07-26",
+              "venue": 4,
+              "race": 11,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-07-10",
+              "venue": 11,
+              "race": 6,
+              "finish": 4,
+              "status": "04"
+            }
+          ]
+        },
+        "6": {
+          "starts": 11,
+          "classified": 10,
+          "unclassified": 1,
+          "top2": 20.0,
+          "top3": 30.0,
+          "wins": 0,
+          "average_st": 0.195,
+          "average_rank": 4.45,
+          "rank_samples": 11,
+          "win_rate": 0.0,
+          "st_samples": 11,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {
+              "1": {
+                "逃げ": 6
+              },
+              "2": {
+                "まくり": 1,
+                "差し": 1
+              },
+              "3": {
+                "まくり": 1
+              },
+              "4": {
+                "まくり": 1
+              }
+            },
+            "known_losses": 10,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": [
+            {
+              "date": "2026-11-02",
+              "venue": 9,
+              "race": 12,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-10-13",
+              "venue": 20,
+              "race": 10,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-10-04",
+              "venue": 19,
+              "race": 5,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-09-20",
+              "venue": 17,
+              "race": 12,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-07-29",
+              "venue": 4,
+              "race": 10,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-07-27",
+              "venue": 4,
+              "race": 4,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-07-12",
+              "venue": 11,
+              "race": 2,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-07-07",
+              "venue": 11,
+              "race": 9,
+              "finish": null,
+              "status": "S1"
+            },
+            {
+              "date": "2026-02-07",
+              "venue": 16,
+              "race": 4,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-01-14",
+              "venue": 5,
+              "race": 10,
+              "finish": 4,
+              "status": "04"
+            }
+          ]
+        }
+      },
+      "calendar_women_courses": {
+        "1": {
+          "starts": 15,
+          "classified": 15,
+          "unclassified": 0,
+          "top2": 60.0,
+          "top3": 80.0,
+          "wins": 6,
+          "average_st": 0.125,
+          "average_rank": 2.93,
+          "rank_samples": 15,
+          "win_rate": 40.0,
+          "st_samples": 15,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {
+              "逃げ": 6
+            },
+            "loss_by_winner_course": {
+              "2": {
+                "差し": 3,
+                "まくり": 1
+              },
+              "3": {
+                "抜き": 1,
+                "まくり": 2
+              },
+              "4": {
+                "差し": 1
+              },
+              "6": {
+                "まくり差し": 1
+              }
+            },
+            "known_losses": 9,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": [
+            {
+              "date": "2026-11-05",
+              "venue": 9,
+              "race": 6,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-11-03",
+              "venue": 9,
+              "race": 7,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-10-16",
+              "venue": 20,
+              "race": 4,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-10-06",
+              "venue": 19,
+              "race": 11,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-10-05",
+              "venue": 19,
+              "race": 9,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-10-02",
+              "venue": 19,
+              "race": 4,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-09-23",
+              "venue": 17,
+              "race": 5,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-09-21",
+              "venue": 17,
+              "race": 7,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-07-29",
+              "venue": 4,
+              "race": 1,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-07-26",
+              "venue": 4,
+              "race": 3,
+              "finish": 2,
+              "status": "02"
+            }
+          ]
+        },
+        "2": {
+          "starts": 13,
+          "classified": 13,
+          "unclassified": 0,
+          "top2": 38.46,
+          "top3": 69.23,
+          "wins": 5,
+          "average_st": 0.135,
+          "average_rank": 2.46,
+          "rank_samples": 13,
+          "win_rate": 38.46,
+          "st_samples": 13,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {
+              "まくり": 2,
+              "差し": 3
+            },
+            "loss_by_winner_course": {
+              "1": {
+                "逃げ": 5
+              },
+              "4": {
+                "恵まれ": 1,
+                "差し": 1,
+                "まくり差し": 1
+              }
+            },
+            "known_losses": 8,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": [
+            {
+              "date": "2026-11-01",
+              "venue": 9,
+              "race": 5,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-10-18",
+              "venue": 20,
+              "race": 8,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-10-15",
+              "venue": 20,
+              "race": 7,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-10-03",
+              "venue": 19,
+              "race": 11,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-09-20",
+              "venue": 17,
+              "race": 2,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-08-23",
+              "venue": 16,
+              "race": 2,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-07-30",
+              "venue": 4,
+              "race": 10,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-07-27",
+              "venue": 4,
+              "race": 12,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-07-12",
+              "venue": 11,
+              "race": 7,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-07-07",
+              "venue": 11,
+              "race": 2,
+              "finish": 5,
+              "status": "05"
+            }
+          ]
+        },
+        "3": {
+          "starts": 16,
+          "classified": 16,
+          "unclassified": 0,
+          "top2": 43.75,
+          "top3": 81.25,
+          "wins": 3,
+          "average_st": 0.144,
+          "average_rank": 2.62,
+          "rank_samples": 16,
+          "win_rate": 18.75,
+          "st_samples": 16,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {
+              "抜き": 1,
+              "まくり": 1,
+              "差し": 1
+            },
+            "loss_by_winner_course": {
+              "1": {
+                "逃げ": 4,
+                "抜き": 1
+              },
+              "2": {
+                "まくり": 3,
+                "差し": 1
+              },
+              "4": {
+                "まくり": 2,
+                "差し": 1
+              },
+              "5": {
+                "まくり": 1
+              }
+            },
+            "known_losses": 13,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": [
+            {
+              "date": "2026-11-04",
+              "venue": 9,
+              "race": 10,
+              "finish": 6,
+              "status": "06"
+            },
+            {
+              "date": "2026-11-03",
+              "venue": 9,
+              "race": 11,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-10-31",
+              "venue": 9,
+              "race": 6,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-10-18",
+              "venue": 20,
+              "race": 4,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-10-17",
+              "venue": 20,
+              "race": 12,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-10-13",
+              "venue": 20,
+              "race": 6,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-10-02",
+              "venue": 19,
+              "race": 9,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-09-22",
+              "venue": 17,
+              "race": 11,
+              "finish": 6,
+              "status": "06"
+            },
+            {
+              "date": "2026-09-18",
+              "venue": 17,
+              "race": 1,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-07-30",
+              "venue": 4,
+              "race": 2,
+              "finish": 1,
+              "status": "01"
+            }
+          ]
+        },
+        "4": {
+          "starts": 13,
+          "classified": 13,
+          "unclassified": 0,
+          "top2": 46.15,
+          "top3": 69.23,
+          "wins": 3,
+          "average_st": 0.128,
+          "average_rank": 2.31,
+          "rank_samples": 13,
+          "win_rate": 23.08,
+          "st_samples": 13,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {
+              "まくり": 2,
+              "まくり差し": 1
+            },
+            "loss_by_winner_course": {
+              "1": {
+                "逃げ": 6
+              },
+              "2": {
+                "まくり": 1,
+                "差し": 1
+              },
+              "3": {
+                "まくり": 1,
+                "差し": 1
+              }
+            },
+            "known_losses": 10,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": [
+            {
+              "date": "2026-11-04",
+              "venue": 9,
+              "race": 5,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-11-02",
+              "venue": 9,
+              "race": 7,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-10-17",
+              "venue": 20,
+              "race": 7,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-10-15",
+              "venue": 20,
+              "race": 2,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-10-06",
+              "venue": 19,
+              "race": 6,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-10-03",
+              "venue": 19,
+              "race": 3,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-09-22",
+              "venue": 17,
+              "race": 3,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-09-19",
+              "venue": 17,
+              "race": 6,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-07-28",
+              "venue": 4,
+              "race": 4,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-07-09",
+              "venue": 11,
+              "race": 2,
+              "finish": 4,
+              "status": "04"
+            }
+          ]
+        },
+        "5": {
+          "starts": 13,
+          "classified": 13,
+          "unclassified": 0,
+          "top2": 30.77,
+          "top3": 53.85,
+          "wins": 1,
+          "average_st": 0.162,
+          "average_rank": 3.0,
+          "rank_samples": 13,
+          "win_rate": 7.69,
+          "st_samples": 13,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {
+              "まくり": 1
+            },
+            "loss_by_winner_course": {
+              "1": {
+                "逃げ": 6
+              },
+              "2": {
+                "まくり": 3
+              },
+              "3": {
+                "まくり": 2,
+                "まくり差し": 1
+              }
+            },
+            "known_losses": 12,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": [
+            {
+              "date": "2026-11-05",
+              "venue": 9,
+              "race": 11,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-10-31",
+              "venue": 9,
+              "race": 1,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-10-14",
+              "venue": 20,
+              "race": 5,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-10-05",
+              "venue": 19,
+              "race": 1,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-10-01",
+              "venue": 19,
+              "race": 1,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-09-23",
+              "venue": 17,
+              "race": 10,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-09-18",
+              "venue": 17,
+              "race": 10,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-08-23",
+              "venue": 16,
+              "race": 8,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-07-26",
+              "venue": 4,
+              "race": 11,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-07-10",
+              "venue": 11,
+              "race": 6,
+              "finish": 4,
+              "status": "04"
+            }
+          ]
+        },
+        "6": {
+          "starts": 11,
+          "classified": 10,
+          "unclassified": 1,
+          "top2": 20.0,
+          "top3": 30.0,
+          "wins": 0,
+          "average_st": 0.195,
+          "average_rank": 4.45,
+          "rank_samples": 11,
+          "win_rate": 0.0,
+          "st_samples": 11,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {
+              "1": {
+                "逃げ": 6
+              },
+              "2": {
+                "まくり": 1,
+                "差し": 1
+              },
+              "3": {
+                "まくり": 1
+              },
+              "4": {
+                "まくり": 1
+              }
+            },
+            "known_losses": 10,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": [
+            {
+              "date": "2026-11-02",
+              "venue": 9,
+              "race": 12,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-10-13",
+              "venue": 20,
+              "race": 10,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-10-04",
+              "venue": 19,
+              "race": 5,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-09-20",
+              "venue": 17,
+              "race": 12,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-07-29",
+              "venue": 4,
+              "race": 10,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-07-27",
+              "venue": 4,
+              "race": 4,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-07-12",
+              "venue": 11,
+              "race": 2,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-07-07",
+              "venue": 11,
+              "race": 9,
+              "finish": null,
+              "status": "S1"
+            },
+            {
+              "date": "2026-02-07",
+              "venue": 16,
+              "race": 4,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-01-14",
+              "venue": 5,
+              "race": 10,
+              "finish": 4,
+              "status": "04"
+            }
+          ]
+        }
+      },
+      "calendar_high_grade_courses": {
+        "1": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "2": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "3": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "4": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "5": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "6": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        }
+      },
       "candidate_high_grade_courses": {
         "1": {
           "starts": 0,
@@ -22035,7 +25102,7 @@
               "status": "01"
             }
           ],
-          "average_exhibition_rank": 3.9,
+          "average_exhibition_rank": 4.03,
           "exhibition_samples": 51
         },
         "ai_rating": {
@@ -22048,16 +25115,16 @@
           "classified_samples": 50,
           "exhibition_samples": 51,
           "top2": 42.0,
-          "average_exhibition_rank": 3.9,
+          "average_exhibition_rank": 4.03,
           "adjusted_samples": 49,
           "recent_samples": 25,
           "status": "provisional",
           "components": {
-            "adjusted": 61.11,
+            "adjusted": 61.16,
             "recent": 48.666666666666664,
-            "exhibition": 42.0,
+            "exhibition": 39.39999999999999,
             "cycle": 58.666666666666664,
-            "stability": 32.2033481255708
+            "stability": 33.55978483279256
           },
           "weights": {
             "adjusted": 30,
@@ -22066,11 +25133,14 @@
             "cycle": 15,
             "stability": 10
           },
-          "score_100": 50.92
+          "score_100": 50.5506,
+          "adjusted_top2_delta": 11.16,
+          "exhibition_rank_sd": 1.661,
+          "individual_foot_status": "not_measured"
         },
         "course_adjusted": {
           "samples": 49,
-          "mean_top2_residual": 0.1111
+          "mean_top2_residual": 0.1116
         },
         "last_30_days": {
           "starts": 25,
@@ -22184,7 +25254,7 @@
               "status": "01"
             }
           ],
-          "average_exhibition_rank": 3.44,
+          "average_exhibition_rank": 3.6,
           "exhibition_samples": 25
         },
         "previous_record": {
@@ -22199,7 +25269,7 @@
           "st": 0.17,
           "start_status": "normal",
           "exhibition_time": 6.66,
-          "exhibition_rank": 4
+          "exhibition_rank": 4.5
         },
         "usage_history": [
           {
@@ -22214,7 +25284,7 @@
             "st": 0.17,
             "start_status": "normal",
             "exhibition_time": 6.66,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.5
           },
           {
             "date": "2026-11-30",
@@ -22228,7 +25298,7 @@
             "st": 0.12,
             "start_status": "normal",
             "exhibition_time": 6.67,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.5
           },
           {
             "date": "2026-11-29",
@@ -22242,7 +25312,7 @@
             "st": 0.07,
             "start_status": "normal",
             "exhibition_time": 6.72,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.5
           },
           {
             "date": "2026-11-29",
@@ -22256,7 +25326,7 @@
             "st": 0.14,
             "start_status": "normal",
             "exhibition_time": 6.73,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-28",
@@ -22270,7 +25340,7 @@
             "st": 0.19,
             "start_status": "normal",
             "exhibition_time": 6.75,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-11-27",
@@ -22284,7 +25354,7 @@
             "st": 0.04,
             "start_status": "normal",
             "exhibition_time": 6.66,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-11-27",
@@ -22298,7 +25368,7 @@
             "st": 0.2,
             "start_status": "normal",
             "exhibition_time": 6.7,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-11-26",
@@ -22312,7 +25382,7 @@
             "st": 0.23,
             "start_status": "normal",
             "exhibition_time": 6.68,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.5
           },
           {
             "date": "2026-11-26",
@@ -22326,7 +25396,7 @@
             "st": 0.16,
             "start_status": "normal",
             "exhibition_time": 6.69,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-11-17",
@@ -22340,7 +25410,7 @@
             "st": 0.14,
             "start_status": "normal",
             "exhibition_time": 6.72,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-11-16",
@@ -22354,7 +25424,7 @@
             "st": 0.1,
             "start_status": "normal",
             "exhibition_time": 6.79,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.5
           },
           {
             "date": "2026-11-16",
@@ -22368,7 +25438,7 @@
             "st": 0.17,
             "start_status": "normal",
             "exhibition_time": 6.66,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-11-15",
@@ -22382,7 +25452,7 @@
             "st": 0.17,
             "start_status": "normal",
             "exhibition_time": 6.8,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-11-15",
@@ -22396,7 +25466,7 @@
             "st": 0.13,
             "start_status": "normal",
             "exhibition_time": 6.71,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-14",
@@ -22410,7 +25480,7 @@
             "st": 0.28,
             "start_status": "normal",
             "exhibition_time": 6.69,
-            "exhibition_rank": 1
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-11-13",
@@ -22424,7 +25494,7 @@
             "st": 0.18,
             "start_status": "normal",
             "exhibition_time": 6.68,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-13",
@@ -22438,7 +25508,7 @@
             "st": 0.05,
             "start_status": "normal",
             "exhibition_time": 6.64,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-11-12",
@@ -22452,7 +25522,7 @@
             "st": 0.38,
             "start_status": "normal",
             "exhibition_time": 6.69,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-11-09",
@@ -22466,7 +25536,7 @@
             "st": 0.27,
             "start_status": "normal",
             "exhibition_time": 6.76,
-            "exhibition_rank": 6
+            "exhibition_rank": 6.0
           },
           {
             "date": "2026-11-09",
@@ -22480,7 +25550,7 @@
             "st": 0.19,
             "start_status": "normal",
             "exhibition_time": 6.75,
-            "exhibition_rank": 6
+            "exhibition_rank": 6.0
           },
           {
             "date": "2026-11-08",
@@ -22494,7 +25564,7 @@
             "st": 0.13,
             "start_status": "normal",
             "exhibition_time": 6.69,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-11-07",
@@ -22508,7 +25578,7 @@
             "st": 0.2,
             "start_status": "normal",
             "exhibition_time": 6.91,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-11-07",
@@ -22522,7 +25592,7 @@
             "st": 0.14,
             "start_status": "normal",
             "exhibition_time": 6.9,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.5
           },
           {
             "date": "2026-11-06",
@@ -22536,7 +25606,7 @@
             "st": 0.2,
             "start_status": "normal",
             "exhibition_time": 6.82,
-            "exhibition_rank": 6
+            "exhibition_rank": 6.0
           },
           {
             "date": "2026-11-06",
@@ -22550,7 +25620,7 @@
             "st": 0.18,
             "start_status": "normal",
             "exhibition_time": 6.79,
-            "exhibition_rank": 6
+            "exhibition_rank": 6.0
           },
           {
             "date": "2026-10-22",
@@ -22564,7 +25634,7 @@
             "st": 0.17,
             "start_status": "normal",
             "exhibition_time": 7.15,
-            "exhibition_rank": 6
+            "exhibition_rank": 6.0
           },
           {
             "date": "2026-10-21",
@@ -22578,7 +25648,7 @@
             "st": 0.17,
             "start_status": "normal",
             "exhibition_time": 6.77,
-            "exhibition_rank": 6
+            "exhibition_rank": 6.0
           },
           {
             "date": "2026-10-21",
@@ -22592,7 +25662,7 @@
             "st": null,
             "start_status": "L",
             "exhibition_time": 6.85,
-            "exhibition_rank": 6
+            "exhibition_rank": 6.0
           },
           {
             "date": "2026-10-20",
@@ -22606,7 +25676,7 @@
             "st": 0.16,
             "start_status": "normal",
             "exhibition_time": 6.76,
-            "exhibition_rank": 6
+            "exhibition_rank": 6.0
           },
           {
             "date": "2026-10-19",
@@ -22620,7 +25690,7 @@
             "st": 0.07,
             "start_status": "normal",
             "exhibition_time": 6.8,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.5
           },
           {
             "date": "2026-10-19",
@@ -22634,7 +25704,7 @@
             "st": 0.15,
             "start_status": "normal",
             "exhibition_time": 6.8,
-            "exhibition_rank": 6
+            "exhibition_rank": 6.0
           },
           {
             "date": "2026-10-18",
@@ -22648,7 +25718,7 @@
             "st": 0.11,
             "start_status": "normal",
             "exhibition_time": 6.71,
-            "exhibition_rank": 6
+            "exhibition_rank": 6.0
           },
           {
             "date": "2026-10-12",
@@ -22662,7 +25732,7 @@
             "st": 0.21,
             "start_status": "normal",
             "exhibition_time": 6.92,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-10-12",
@@ -22676,7 +25746,7 @@
             "st": 0.11,
             "start_status": "normal",
             "exhibition_time": 6.84,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-10-11",
@@ -22690,7 +25760,7 @@
             "st": 0.15,
             "start_status": "normal",
             "exhibition_time": 6.86,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-10-11",
@@ -22704,7 +25774,7 @@
             "st": 0.22,
             "start_status": "normal",
             "exhibition_time": 6.78,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-10-10",
@@ -22718,7 +25788,7 @@
             "st": 0.27,
             "start_status": "normal",
             "exhibition_time": 6.85,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.5
           },
           {
             "date": "2026-10-10",
@@ -22732,7 +25802,7 @@
             "st": 0.16,
             "start_status": "normal",
             "exhibition_time": 6.72,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-10-09",
@@ -22746,7 +25816,7 @@
             "st": 0.09,
             "start_status": "normal",
             "exhibition_time": 6.75,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.5
           },
           {
             "date": "2026-10-09",
@@ -22760,7 +25830,7 @@
             "st": 0.1,
             "start_status": "normal",
             "exhibition_time": 6.73,
-            "exhibition_rank": 6
+            "exhibition_rank": 6.0
           },
           {
             "date": "2026-10-08",
@@ -22774,7 +25844,7 @@
             "st": 0.01,
             "start_status": "normal",
             "exhibition_time": 6.93,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-10-05",
@@ -22788,7 +25858,7 @@
             "st": 0.11,
             "start_status": "normal",
             "exhibition_time": 6.71,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.0
           },
           {
             "date": "2026-10-05",
@@ -22802,7 +25872,7 @@
             "st": 0.16,
             "start_status": "normal",
             "exhibition_time": 6.78,
-            "exhibition_rank": 4
+            "exhibition_rank": 4.0
           },
           {
             "date": "2026-10-04",
@@ -22816,7 +25886,7 @@
             "st": 0.15,
             "start_status": "normal",
             "exhibition_time": 6.76,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-10-04",
@@ -22830,7 +25900,7 @@
             "st": 0.21,
             "start_status": "normal",
             "exhibition_time": 6.72,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.5
           },
           {
             "date": "2026-10-03",
@@ -22844,7 +25914,7 @@
             "st": 0.13,
             "start_status": "normal",
             "exhibition_time": 6.88,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-03",
@@ -22858,7 +25928,7 @@
             "st": 0.11,
             "start_status": "normal",
             "exhibition_time": 6.72,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           },
           {
             "date": "2026-10-02",
@@ -22872,7 +25942,7 @@
             "st": 0.11,
             "start_status": "normal",
             "exhibition_time": 6.8,
-            "exhibition_rank": 1
+            "exhibition_rank": 1.0
           },
           {
             "date": "2026-10-01",
@@ -22886,7 +25956,7 @@
             "st": 0.09,
             "start_status": "normal",
             "exhibition_time": 6.83,
-            "exhibition_rank": 3
+            "exhibition_rank": 3.0
           },
           {
             "date": "2026-10-01",
@@ -22900,7 +25970,7 @@
             "st": 0.12,
             "start_status": "normal",
             "exhibition_time": 6.83,
-            "exhibition_rank": 2
+            "exhibition_rank": 2.5
           },
           {
             "date": "2026-09-30",
@@ -22914,7 +25984,7 @@
             "st": 0.14,
             "start_status": "normal",
             "exhibition_time": 6.8,
-            "exhibition_rank": 5
+            "exhibition_rank": 5.0
           }
         ],
         "usage_history_scope": "verified_cycle_before_target_date",
@@ -25568,6 +28638,408 @@
               "status": "05"
             }
           ]
+        }
+      },
+      "observed_women_meeting_courses": {
+        "1": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "2": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "3": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "4": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "5": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "6": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        }
+      },
+      "calendar_women_courses": {
+        "1": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "2": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "3": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "4": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "5": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "6": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        }
+      },
+      "calendar_high_grade_courses": {
+        "1": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "2": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "3": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "4": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "5": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
+        },
+        "6": {
+          "starts": 0,
+          "classified": 0,
+          "unclassified": 0,
+          "top2": null,
+          "top3": null,
+          "wins": 0,
+          "average_st": null,
+          "average_rank": null,
+          "rank_samples": 0,
+          "win_rate": null,
+          "st_samples": 0,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {},
+            "known_losses": 0,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": []
         }
       },
       "candidate_high_grade_courses": {
