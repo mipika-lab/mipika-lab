@@ -3,8 +3,8 @@ const base="https://api.github.com/repos/mipika-lab/mipika-lab";
 let token="",generation=0;
 async function request(path,method="GET",body,credential=token){
  if(!credential)throw Error("管理者認証が必要です");
- const r=await fetch(path==="/user"?"https://api.github.com/user":base+path,{method,redirect:"error",cache:"no-store",headers:{"Accept":"application/vnd.github+json","Authorization":"Bearer "+credential,"X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})});
- if(!r.ok)throw Error("GitHub API: "+r.status+"（権限・通信状態を確認してください）");return r.json();
+ const abort=new AbortController();const timer=setTimeout(()=>abort.abort(),120000);let r;try{r=await fetch(path==="/user"?"https://api.github.com/user":base+path,{method,signal:abort.signal,redirect:"error",cache:"no-store",headers:{"Accept":"application/vnd.github+json","Authorization":"Bearer "+credential,"X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ if(!r.ok)throw Error("HTTP "+r.status);return await r.json();}catch(e){throw Error(method+" "+path.split("?")[0]+" : "+(e.name==="AbortError"?"通信タイムアウト":e.message));}finally{clearTimeout(timer);}
 }
 async function login(value){const id=++generation;token="";if(!/^github_pat_[A-Za-z0-9_]+$/.test(value))throw Error("対象リポジトリ専用の fine-grained token を使用してください");const user=await request("/user","GET",undefined,value);if(user.login.toLowerCase()!=="mipika-lab")throw Error("管理者アカウントではありません");const repo=await request("","GET",undefined,value);if(repo.full_name.toLowerCase()!=="mipika-lab/mipika-lab"||!repo.permissions?.push)throw Error("書き込み権限がありません");if(id!==generation)throw Error("認証中止");token=value;}
 function logout(){generation++;token="";}
@@ -17,11 +17,11 @@ async function change({files=[],remove=[],rename=[]},progress=()=>{}){
  const media=new Map(listing.filter(x=>x.type==="file"&&valid(x.name)).map(x=>[x.name,x.sha])),tree=[];
  for(const n of remove){if(!media.has(n))throw Error("削除対象が見つかりません");tree.push({path:"gallery/"+n,mode:"100644",type:"blob",sha:null});media.delete(n);}
  for(const r of rename){if(!media.has(r.from)||!valid(r.to)||media.has(r.to))throw Error("変更対象・ファイル名を確認してください");const sha=media.get(r.from);tree.push({path:"gallery/"+r.from,mode:"100644",type:"blob",sha:null},{path:"gallery/"+r.to,mode:"100644",type:"blob",sha});media.delete(r.from);media.set(r.to,sha);}
- let i=0;for(const file of files){if(!valid(file.name)||media.has(file.name)||!file.size||file.size>25*1024*1024)throw Error("ファイル名・容量を確認してください");progress(++i,files.length);const b=await api("/git/blobs","POST",{content:await b64(file),encoding:"base64"});media.set(file.name,b.sha);tree.push({path:"gallery/"+file.name,mode:"100644",type:"blob",sha:b.sha});}
+ let i=0;for(const file of files){if(!valid(file.name)||media.has(file.name)||!file.size||file.size>25*1024*1024)throw Error("ファイル名・容量を確認してください");progress(++i,files.length,"アップロード");const b=await api("/git/blobs","POST",{content:await b64(file),encoding:"base64"});media.set(file.name,b.sha);tree.push({path:"gallery/"+file.name,mode:"100644",type:"blob",sha:b.sha});}
  if(!tree.length)throw Error("変更がありません");
  const manifest=Array.from(media.keys()).sort().map(name=>({name,type:"file",download_url:"./gallery/"+encodeURIComponent(name)}));
  tree.push({path:"gallery/manifest.json",mode:"100644",type:"blob",content:JSON.stringify(manifest,null,2)+"\n"});
- const t=await api("/git/trees","POST",{base_tree:commit.tree.sha,tree});const c=await api("/git/commits","POST",{message:"Update gallery posts",tree:t.sha,parents:[parent]});await api("/git/refs/heads/main","PATCH",{sha:c.sha,force:false});return c.sha;
+ progress(i,files.length,"一覧更新");const t=await api("/git/trees","POST",{base_tree:commit.tree.sha,tree});const c=await api("/git/commits","POST",{message:"Update gallery posts",tree:t.sha,parents:[parent]});progress(i,files.length,"コミット確定");await api("/git/refs/heads/main","PATCH",{sha:c.sha,force:false});progress(i,files.length,"登録確認");const verified=await api("/contents/gallery?ref=main&verify="+Date.now());const actual=new Map(verified.filter(x=>x.type==="file").map(x=>[x.name,x.sha]));for(const file of files){if(actual.get(file.name)!==media.get(file.name))throw Error("登録確認不一致: "+file.name+"。再投稿前に一覧を確認してください");}for(const n of remove){if(actual.has(n))throw Error("削除確認不一致");}for(const r of rename){if(actual.has(r.from)||actual.get(r.to)!==media.get(r.to))throw Error("変更確認不一致");}return c.sha;
 }
 window.GalleryAdminAPI={login,logout,authorized:()=>!!token,change};
 })();
