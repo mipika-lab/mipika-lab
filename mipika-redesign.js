@@ -366,6 +366,12 @@
         <small>出走記録を検索</small>
       </a>
 
+      <a class="ml-card" href="mipika-qualification.html">
+        <span class="ml-icon">🏁</span>
+        <strong>みぴか勝負駆け</strong>
+        <small>得点率・必要着順を試算</small>
+      </a>
+
       <a class="ml-card" href="#schedule">
         <span class="ml-icon">📅</span>
         <strong>出走予定</strong>
