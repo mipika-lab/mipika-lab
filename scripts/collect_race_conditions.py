@@ -6,7 +6,7 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from urllib.request import Request,urlopen
 from extract_water_weather_v2 import parse_weather
-from collect_exhibition import verify_race_identity
+from collect_exhibition import verify_race_identity, parse, parse_start_order
 from collect_venue_tide_v2 import attach_tides
 from collect_official_tide import attach_official
 JST=dt.timezone(dt.timedelta(hours=9))
@@ -21,6 +21,24 @@ def collect(row,day):
             html=res.read(2000001)
         if len(html)>2000000:raise ValueError("large response")
         verify_race_identity(html,dict(date=day,venue=v,race=n))
+        try:
+            now=dt.datetime.now(JST)
+            deadline=dt.datetime.fromisoformat(day+"T"+row["deadline"]+":00+09:00")
+            program_path=Path(f"data/programs/{day.replace('-','')}/{v:02}-{n:02}.json")
+            if now<deadline and (deadline-now).total_seconds()<=900 and program_path.exists():
+                p=json.loads(program_path.read_text())
+                if (p.get("schema_version"),p.get("date"),p.get("venue"),p.get("race"))!=(1,day,v,n):
+                    raise ValueError("program identity")
+                entries=parse(html,p)
+                if dt.datetime.now(JST)>=deadline:raise ValueError("deadline passed")
+                dest=Path(f"data/exhibition/{day.replace('-','')}/{v:02}-{n:02}.json")
+                dest.parent.mkdir(parents=True,exist_ok=True)
+                out=dict(schema_version=1,date=day,venue=v,race=n,source="official_pre_race",source_url=url,observed_at=now.isoformat(),entries=entries,entry=parse_start_order(html))
+                tmp=dest.with_suffix(".tmp")
+                tmp.write_text(json.dumps(out,ensure_ascii=False,indent=2)+"\n")
+                tmp.replace(dest)
+                print("Exhibition saved",v,n,flush=True)
+        except Exception as e:print("Exhibition unavailable",v,n,type(e).__name__,str(e),flush=True)
         w=parse_weather(html.decode("utf-8"))
         if w and 1<=w["observation_race"]<=n:
             row["water_weather"]=dict(w,date=day,venue=v,requested_race=n,collected_at=dt.datetime.now(JST).isoformat())
