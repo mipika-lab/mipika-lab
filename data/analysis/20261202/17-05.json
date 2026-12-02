@@ -5,7 +5,7 @@
   "race": 5,
   "history_start": "2025-12-02",
   "history_end_exclusive": "2026-12-02",
-  "available_result_days": 15,
+  "available_result_days": 14,
   "course_basis": "scheduled_lane_not_actual_entry",
   "entries": [
     {
@@ -13,7 +13,217 @@
       "registration": "3606",
       "motor_number": 73,
       "motor_history": {
-        "status": "exchange_date_unverified"
+        "status": "verified_cycle",
+        "cycle_start": "2026-10-20",
+        "covered": {
+          "starts": 4,
+          "classified": 4,
+          "unclassified": 0,
+          "top2": 0.0,
+          "top3": 50.0,
+          "wins": 0,
+          "average_st": 0.152,
+          "st_samples": 4,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {
+              "1": {
+                "逃げ": 3
+              },
+              "5": {
+                "まくり差し": 1
+              }
+            },
+            "known_losses": 4,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": [
+            {
+              "date": "2026-11-20",
+              "venue": 17,
+              "race": 2,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-11-19",
+              "venue": 17,
+              "race": 11,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-11-19",
+              "venue": 17,
+              "race": 6,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-11-18",
+              "venue": 17,
+              "race": 4,
+              "finish": 3,
+              "status": "03"
+            }
+          ],
+          "average_exhibition_rank": 3.75,
+          "exhibition_samples": 4
+        },
+        "ai_rating": {
+          "method": "historical_proxy_v2",
+          "departure": null,
+          "acceleration": null,
+          "stretch": null,
+          "turn": null,
+          "overall": null,
+          "classified_samples": 4,
+          "exhibition_samples": 4,
+          "top2": 0.0,
+          "average_exhibition_rank": 3.75,
+          "adjusted_samples": 0,
+          "recent_samples": 4,
+          "status": "insufficient_samples"
+        },
+        "course_adjusted": {
+          "samples": 0,
+          "mean_top2_residual": null
+        },
+        "last_30_days": {
+          "starts": 4,
+          "classified": 4,
+          "unclassified": 0,
+          "top2": 0.0,
+          "top3": 50.0,
+          "wins": 0,
+          "average_st": 0.152,
+          "st_samples": 4,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {
+              "1": {
+                "逃げ": 3
+              },
+              "5": {
+                "まくり差し": 1
+              }
+            },
+            "known_losses": 4,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": [
+            {
+              "date": "2026-11-20",
+              "venue": 17,
+              "race": 2,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-11-19",
+              "venue": 17,
+              "race": 11,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-11-19",
+              "venue": 17,
+              "race": 6,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-11-18",
+              "venue": 17,
+              "race": 4,
+              "finish": 3,
+              "status": "03"
+            }
+          ],
+          "average_exhibition_rank": 3.75,
+          "exhibition_samples": 4
+        },
+        "previous_record": {
+          "date": "2026-11-20",
+          "race": 2,
+          "registration": "4413",
+          "name": "水摩敦",
+          "lane": 2,
+          "course": 2,
+          "finish": 5,
+          "finish_status": "05",
+          "st": 0.18,
+          "start_status": "normal",
+          "exhibition_time": 6.72,
+          "exhibition_rank": 6
+        },
+        "usage_history": [
+          {
+            "date": "2026-11-20",
+            "race": 2,
+            "registration": "4413",
+            "name": "水摩敦",
+            "lane": 2,
+            "course": 2,
+            "finish": 5,
+            "finish_status": "05",
+            "st": 0.18,
+            "start_status": "normal",
+            "exhibition_time": 6.72,
+            "exhibition_rank": 6
+          },
+          {
+            "date": "2026-11-19",
+            "race": 11,
+            "registration": "4413",
+            "name": "水摩敦",
+            "lane": 2,
+            "course": 2,
+            "finish": 4,
+            "finish_status": "04",
+            "st": 0.2,
+            "start_status": "normal",
+            "exhibition_time": 6.8,
+            "exhibition_rank": 4
+          },
+          {
+            "date": "2026-11-19",
+            "race": 6,
+            "registration": "4413",
+            "name": "水摩敦",
+            "lane": 1,
+            "course": 1,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.11,
+            "start_status": "normal",
+            "exhibition_time": 6.73,
+            "exhibition_rank": 1
+          },
+          {
+            "date": "2026-11-18",
+            "race": 4,
+            "registration": "4413",
+            "name": "水摩敦",
+            "lane": 3,
+            "course": 3,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.12,
+            "start_status": "normal",
+            "exhibition_time": 6.79,
+            "exhibition_rank": 4
+          }
+        ],
+        "usage_history_scope": "verified_cycle_before_target_date",
+        "first_observed_date": "2026-11-18",
+        "history_count": 4,
+        "completeness": "not_verified"
       },
       "series_st": null,
       "overall": {
@@ -350,32 +560,422 @@
       "registration": "4877",
       "motor_number": 78,
       "motor_history": {
-        "status": "exchange_date_unverified"
+        "status": "verified_cycle",
+        "cycle_start": "2026-10-20",
+        "covered": {
+          "starts": 10,
+          "classified": 10,
+          "unclassified": 0,
+          "top2": 40.0,
+          "top3": 50.0,
+          "wins": 3,
+          "average_st": 0.088,
+          "st_samples": 10,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {
+              "逃げ": 2,
+              "まくり差し": 1
+            },
+            "loss_by_winner_course": {
+              "1": {
+                "逃げ": 5
+              },
+              "2": {
+                "差し": 1
+              },
+              "6": {
+                "まくり差し": 1
+              }
+            },
+            "known_losses": 7,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": [
+            {
+              "date": "2026-11-22",
+              "venue": 17,
+              "race": 10,
+              "finish": 6,
+              "status": "06"
+            },
+            {
+              "date": "2026-11-22",
+              "venue": 17,
+              "race": 5,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-11-21",
+              "venue": 17,
+              "race": 10,
+              "finish": 6,
+              "status": "06"
+            },
+            {
+              "date": "2026-11-21",
+              "venue": 17,
+              "race": 4,
+              "finish": 6,
+              "status": "06"
+            },
+            {
+              "date": "2026-11-20",
+              "venue": 17,
+              "race": 6,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-11-20",
+              "venue": 17,
+              "race": 1,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-11-19",
+              "venue": 17,
+              "race": 10,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-11-19",
+              "venue": 17,
+              "race": 4,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-11-18",
+              "venue": 17,
+              "race": 10,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-11-18",
+              "venue": 17,
+              "race": 4,
+              "finish": 1,
+              "status": "01"
+            }
+          ],
+          "average_exhibition_rank": 2.3,
+          "exhibition_samples": 10
+        },
+        "ai_rating": {
+          "method": "historical_proxy_v2",
+          "departure": null,
+          "acceleration": null,
+          "stretch": null,
+          "turn": null,
+          "overall": null,
+          "classified_samples": 10,
+          "exhibition_samples": 10,
+          "top2": 40.0,
+          "average_exhibition_rank": 2.3,
+          "adjusted_samples": 0,
+          "recent_samples": 10,
+          "status": "insufficient_samples"
+        },
+        "course_adjusted": {
+          "samples": 0,
+          "mean_top2_residual": null
+        },
+        "last_30_days": {
+          "starts": 10,
+          "classified": 10,
+          "unclassified": 0,
+          "top2": 40.0,
+          "top3": 50.0,
+          "wins": 3,
+          "average_st": 0.088,
+          "st_samples": 10,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {
+              "逃げ": 2,
+              "まくり差し": 1
+            },
+            "loss_by_winner_course": {
+              "1": {
+                "逃げ": 5
+              },
+              "2": {
+                "差し": 1
+              },
+              "6": {
+                "まくり差し": 1
+              }
+            },
+            "known_losses": 7,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": [
+            {
+              "date": "2026-11-22",
+              "venue": 17,
+              "race": 10,
+              "finish": 6,
+              "status": "06"
+            },
+            {
+              "date": "2026-11-22",
+              "venue": 17,
+              "race": 5,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-11-21",
+              "venue": 17,
+              "race": 10,
+              "finish": 6,
+              "status": "06"
+            },
+            {
+              "date": "2026-11-21",
+              "venue": 17,
+              "race": 4,
+              "finish": 6,
+              "status": "06"
+            },
+            {
+              "date": "2026-11-20",
+              "venue": 17,
+              "race": 6,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-11-20",
+              "venue": 17,
+              "race": 1,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-11-19",
+              "venue": 17,
+              "race": 10,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-11-19",
+              "venue": 17,
+              "race": 4,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-11-18",
+              "venue": 17,
+              "race": 10,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-11-18",
+              "venue": 17,
+              "race": 4,
+              "finish": 1,
+              "status": "01"
+            }
+          ],
+          "average_exhibition_rank": 2.3,
+          "exhibition_samples": 10
+        },
+        "previous_record": {
+          "date": "2026-11-22",
+          "race": 10,
+          "registration": "3892",
+          "name": "草場康幸",
+          "lane": 5,
+          "course": 5,
+          "finish": 6,
+          "finish_status": "06",
+          "st": 0.2,
+          "start_status": "normal",
+          "exhibition_time": 6.76,
+          "exhibition_rank": 2
+        },
+        "usage_history": [
+          {
+            "date": "2026-11-22",
+            "race": 10,
+            "registration": "3892",
+            "name": "草場康幸",
+            "lane": 5,
+            "course": 5,
+            "finish": 6,
+            "finish_status": "06",
+            "st": 0.2,
+            "start_status": "normal",
+            "exhibition_time": 6.76,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-22",
+            "race": 5,
+            "registration": "3892",
+            "name": "草場康幸",
+            "lane": 1,
+            "course": 1,
+            "finish": 1,
+            "finish_status": "01",
+            "st": 0.13,
+            "start_status": "normal",
+            "exhibition_time": 6.69,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-21",
+            "race": 10,
+            "registration": "3892",
+            "name": "草場康幸",
+            "lane": 4,
+            "course": 4,
+            "finish": 6,
+            "finish_status": "06",
+            "st": 0.0,
+            "start_status": "normal",
+            "exhibition_time": 6.66,
+            "exhibition_rank": 4
+          },
+          {
+            "date": "2026-11-21",
+            "race": 4,
+            "registration": "3892",
+            "name": "草場康幸",
+            "lane": 3,
+            "course": 3,
+            "finish": 6,
+            "finish_status": "06",
+            "st": 0.08,
+            "start_status": "normal",
+            "exhibition_time": 6.64,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-20",
+            "race": 6,
+            "registration": "3892",
+            "name": "草場康幸",
+            "lane": 4,
+            "course": 4,
+            "finish": 1,
+            "finish_status": "01",
+            "st": 0.09,
+            "start_status": "normal",
+            "exhibition_time": 6.71,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-20",
+            "race": 1,
+            "registration": "3892",
+            "name": "草場康幸",
+            "lane": 2,
+            "course": 2,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.01,
+            "start_status": "normal",
+            "exhibition_time": 6.65,
+            "exhibition_rank": 3
+          },
+          {
+            "date": "2026-11-19",
+            "race": 10,
+            "registration": "3892",
+            "name": "草場康幸",
+            "lane": 6,
+            "course": 6,
+            "finish": 5,
+            "finish_status": "05",
+            "st": 0.06,
+            "start_status": "normal",
+            "exhibition_time": 6.76,
+            "exhibition_rank": 1
+          },
+          {
+            "date": "2026-11-19",
+            "race": 4,
+            "registration": "3892",
+            "name": "草場康幸",
+            "lane": 4,
+            "course": 4,
+            "finish": 2,
+            "finish_status": "02",
+            "st": 0.11,
+            "start_status": "normal",
+            "exhibition_time": 6.73,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-18",
+            "race": 10,
+            "registration": "3892",
+            "name": "草場康幸",
+            "lane": 5,
+            "course": 6,
+            "finish": 5,
+            "finish_status": "05",
+            "st": 0.17,
+            "start_status": "normal",
+            "exhibition_time": 6.7,
+            "exhibition_rank": 4
+          },
+          {
+            "date": "2026-11-18",
+            "race": 4,
+            "registration": "3892",
+            "name": "草場康幸",
+            "lane": 1,
+            "course": 1,
+            "finish": 1,
+            "finish_status": "01",
+            "st": 0.03,
+            "start_status": "normal",
+            "exhibition_time": 6.74,
+            "exhibition_rank": 1
+          }
+        ],
+        "usage_history_scope": "verified_cycle_before_target_date",
+        "first_observed_date": "2026-11-18",
+        "history_count": 10,
+        "completeness": "not_verified"
       },
       "series_st": null,
       "overall": {
-        "starts": 11,
-        "classified": 11,
+        "starts": 9,
+        "classified": 9,
         "unclassified": 0,
-        "top2": 45.45,
-        "top3": 63.64,
-        "wins": 3,
-        "average_st": 0.15,
-        "st_samples": 11,
+        "top2": 44.44,
+        "top3": 66.67,
+        "wins": 2,
+        "average_st": 0.161,
+        "st_samples": 9,
         "denominator": "classified_finishes",
         "patterns": {
           "winning_methods": {
-            "逃げ": 3
+            "逃げ": 2
           },
           "loss_by_winner_course": {
             "1": {
-              "逃げ": 7
+              "逃げ": 6
             },
             "2": {
               "差し": 1
             }
           },
-          "known_losses": 8,
+          "known_losses": 7,
           "unknown_outcomes": 0,
           "attribution": "race_winner_not_direct_attack"
         },
@@ -442,30 +1042,23 @@
             "race": 6,
             "finish": 3,
             "status": "03"
-          },
-          {
-            "date": "2026-11-17",
-            "venue": 8,
-            "race": 11,
-            "finish": 6,
-            "status": "06"
           }
         ]
       },
       "courses": {
         "1": {
-          "starts": 3,
-          "classified": 3,
+          "starts": 2,
+          "classified": 2,
           "unclassified": 0,
           "top2": 100.0,
           "top3": 100.0,
-          "wins": 3,
-          "average_st": 0.137,
-          "st_samples": 3,
+          "wins": 2,
+          "average_st": 0.175,
+          "st_samples": 2,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {
-              "逃げ": 3
+              "逃げ": 2
             },
             "loss_by_winner_course": {},
             "known_losses": 0,
@@ -484,13 +1077,6 @@
               "date": "2026-11-23",
               "venue": 19,
               "race": 11,
-              "finish": 1,
-              "status": "01"
-            },
-            {
-              "date": "2026-11-17",
-              "venue": 8,
-              "race": 7,
               "finish": 1,
               "status": "01"
             }
@@ -626,23 +1212,23 @@
           ]
         },
         "6": {
-          "starts": 3,
-          "classified": 3,
+          "starts": 2,
+          "classified": 2,
           "unclassified": 0,
           "top2": 0.0,
           "top3": 0.0,
           "wins": 0,
-          "average_st": 0.17,
-          "st_samples": 3,
+          "average_st": 0.185,
+          "st_samples": 2,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {},
             "loss_by_winner_course": {
               "1": {
-                "逃げ": 3
+                "逃げ": 2
               }
             },
-            "known_losses": 3,
+            "known_losses": 2,
             "unknown_outcomes": 0,
             "attribution": "race_winner_not_direct_attack"
           },
@@ -660,13 +1246,6 @@
               "race": 10,
               "finish": 4,
               "status": "04"
-            },
-            {
-              "date": "2026-11-17",
-              "venue": 8,
-              "race": 11,
-              "finish": 6,
-              "status": "06"
             }
           ]
         }
@@ -831,7 +1410,367 @@
       "registration": "4560",
       "motor_number": 72,
       "motor_history": {
-        "status": "exchange_date_unverified"
+        "status": "verified_cycle",
+        "cycle_start": "2026-10-20",
+        "covered": {
+          "starts": 9,
+          "classified": 8,
+          "unclassified": 1,
+          "top2": 37.5,
+          "top3": 62.5,
+          "wins": 1,
+          "average_st": 0.147,
+          "st_samples": 9,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {
+              "逃げ": 1
+            },
+            "loss_by_winner_course": {
+              "1": {
+                "逃げ": 5
+              },
+              "3": {
+                "まくり": 1
+              },
+              "5": {
+                "まくり差し": 1
+              }
+            },
+            "known_losses": 7,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": [
+            {
+              "date": "2026-11-22",
+              "venue": 17,
+              "race": 9,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-11-22",
+              "venue": 17,
+              "race": 3,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-11-21",
+              "venue": 17,
+              "race": 8,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-11-20",
+              "venue": 17,
+              "race": 12,
+              "finish": 6,
+              "status": "06"
+            },
+            {
+              "date": "2026-11-20",
+              "venue": 17,
+              "race": 5,
+              "finish": null,
+              "status": "S0"
+            },
+            {
+              "date": "2026-11-19",
+              "venue": 17,
+              "race": 10,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-11-19",
+              "venue": 17,
+              "race": 6,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-11-18",
+              "venue": 17,
+              "race": 12,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-11-18",
+              "venue": 17,
+              "race": 6,
+              "finish": 1,
+              "status": "01"
+            }
+          ],
+          "average_exhibition_rank": 3.33,
+          "exhibition_samples": 9
+        },
+        "ai_rating": {
+          "method": "historical_proxy_v2",
+          "departure": null,
+          "acceleration": null,
+          "stretch": null,
+          "turn": null,
+          "overall": null,
+          "classified_samples": 8,
+          "exhibition_samples": 9,
+          "top2": 37.5,
+          "average_exhibition_rank": 3.33,
+          "adjusted_samples": 0,
+          "recent_samples": 8,
+          "status": "insufficient_samples"
+        },
+        "course_adjusted": {
+          "samples": 0,
+          "mean_top2_residual": null
+        },
+        "last_30_days": {
+          "starts": 9,
+          "classified": 8,
+          "unclassified": 1,
+          "top2": 37.5,
+          "top3": 62.5,
+          "wins": 1,
+          "average_st": 0.147,
+          "st_samples": 9,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {
+              "逃げ": 1
+            },
+            "loss_by_winner_course": {
+              "1": {
+                "逃げ": 5
+              },
+              "3": {
+                "まくり": 1
+              },
+              "5": {
+                "まくり差し": 1
+              }
+            },
+            "known_losses": 7,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": [
+            {
+              "date": "2026-11-22",
+              "venue": 17,
+              "race": 9,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-11-22",
+              "venue": 17,
+              "race": 3,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-11-21",
+              "venue": 17,
+              "race": 8,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-11-20",
+              "venue": 17,
+              "race": 12,
+              "finish": 6,
+              "status": "06"
+            },
+            {
+              "date": "2026-11-20",
+              "venue": 17,
+              "race": 5,
+              "finish": null,
+              "status": "S0"
+            },
+            {
+              "date": "2026-11-19",
+              "venue": 17,
+              "race": 10,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-11-19",
+              "venue": 17,
+              "race": 6,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-11-18",
+              "venue": 17,
+              "race": 12,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-11-18",
+              "venue": 17,
+              "race": 6,
+              "finish": 1,
+              "status": "01"
+            }
+          ],
+          "average_exhibition_rank": 3.33,
+          "exhibition_samples": 9
+        },
+        "previous_record": {
+          "date": "2026-11-22",
+          "race": 9,
+          "registration": "5106",
+          "name": "山崎祥",
+          "lane": 2,
+          "course": 2,
+          "finish": 2,
+          "finish_status": "02",
+          "st": 0.04,
+          "start_status": "normal",
+          "exhibition_time": 6.76,
+          "exhibition_rank": 5
+        },
+        "usage_history": [
+          {
+            "date": "2026-11-22",
+            "race": 9,
+            "registration": "5106",
+            "name": "山崎祥",
+            "lane": 2,
+            "course": 2,
+            "finish": 2,
+            "finish_status": "02",
+            "st": 0.04,
+            "start_status": "normal",
+            "exhibition_time": 6.76,
+            "exhibition_rank": 5
+          },
+          {
+            "date": "2026-11-22",
+            "race": 3,
+            "registration": "5106",
+            "name": "山崎祥",
+            "lane": 1,
+            "course": 1,
+            "finish": 2,
+            "finish_status": "02",
+            "st": 0.08,
+            "start_status": "normal",
+            "exhibition_time": 6.75,
+            "exhibition_rank": 3
+          },
+          {
+            "date": "2026-11-21",
+            "race": 8,
+            "registration": "5106",
+            "name": "山崎祥",
+            "lane": 6,
+            "course": 6,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.22,
+            "start_status": "normal",
+            "exhibition_time": 6.67,
+            "exhibition_rank": 3
+          },
+          {
+            "date": "2026-11-20",
+            "race": 12,
+            "registration": "5106",
+            "name": "山崎祥",
+            "lane": 2,
+            "course": 2,
+            "finish": 6,
+            "finish_status": "06",
+            "st": 0.16,
+            "start_status": "normal",
+            "exhibition_time": 6.76,
+            "exhibition_rank": 5
+          },
+          {
+            "date": "2026-11-20",
+            "race": 5,
+            "registration": "5106",
+            "name": "山崎祥",
+            "lane": 4,
+            "course": 4,
+            "finish": null,
+            "finish_status": "S0",
+            "st": 0.35,
+            "start_status": "normal",
+            "exhibition_time": 6.63,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-19",
+            "race": 10,
+            "registration": "5106",
+            "name": "山崎祥",
+            "lane": 4,
+            "course": 5,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.1,
+            "start_status": "normal",
+            "exhibition_time": 6.78,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-19",
+            "race": 6,
+            "registration": "5106",
+            "name": "山崎祥",
+            "lane": 6,
+            "course": 6,
+            "finish": 4,
+            "finish_status": "04",
+            "st": 0.07,
+            "start_status": "normal",
+            "exhibition_time": 6.79,
+            "exhibition_rank": 5
+          },
+          {
+            "date": "2026-11-18",
+            "race": 12,
+            "registration": "5106",
+            "name": "山崎祥",
+            "lane": 5,
+            "course": 5,
+            "finish": 4,
+            "finish_status": "04",
+            "st": 0.14,
+            "start_status": "normal",
+            "exhibition_time": 6.68,
+            "exhibition_rank": 3
+          },
+          {
+            "date": "2026-11-18",
+            "race": 6,
+            "registration": "5106",
+            "name": "山崎祥",
+            "lane": 1,
+            "course": 1,
+            "finish": 1,
+            "finish_status": "01",
+            "st": 0.16,
+            "start_status": "normal",
+            "exhibition_time": 6.77,
+            "exhibition_rank": 2
+          }
+        ],
+        "usage_history_scope": "verified_cycle_before_target_date",
+        "first_observed_date": "2026-11-18",
+        "history_count": 9,
+        "completeness": "not_verified"
       },
       "series_st": null,
       "overall": {
@@ -1338,7 +2277,343 @@
       "registration": "5380",
       "motor_number": 19,
       "motor_history": {
-        "status": "exchange_date_unverified"
+        "status": "verified_cycle",
+        "cycle_start": "2026-10-20",
+        "covered": {
+          "starts": 8,
+          "classified": 8,
+          "unclassified": 0,
+          "top2": 12.5,
+          "top3": 25.0,
+          "wins": 0,
+          "average_st": 0.174,
+          "st_samples": 8,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {
+              "1": {
+                "逃げ": 3
+              },
+              "2": {
+                "差し": 2
+              },
+              "3": {
+                "差し": 1,
+                "まくり": 1
+              },
+              "4": {
+                "まくり": 1
+              }
+            },
+            "known_losses": 8,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": [
+            {
+              "date": "2026-11-29",
+              "venue": 17,
+              "race": 7,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-11-29",
+              "venue": 17,
+              "race": 1,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-11-28",
+              "venue": 17,
+              "race": 4,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-11-27",
+              "venue": 17,
+              "race": 8,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-11-27",
+              "venue": 17,
+              "race": 3,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-11-26",
+              "venue": 17,
+              "race": 10,
+              "finish": 6,
+              "status": "06"
+            },
+            {
+              "date": "2026-11-26",
+              "venue": 17,
+              "race": 5,
+              "finish": 6,
+              "status": "06"
+            },
+            {
+              "date": "2026-11-25",
+              "venue": 17,
+              "race": 9,
+              "finish": 4,
+              "status": "04"
+            }
+          ],
+          "average_exhibition_rank": 2.57,
+          "exhibition_samples": 7
+        },
+        "ai_rating": {
+          "method": "historical_proxy_v2",
+          "departure": null,
+          "acceleration": null,
+          "stretch": null,
+          "turn": null,
+          "overall": null,
+          "classified_samples": 8,
+          "exhibition_samples": 7,
+          "top2": 12.5,
+          "average_exhibition_rank": 2.57,
+          "adjusted_samples": 0,
+          "recent_samples": 8,
+          "status": "insufficient_samples"
+        },
+        "course_adjusted": {
+          "samples": 0,
+          "mean_top2_residual": null
+        },
+        "last_30_days": {
+          "starts": 8,
+          "classified": 8,
+          "unclassified": 0,
+          "top2": 12.5,
+          "top3": 25.0,
+          "wins": 0,
+          "average_st": 0.174,
+          "st_samples": 8,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {},
+            "loss_by_winner_course": {
+              "1": {
+                "逃げ": 3
+              },
+              "2": {
+                "差し": 2
+              },
+              "3": {
+                "差し": 1,
+                "まくり": 1
+              },
+              "4": {
+                "まくり": 1
+              }
+            },
+            "known_losses": 8,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": [
+            {
+              "date": "2026-11-29",
+              "venue": 17,
+              "race": 7,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-11-29",
+              "venue": 17,
+              "race": 1,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-11-28",
+              "venue": 17,
+              "race": 4,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-11-27",
+              "venue": 17,
+              "race": 8,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-11-27",
+              "venue": 17,
+              "race": 3,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-11-26",
+              "venue": 17,
+              "race": 10,
+              "finish": 6,
+              "status": "06"
+            },
+            {
+              "date": "2026-11-26",
+              "venue": 17,
+              "race": 5,
+              "finish": 6,
+              "status": "06"
+            },
+            {
+              "date": "2026-11-25",
+              "venue": 17,
+              "race": 9,
+              "finish": 4,
+              "status": "04"
+            }
+          ],
+          "average_exhibition_rank": 2.57,
+          "exhibition_samples": 7
+        },
+        "previous_record": {
+          "date": "2026-11-29",
+          "race": 7,
+          "registration": "3357",
+          "name": "福島陽子",
+          "lane": 3,
+          "course": 3,
+          "finish": 4,
+          "finish_status": "04",
+          "st": 0.12,
+          "start_status": "normal",
+          "exhibition_time": 6.7,
+          "exhibition_rank": 2
+        },
+        "usage_history": [
+          {
+            "date": "2026-11-29",
+            "race": 7,
+            "registration": "3357",
+            "name": "福島陽子",
+            "lane": 3,
+            "course": 3,
+            "finish": 4,
+            "finish_status": "04",
+            "st": 0.12,
+            "start_status": "normal",
+            "exhibition_time": 6.7,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-29",
+            "race": 1,
+            "registration": "3357",
+            "name": "福島陽子",
+            "lane": 4,
+            "course": 4,
+            "finish": 5,
+            "finish_status": "05",
+            "st": 0.11,
+            "start_status": "normal",
+            "exhibition_time": 6.64,
+            "exhibition_rank": 1
+          },
+          {
+            "date": "2026-11-28",
+            "race": 4,
+            "registration": "3357",
+            "name": "福島陽子",
+            "lane": 4,
+            "course": 4,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.18,
+            "start_status": "normal",
+            "exhibition_time": 6.73,
+            "exhibition_rank": 5
+          },
+          {
+            "date": "2026-11-27",
+            "race": 8,
+            "registration": "3357",
+            "name": "福島陽子",
+            "lane": 5,
+            "course": 4,
+            "finish": 4,
+            "finish_status": "04",
+            "st": 0.18,
+            "start_status": "normal",
+            "exhibition_time": 6.74,
+            "exhibition_rank": null
+          },
+          {
+            "date": "2026-11-27",
+            "race": 3,
+            "registration": "3357",
+            "name": "福島陽子",
+            "lane": 1,
+            "course": 1,
+            "finish": 2,
+            "finish_status": "02",
+            "st": 0.16,
+            "start_status": "normal",
+            "exhibition_time": 6.67,
+            "exhibition_rank": 1
+          },
+          {
+            "date": "2026-11-26",
+            "race": 10,
+            "registration": "3357",
+            "name": "福島陽子",
+            "lane": 6,
+            "course": 6,
+            "finish": 6,
+            "finish_status": "06",
+            "st": 0.14,
+            "start_status": "normal",
+            "exhibition_time": 6.68,
+            "exhibition_rank": 4
+          },
+          {
+            "date": "2026-11-26",
+            "race": 5,
+            "registration": "3357",
+            "name": "福島陽子",
+            "lane": 3,
+            "course": 3,
+            "finish": 6,
+            "finish_status": "06",
+            "st": 0.21,
+            "start_status": "normal",
+            "exhibition_time": 6.68,
+            "exhibition_rank": 3
+          },
+          {
+            "date": "2026-11-25",
+            "race": 9,
+            "registration": "3357",
+            "name": "福島陽子",
+            "lane": 2,
+            "course": 2,
+            "finish": 4,
+            "finish_status": "04",
+            "st": 0.29,
+            "start_status": "normal",
+            "exhibition_time": 6.61,
+            "exhibition_rank": 2
+          }
+        ],
+        "usage_history_scope": "verified_cycle_before_target_date",
+        "first_observed_date": "2026-11-25",
+        "history_count": 8,
+        "completeness": "not_verified"
       },
       "series_st": null,
       "overall": {
@@ -1832,7 +3107,371 @@
       "registration": "4118",
       "motor_number": 71,
       "motor_history": {
-        "status": "exchange_date_unverified"
+        "status": "verified_cycle",
+        "cycle_start": "2026-10-20",
+        "covered": {
+          "starts": 9,
+          "classified": 9,
+          "unclassified": 0,
+          "top2": 33.33,
+          "top3": 44.44,
+          "wins": 2,
+          "average_st": 0.168,
+          "st_samples": 9,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {
+              "逃げ": 1,
+              "まくり差し": 1
+            },
+            "loss_by_winner_course": {
+              "1": {
+                "逃げ": 4,
+                "抜き": 1
+              },
+              "3": {
+                "まくり": 1
+              },
+              "5": {
+                "まくり差し": 1
+              }
+            },
+            "known_losses": 7,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": [
+            {
+              "date": "2026-11-29",
+              "venue": 17,
+              "race": 7,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-11-29",
+              "venue": 17,
+              "race": 3,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-11-22",
+              "venue": 17,
+              "race": 7,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-11-22",
+              "venue": 17,
+              "race": 1,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-11-21",
+              "venue": 17,
+              "race": 1,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-11-20",
+              "venue": 17,
+              "race": 10,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-11-20",
+              "venue": 17,
+              "race": 2,
+              "finish": 6,
+              "status": "06"
+            },
+            {
+              "date": "2026-11-19",
+              "venue": 17,
+              "race": 6,
+              "finish": 6,
+              "status": "06"
+            },
+            {
+              "date": "2026-11-18",
+              "venue": 17,
+              "race": 7,
+              "finish": 1,
+              "status": "01"
+            }
+          ],
+          "average_exhibition_rank": 2.89,
+          "exhibition_samples": 9
+        },
+        "ai_rating": {
+          "method": "historical_proxy_v2",
+          "departure": null,
+          "acceleration": null,
+          "stretch": null,
+          "turn": null,
+          "overall": null,
+          "classified_samples": 9,
+          "exhibition_samples": 9,
+          "top2": 33.33,
+          "average_exhibition_rank": 2.89,
+          "adjusted_samples": 0,
+          "recent_samples": 9,
+          "status": "insufficient_samples"
+        },
+        "course_adjusted": {
+          "samples": 0,
+          "mean_top2_residual": null
+        },
+        "last_30_days": {
+          "starts": 9,
+          "classified": 9,
+          "unclassified": 0,
+          "top2": 33.33,
+          "top3": 44.44,
+          "wins": 2,
+          "average_st": 0.168,
+          "st_samples": 9,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {
+              "逃げ": 1,
+              "まくり差し": 1
+            },
+            "loss_by_winner_course": {
+              "1": {
+                "逃げ": 4,
+                "抜き": 1
+              },
+              "3": {
+                "まくり": 1
+              },
+              "5": {
+                "まくり差し": 1
+              }
+            },
+            "known_losses": 7,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": [
+            {
+              "date": "2026-11-29",
+              "venue": 17,
+              "race": 7,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-11-29",
+              "venue": 17,
+              "race": 3,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-11-22",
+              "venue": 17,
+              "race": 7,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-11-22",
+              "venue": 17,
+              "race": 1,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-11-21",
+              "venue": 17,
+              "race": 1,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-11-20",
+              "venue": 17,
+              "race": 10,
+              "finish": 5,
+              "status": "05"
+            },
+            {
+              "date": "2026-11-20",
+              "venue": 17,
+              "race": 2,
+              "finish": 6,
+              "status": "06"
+            },
+            {
+              "date": "2026-11-19",
+              "venue": 17,
+              "race": 6,
+              "finish": 6,
+              "status": "06"
+            },
+            {
+              "date": "2026-11-18",
+              "venue": 17,
+              "race": 7,
+              "finish": 1,
+              "status": "01"
+            }
+          ],
+          "average_exhibition_rank": 2.89,
+          "exhibition_samples": 9
+        },
+        "previous_record": {
+          "date": "2026-11-29",
+          "race": 7,
+          "registration": "3663",
+          "name": "木山和幸",
+          "lane": 2,
+          "course": 2,
+          "finish": 2,
+          "finish_status": "02",
+          "st": 0.06,
+          "start_status": "normal",
+          "exhibition_time": 6.72,
+          "exhibition_rank": 4
+        },
+        "usage_history": [
+          {
+            "date": "2026-11-29",
+            "race": 7,
+            "registration": "3663",
+            "name": "木山和幸",
+            "lane": 2,
+            "course": 2,
+            "finish": 2,
+            "finish_status": "02",
+            "st": 0.06,
+            "start_status": "normal",
+            "exhibition_time": 6.72,
+            "exhibition_rank": 4
+          },
+          {
+            "date": "2026-11-29",
+            "race": 3,
+            "registration": "3663",
+            "name": "木山和幸",
+            "lane": 5,
+            "course": 5,
+            "finish": 4,
+            "finish_status": "04",
+            "st": 0.31,
+            "start_status": "normal",
+            "exhibition_time": 6.68,
+            "exhibition_rank": 6
+          },
+          {
+            "date": "2026-11-22",
+            "race": 7,
+            "registration": "5083",
+            "name": "柳瀬幹太",
+            "lane": 2,
+            "course": 2,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.1,
+            "start_status": "normal",
+            "exhibition_time": 6.65,
+            "exhibition_rank": 3
+          },
+          {
+            "date": "2026-11-22",
+            "race": 1,
+            "registration": "5083",
+            "name": "柳瀬幹太",
+            "lane": 3,
+            "course": 3,
+            "finish": 4,
+            "finish_status": "04",
+            "st": 0.17,
+            "start_status": "normal",
+            "exhibition_time": 6.51,
+            "exhibition_rank": 1
+          },
+          {
+            "date": "2026-11-21",
+            "race": 1,
+            "registration": "5083",
+            "name": "柳瀬幹太",
+            "lane": 6,
+            "course": 6,
+            "finish": 1,
+            "finish_status": "01",
+            "st": 0.01,
+            "start_status": "normal",
+            "exhibition_time": 6.59,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-20",
+            "race": 10,
+            "registration": "5083",
+            "name": "柳瀬幹太",
+            "lane": 2,
+            "course": 2,
+            "finish": 5,
+            "finish_status": "05",
+            "st": 0.37,
+            "start_status": "normal",
+            "exhibition_time": 6.67,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-20",
+            "race": 2,
+            "registration": "5083",
+            "name": "柳瀬幹太",
+            "lane": 5,
+            "course": 5,
+            "finish": 6,
+            "finish_status": "06",
+            "st": 0.2,
+            "start_status": "normal",
+            "exhibition_time": 6.67,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-19",
+            "race": 6,
+            "registration": "5083",
+            "name": "柳瀬幹太",
+            "lane": 3,
+            "course": 3,
+            "finish": 6,
+            "finish_status": "06",
+            "st": 0.18,
+            "start_status": "normal",
+            "exhibition_time": 6.75,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-18",
+            "race": 7,
+            "registration": "5083",
+            "name": "柳瀬幹太",
+            "lane": 1,
+            "course": 1,
+            "finish": 1,
+            "finish_status": "01",
+            "st": 0.11,
+            "start_status": "normal",
+            "exhibition_time": 6.8,
+            "exhibition_rank": 4
+          }
+        ],
+        "usage_history_scope": "verified_cycle_before_target_date",
+        "first_observed_date": "2026-11-18",
+        "history_count": 9,
+        "completeness": "not_verified"
       },
       "series_st": null,
       "overall": {
@@ -2332,7 +3971,509 @@
       "registration": "5282",
       "motor_number": 27,
       "motor_history": {
-        "status": "exchange_date_unverified"
+        "status": "verified_cycle",
+        "cycle_start": "2026-10-20",
+        "covered": {
+          "starts": 17,
+          "classified": 17,
+          "unclassified": 0,
+          "top2": 41.18,
+          "top3": 64.71,
+          "wins": 3,
+          "average_st": 0.158,
+          "st_samples": 17,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {
+              "差し": 1,
+              "逃げ": 2
+            },
+            "loss_by_winner_course": {
+              "1": {
+                "逃げ": 8
+              },
+              "2": {
+                "まくり": 1,
+                "抜き": 1
+              },
+              "3": {
+                "まくり差し": 2
+              },
+              "5": {
+                "まくり差し": 1
+              },
+              "6": {
+                "まくり": 1
+              }
+            },
+            "known_losses": 14,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": [
+            {
+              "date": "2026-11-29",
+              "venue": 17,
+              "race": 2,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-11-28",
+              "venue": 17,
+              "race": 8,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-11-28",
+              "venue": 17,
+              "race": 3,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-11-27",
+              "venue": 17,
+              "race": 5,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-11-26",
+              "venue": 17,
+              "race": 11,
+              "finish": 6,
+              "status": "06"
+            },
+            {
+              "date": "2026-11-26",
+              "venue": 17,
+              "race": 4,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-11-25",
+              "venue": 17,
+              "race": 7,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-11-25",
+              "venue": 17,
+              "race": 2,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-11-22",
+              "venue": 17,
+              "race": 11,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-11-22",
+              "venue": 17,
+              "race": 6,
+              "finish": 4,
+              "status": "04"
+            }
+          ],
+          "average_exhibition_rank": 3.53,
+          "exhibition_samples": 17
+        },
+        "ai_rating": {
+          "method": "historical_proxy_v2",
+          "departure": null,
+          "acceleration": null,
+          "stretch": null,
+          "turn": null,
+          "overall": null,
+          "classified_samples": 17,
+          "exhibition_samples": 17,
+          "top2": 41.18,
+          "average_exhibition_rank": 3.53,
+          "adjusted_samples": 0,
+          "recent_samples": 17,
+          "status": "insufficient_samples"
+        },
+        "course_adjusted": {
+          "samples": 0,
+          "mean_top2_residual": null
+        },
+        "last_30_days": {
+          "starts": 17,
+          "classified": 17,
+          "unclassified": 0,
+          "top2": 41.18,
+          "top3": 64.71,
+          "wins": 3,
+          "average_st": 0.158,
+          "st_samples": 17,
+          "denominator": "classified_finishes",
+          "patterns": {
+            "winning_methods": {
+              "差し": 1,
+              "逃げ": 2
+            },
+            "loss_by_winner_course": {
+              "1": {
+                "逃げ": 8
+              },
+              "2": {
+                "まくり": 1,
+                "抜き": 1
+              },
+              "3": {
+                "まくり差し": 2
+              },
+              "5": {
+                "まくり差し": 1
+              },
+              "6": {
+                "まくり": 1
+              }
+            },
+            "known_losses": 14,
+            "unknown_outcomes": 0,
+            "attribution": "race_winner_not_direct_attack"
+          },
+          "recent_finishes": [
+            {
+              "date": "2026-11-29",
+              "venue": 17,
+              "race": 2,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-11-28",
+              "venue": 17,
+              "race": 8,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-11-28",
+              "venue": 17,
+              "race": 3,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-11-27",
+              "venue": 17,
+              "race": 5,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-11-26",
+              "venue": 17,
+              "race": 11,
+              "finish": 6,
+              "status": "06"
+            },
+            {
+              "date": "2026-11-26",
+              "venue": 17,
+              "race": 4,
+              "finish": 2,
+              "status": "02"
+            },
+            {
+              "date": "2026-11-25",
+              "venue": 17,
+              "race": 7,
+              "finish": 4,
+              "status": "04"
+            },
+            {
+              "date": "2026-11-25",
+              "venue": 17,
+              "race": 2,
+              "finish": 3,
+              "status": "03"
+            },
+            {
+              "date": "2026-11-22",
+              "venue": 17,
+              "race": 11,
+              "finish": 1,
+              "status": "01"
+            },
+            {
+              "date": "2026-11-22",
+              "venue": 17,
+              "race": 6,
+              "finish": 4,
+              "status": "04"
+            }
+          ],
+          "average_exhibition_rank": 3.53,
+          "exhibition_samples": 17
+        },
+        "previous_record": {
+          "date": "2026-11-29",
+          "race": 2,
+          "registration": "4401",
+          "name": "小林泰",
+          "lane": 5,
+          "course": 5,
+          "finish": 4,
+          "finish_status": "04",
+          "st": 0.14,
+          "start_status": "normal",
+          "exhibition_time": 6.56,
+          "exhibition_rank": 2
+        },
+        "usage_history": [
+          {
+            "date": "2026-11-29",
+            "race": 2,
+            "registration": "4401",
+            "name": "小林泰",
+            "lane": 5,
+            "course": 5,
+            "finish": 4,
+            "finish_status": "04",
+            "st": 0.14,
+            "start_status": "normal",
+            "exhibition_time": 6.56,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-28",
+            "race": 8,
+            "registration": "4401",
+            "name": "小林泰",
+            "lane": 4,
+            "course": 5,
+            "finish": 2,
+            "finish_status": "02",
+            "st": 0.17,
+            "start_status": "normal",
+            "exhibition_time": 6.71,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-28",
+            "race": 3,
+            "registration": "4401",
+            "name": "小林泰",
+            "lane": 2,
+            "course": 2,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.19,
+            "start_status": "normal",
+            "exhibition_time": 6.72,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-27",
+            "race": 5,
+            "registration": "4401",
+            "name": "小林泰",
+            "lane": 2,
+            "course": 3,
+            "finish": 2,
+            "finish_status": "02",
+            "st": 0.17,
+            "start_status": "normal",
+            "exhibition_time": 6.71,
+            "exhibition_rank": 3
+          },
+          {
+            "date": "2026-11-26",
+            "race": 11,
+            "registration": "4401",
+            "name": "小林泰",
+            "lane": 6,
+            "course": 6,
+            "finish": 6,
+            "finish_status": "06",
+            "st": 0.11,
+            "start_status": "normal",
+            "exhibition_time": 6.73,
+            "exhibition_rank": 6
+          },
+          {
+            "date": "2026-11-26",
+            "race": 4,
+            "registration": "4401",
+            "name": "小林泰",
+            "lane": 3,
+            "course": 3,
+            "finish": 2,
+            "finish_status": "02",
+            "st": 0.17,
+            "start_status": "normal",
+            "exhibition_time": 6.65,
+            "exhibition_rank": 1
+          },
+          {
+            "date": "2026-11-25",
+            "race": 7,
+            "registration": "4401",
+            "name": "小林泰",
+            "lane": 5,
+            "course": 6,
+            "finish": 4,
+            "finish_status": "04",
+            "st": 0.22,
+            "start_status": "normal",
+            "exhibition_time": 6.76,
+            "exhibition_rank": 3
+          },
+          {
+            "date": "2026-11-25",
+            "race": 2,
+            "registration": "4401",
+            "name": "小林泰",
+            "lane": 1,
+            "course": 1,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.17,
+            "start_status": "normal",
+            "exhibition_time": 6.66,
+            "exhibition_rank": 5
+          },
+          {
+            "date": "2026-11-22",
+            "race": 11,
+            "registration": "4278",
+            "name": "藤岡俊介",
+            "lane": 1,
+            "course": 1,
+            "finish": 1,
+            "finish_status": "01",
+            "st": 0.09,
+            "start_status": "normal",
+            "exhibition_time": 6.79,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-22",
+            "race": 6,
+            "registration": "4278",
+            "name": "藤岡俊介",
+            "lane": 6,
+            "course": 6,
+            "finish": 4,
+            "finish_status": "04",
+            "st": 0.2,
+            "start_status": "normal",
+            "exhibition_time": 6.77,
+            "exhibition_rank": 5
+          },
+          {
+            "date": "2026-11-21",
+            "race": 11,
+            "registration": "4278",
+            "name": "藤岡俊介",
+            "lane": 3,
+            "course": 3,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.08,
+            "start_status": "normal",
+            "exhibition_time": 6.73,
+            "exhibition_rank": 1
+          },
+          {
+            "date": "2026-11-21",
+            "race": 7,
+            "registration": "4278",
+            "name": "藤岡俊介",
+            "lane": 4,
+            "course": 4,
+            "finish": 2,
+            "finish_status": "02",
+            "st": 0.08,
+            "start_status": "normal",
+            "exhibition_time": 6.65,
+            "exhibition_rank": 1
+          },
+          {
+            "date": "2026-11-20",
+            "race": 8,
+            "registration": "4278",
+            "name": "藤岡俊介",
+            "lane": 5,
+            "course": 5,
+            "finish": 4,
+            "finish_status": "04",
+            "st": 0.23,
+            "start_status": "normal",
+            "exhibition_time": 6.84,
+            "exhibition_rank": 6
+          },
+          {
+            "date": "2026-11-19",
+            "race": 12,
+            "registration": "4278",
+            "name": "藤岡俊介",
+            "lane": 1,
+            "course": 1,
+            "finish": 1,
+            "finish_status": "01",
+            "st": 0.1,
+            "start_status": "normal",
+            "exhibition_time": 6.78,
+            "exhibition_rank": 4
+          },
+          {
+            "date": "2026-11-19",
+            "race": 5,
+            "registration": "4278",
+            "name": "藤岡俊介",
+            "lane": 2,
+            "course": 2,
+            "finish": 1,
+            "finish_status": "01",
+            "st": 0.25,
+            "start_status": "normal",
+            "exhibition_time": 6.79,
+            "exhibition_rank": 5
+          },
+          {
+            "date": "2026-11-18",
+            "race": 11,
+            "registration": "4278",
+            "name": "藤岡俊介",
+            "lane": 4,
+            "course": 5,
+            "finish": 6,
+            "finish_status": "06",
+            "st": 0.2,
+            "start_status": "normal",
+            "exhibition_time": 6.75,
+            "exhibition_rank": 6
+          },
+          {
+            "date": "2026-11-18",
+            "race": 6,
+            "registration": "4278",
+            "name": "藤岡俊介",
+            "lane": 5,
+            "course": 5,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.12,
+            "start_status": "normal",
+            "exhibition_time": 6.79,
+            "exhibition_rank": 6
+          }
+        ],
+        "usage_history_scope": "verified_cycle_before_target_date",
+        "first_observed_date": "2026-11-18",
+        "history_count": 17,
+        "completeness": "not_verified"
       },
       "series_st": null,
       "overall": {

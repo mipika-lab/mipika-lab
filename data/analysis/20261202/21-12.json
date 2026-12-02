@@ -5,7 +5,7 @@
   "race": 12,
   "history_start": "2025-12-02",
   "history_end_exclusive": "2026-12-02",
-  "available_result_days": 15,
+  "available_result_days": 14,
   "course_basis": "scheduled_lane_not_actual_entry",
   "entries": [
     {
@@ -13,18 +13,164 @@
       "registration": "4409",
       "motor_number": 1,
       "motor_history": {
-        "status": "exchange_date_unverified"
+        "status": "exchange_date_unverified",
+        "unverified_usage_history": [
+          {
+            "date": "2026-12-01",
+            "race": 12,
+            "registration": "4409",
+            "name": "坂元浩仁",
+            "course": 2,
+            "finish": 5,
+            "finish_status": "05",
+            "st": 0.11,
+            "start_status": "normal",
+            "exhibition_time": 6.84,
+            "exhibition_rank": 6
+          },
+          {
+            "date": "2026-12-01",
+            "race": 6,
+            "registration": "4409",
+            "name": "坂元浩仁",
+            "course": 6,
+            "finish": 4,
+            "finish_status": "04",
+            "st": 0.11,
+            "start_status": "normal",
+            "exhibition_time": 6.88,
+            "exhibition_rank": 4
+          },
+          {
+            "date": "2026-11-25",
+            "race": 9,
+            "registration": "3809",
+            "name": "吉田光",
+            "course": 5,
+            "finish": 6,
+            "finish_status": "06",
+            "st": 0.14,
+            "start_status": "normal",
+            "exhibition_time": 6.85,
+            "exhibition_rank": 6
+          },
+          {
+            "date": "2026-11-25",
+            "race": 5,
+            "registration": "3809",
+            "name": "吉田光",
+            "course": 1,
+            "finish": 1,
+            "finish_status": "01",
+            "st": 0.08,
+            "start_status": "normal",
+            "exhibition_time": 6.88,
+            "exhibition_rank": 6
+          },
+          {
+            "date": "2026-11-24",
+            "race": 2,
+            "registration": "3809",
+            "name": "吉田光",
+            "course": 6,
+            "finish": 5,
+            "finish_status": "05",
+            "st": 0.21,
+            "start_status": "normal",
+            "exhibition_time": 6.84,
+            "exhibition_rank": 5
+          },
+          {
+            "date": "2026-11-23",
+            "race": 11,
+            "registration": "3809",
+            "name": "吉田光",
+            "course": 4,
+            "finish": 5,
+            "finish_status": "05",
+            "st": 0.11,
+            "start_status": "normal",
+            "exhibition_time": 6.72,
+            "exhibition_rank": 5
+          },
+          {
+            "date": "2026-11-23",
+            "race": 7,
+            "registration": "3809",
+            "name": "吉田光",
+            "course": 5,
+            "finish": 4,
+            "finish_status": "04",
+            "st": 0.18,
+            "start_status": "normal",
+            "exhibition_time": 6.78,
+            "exhibition_rank": 5
+          },
+          {
+            "date": "2026-11-22",
+            "race": 4,
+            "registration": "3809",
+            "name": "吉田光",
+            "course": 3,
+            "finish": 4,
+            "finish_status": "04",
+            "st": 0.06,
+            "start_status": "normal",
+            "exhibition_time": 6.81,
+            "exhibition_rank": 5
+          },
+          {
+            "date": "2026-11-21",
+            "race": 6,
+            "registration": "3809",
+            "name": "吉田光",
+            "course": 4,
+            "finish": 2,
+            "finish_status": "02",
+            "st": 0.08,
+            "start_status": "normal",
+            "exhibition_time": 6.79,
+            "exhibition_rank": 6
+          },
+          {
+            "date": "2026-11-21",
+            "race": 1,
+            "registration": "3809",
+            "name": "吉田光",
+            "course": 3,
+            "finish": 2,
+            "finish_status": "02",
+            "st": 0.13,
+            "start_status": "normal",
+            "exhibition_time": 6.74,
+            "exhibition_rank": 3
+          },
+          {
+            "date": "2026-11-20",
+            "race": 3,
+            "registration": "3809",
+            "name": "吉田光",
+            "course": 2,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.15,
+            "start_status": "normal",
+            "exhibition_time": 6.88,
+            "exhibition_rank": 4
+          }
+        ],
+        "unverified_history_scope": "same_venue_number_last_365_days"
       },
       "series_st": null,
       "overall": {
-        "starts": 13,
-        "classified": 13,
+        "starts": 11,
+        "classified": 11,
         "unclassified": 0,
-        "top2": 30.77,
-        "top3": 53.85,
+        "top2": 36.36,
+        "top3": 54.55,
         "wins": 4,
-        "average_st": 0.129,
-        "st_samples": 13,
+        "average_st": 0.13,
+        "st_samples": 11,
         "denominator": "classified_finishes",
         "patterns": {
           "winning_methods": {
@@ -34,11 +180,11 @@
           },
           "loss_by_winner_course": {
             "1": {
-              "逃げ": 8,
+              "逃げ": 6,
               "抜き": 1
             }
           },
-          "known_losses": 9,
+          "known_losses": 7,
           "unknown_outcomes": 0,
           "attribution": "race_winner_not_direct_attack"
         },
@@ -161,14 +307,14 @@
           ]
         },
         "2": {
-          "starts": 4,
-          "classified": 4,
+          "starts": 3,
+          "classified": 3,
           "unclassified": 0,
-          "top2": 25.0,
-          "top3": 75.0,
+          "top2": 33.33,
+          "top3": 66.67,
           "wins": 1,
-          "average_st": 0.105,
-          "st_samples": 4,
+          "average_st": 0.087,
+          "st_samples": 3,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {
@@ -176,10 +322,10 @@
             },
             "loss_by_winner_course": {
               "1": {
-                "逃げ": 3
+                "逃げ": 2
               }
             },
-            "known_losses": 3,
+            "known_losses": 2,
             "unknown_outcomes": 0,
             "attribution": "race_winner_not_direct_attack"
           },
@@ -204,13 +350,6 @@
               "race": 4,
               "finish": 1,
               "status": "01"
-            },
-            {
-              "date": "2026-11-17",
-              "venue": 17,
-              "race": 8,
-              "finish": 3,
-              "status": "03"
             }
           ]
         },
@@ -277,23 +416,23 @@
           ]
         },
         "5": {
-          "starts": 3,
-          "classified": 3,
+          "starts": 2,
+          "classified": 2,
           "unclassified": 0,
           "top2": 0.0,
-          "top3": 33.33,
+          "top3": 50.0,
           "wins": 0,
-          "average_st": 0.123,
-          "st_samples": 3,
+          "average_st": 0.14,
+          "st_samples": 2,
           "denominator": "classified_finishes",
           "patterns": {
             "winning_methods": {},
             "loss_by_winner_course": {
               "1": {
-                "逃げ": 3
+                "逃げ": 2
               }
             },
-            "known_losses": 3,
+            "known_losses": 2,
             "unknown_outcomes": 0,
             "attribution": "race_winner_not_direct_attack"
           },
@@ -311,13 +450,6 @@
               "race": 2,
               "finish": 6,
               "status": "06"
-            },
-            {
-              "date": "2026-11-17",
-              "venue": 17,
-              "race": 12,
-              "finish": 5,
-              "status": "05"
             }
           ]
         },
@@ -562,7 +694,179 @@
       "registration": "3747",
       "motor_number": 34,
       "motor_history": {
-        "status": "exchange_date_unverified"
+        "status": "exchange_date_unverified",
+        "unverified_usage_history": [
+          {
+            "date": "2026-12-01",
+            "race": 10,
+            "registration": "3747",
+            "name": "國崎良春",
+            "course": 4,
+            "finish": 1,
+            "finish_status": "01",
+            "st": 0.2,
+            "start_status": "normal",
+            "exhibition_time": 6.77,
+            "exhibition_rank": 1
+          },
+          {
+            "date": "2026-12-01",
+            "race": 1,
+            "registration": "3747",
+            "name": "國崎良春",
+            "course": 1,
+            "finish": 1,
+            "finish_status": "01",
+            "st": 0.11,
+            "start_status": "normal",
+            "exhibition_time": 6.71,
+            "exhibition_rank": 1
+          },
+          {
+            "date": "2026-11-25",
+            "race": 8,
+            "registration": "4049",
+            "name": "荒川健太",
+            "course": 3,
+            "finish": 1,
+            "finish_status": "01",
+            "st": 0.24,
+            "start_status": "normal",
+            "exhibition_time": 6.81,
+            "exhibition_rank": 5
+          },
+          {
+            "date": "2026-11-25",
+            "race": 2,
+            "registration": "4049",
+            "name": "荒川健太",
+            "course": 4,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.17,
+            "start_status": "normal",
+            "exhibition_time": 6.78,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-24",
+            "race": 8,
+            "registration": "4049",
+            "name": "荒川健太",
+            "course": 3,
+            "finish": 6,
+            "finish_status": "06",
+            "st": 0.26,
+            "start_status": "normal",
+            "exhibition_time": 6.81,
+            "exhibition_rank": 4
+          },
+          {
+            "date": "2026-11-24",
+            "race": 3,
+            "registration": "4049",
+            "name": "荒川健太",
+            "course": 5,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.2,
+            "start_status": "normal",
+            "exhibition_time": 6.81,
+            "exhibition_rank": 3
+          },
+          {
+            "date": "2026-11-23",
+            "race": 11,
+            "registration": "4049",
+            "name": "荒川健太",
+            "course": 5,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.14,
+            "start_status": "normal",
+            "exhibition_time": 6.7,
+            "exhibition_rank": 4
+          },
+          {
+            "date": "2026-11-22",
+            "race": 6,
+            "registration": "4049",
+            "name": "荒川健太",
+            "course": 2,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.11,
+            "start_status": "normal",
+            "exhibition_time": 6.77,
+            "exhibition_rank": 3
+          },
+          {
+            "date": "2026-11-22",
+            "race": 2,
+            "registration": "4049",
+            "name": "荒川健太",
+            "course": 1,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.24,
+            "start_status": "normal",
+            "exhibition_time": 6.74,
+            "exhibition_rank": 3
+          },
+          {
+            "date": "2026-11-21",
+            "race": 11,
+            "registration": "4049",
+            "name": "荒川健太",
+            "course": 6,
+            "finish": 6,
+            "finish_status": "06",
+            "st": 0.33,
+            "start_status": "normal",
+            "exhibition_time": 6.8,
+            "exhibition_rank": 3
+          },
+          {
+            "date": "2026-11-21",
+            "race": 3,
+            "registration": "4049",
+            "name": "荒川健太",
+            "course": 5,
+            "finish": 2,
+            "finish_status": "02",
+            "st": 0.23,
+            "start_status": "normal",
+            "exhibition_time": 6.69,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-20",
+            "race": 9,
+            "registration": "4049",
+            "name": "荒川健太",
+            "course": 4,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.23,
+            "start_status": "normal",
+            "exhibition_time": 6.85,
+            "exhibition_rank": 3
+          },
+          {
+            "date": "2026-11-20",
+            "race": 1,
+            "registration": "4049",
+            "name": "荒川健太",
+            "course": 1,
+            "finish": 5,
+            "finish_status": "05",
+            "st": 0.16,
+            "start_status": "normal",
+            "exhibition_time": 6.85,
+            "exhibition_rank": 3
+          }
+        ],
+        "unverified_history_scope": "same_venue_number_last_365_days"
       },
       "series_st": null,
       "overall": {
@@ -1008,7 +1312,153 @@
       "registration": "4055",
       "motor_number": 17,
       "motor_history": {
-        "status": "exchange_date_unverified"
+        "status": "exchange_date_unverified",
+        "unverified_usage_history": [
+          {
+            "date": "2026-12-01",
+            "race": 9,
+            "registration": "4055",
+            "name": "吉田俊彦",
+            "course": 1,
+            "finish": 1,
+            "finish_status": "01",
+            "st": 0.12,
+            "start_status": "normal",
+            "exhibition_time": 6.82,
+            "exhibition_rank": 1
+          },
+          {
+            "date": "2026-12-01",
+            "race": 3,
+            "registration": "4055",
+            "name": "吉田俊彦",
+            "course": 5,
+            "finish": 5,
+            "finish_status": "05",
+            "st": 0.18,
+            "start_status": "normal",
+            "exhibition_time": 6.84,
+            "exhibition_rank": 6
+          },
+          {
+            "date": "2026-11-25",
+            "race": 6,
+            "registration": "4031",
+            "name": "飯島誠",
+            "course": 3,
+            "finish": 2,
+            "finish_status": "02",
+            "st": 0.34,
+            "start_status": "normal",
+            "exhibition_time": 6.78,
+            "exhibition_rank": 1
+          },
+          {
+            "date": "2026-11-25",
+            "race": 1,
+            "registration": "4031",
+            "name": "飯島誠",
+            "course": 6,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.08,
+            "start_status": "normal",
+            "exhibition_time": 6.76,
+            "exhibition_rank": 5
+          },
+          {
+            "date": "2026-11-24",
+            "race": 8,
+            "registration": "4031",
+            "name": "飯島誠",
+            "course": 4,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.27,
+            "start_status": "normal",
+            "exhibition_time": 6.78,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-23",
+            "race": 7,
+            "registration": "4031",
+            "name": "飯島誠",
+            "course": 1,
+            "finish": 6,
+            "finish_status": "06",
+            "st": 0.14,
+            "start_status": "normal",
+            "exhibition_time": 6.71,
+            "exhibition_rank": 3
+          },
+          {
+            "date": "2026-11-22",
+            "race": 5,
+            "registration": "4031",
+            "name": "飯島誠",
+            "course": 3,
+            "finish": 6,
+            "finish_status": "06",
+            "st": 0.14,
+            "start_status": "normal",
+            "exhibition_time": 6.75,
+            "exhibition_rank": 5
+          },
+          {
+            "date": "2026-11-22",
+            "race": 1,
+            "registration": "4031",
+            "name": "飯島誠",
+            "course": 5,
+            "finish": 5,
+            "finish_status": "05",
+            "st": 0.27,
+            "start_status": "normal",
+            "exhibition_time": 6.84,
+            "exhibition_rank": 6
+          },
+          {
+            "date": "2026-11-21",
+            "race": 4,
+            "registration": "4031",
+            "name": "飯島誠",
+            "course": 2,
+            "finish": 4,
+            "finish_status": "04",
+            "st": 0.06,
+            "start_status": "normal",
+            "exhibition_time": 6.75,
+            "exhibition_rank": 5
+          },
+          {
+            "date": "2026-11-20",
+            "race": 6,
+            "registration": "4031",
+            "name": "飯島誠",
+            "course": 4,
+            "finish": 6,
+            "finish_status": "06",
+            "st": 0.28,
+            "start_status": "normal",
+            "exhibition_time": 6.88,
+            "exhibition_rank": 6
+          },
+          {
+            "date": "2026-11-20",
+            "race": 1,
+            "registration": "4031",
+            "name": "飯島誠",
+            "course": 6,
+            "finish": 6,
+            "finish_status": "06",
+            "st": 0.2,
+            "start_status": "normal",
+            "exhibition_time": 6.89,
+            "exhibition_rank": 6
+          }
+        ],
+        "unverified_history_scope": "same_venue_number_last_365_days"
       },
       "series_st": null,
       "overall": {
@@ -1552,7 +2002,153 @@
       "registration": "5338",
       "motor_number": 13,
       "motor_history": {
-        "status": "exchange_date_unverified"
+        "status": "exchange_date_unverified",
+        "unverified_usage_history": [
+          {
+            "date": "2026-12-01",
+            "race": 2,
+            "registration": "5338",
+            "name": "香月大輝",
+            "course": 5,
+            "finish": 2,
+            "finish_status": "02",
+            "st": 0.2,
+            "start_status": "normal",
+            "exhibition_time": 6.7,
+            "exhibition_rank": 1
+          },
+          {
+            "date": "2026-11-25",
+            "race": 12,
+            "registration": "4118",
+            "name": "宇佐見淳",
+            "course": 3,
+            "finish": 2,
+            "finish_status": "02",
+            "st": 0.09,
+            "start_status": "normal",
+            "exhibition_time": 6.75,
+            "exhibition_rank": 4
+          },
+          {
+            "date": "2026-11-24",
+            "race": 12,
+            "registration": "4118",
+            "name": "宇佐見淳",
+            "course": 4,
+            "finish": 1,
+            "finish_status": "01",
+            "st": 0.13,
+            "start_status": "normal",
+            "exhibition_time": 6.77,
+            "exhibition_rank": 3
+          },
+          {
+            "date": "2026-11-24",
+            "race": 1,
+            "registration": "4118",
+            "name": "宇佐見淳",
+            "course": 1,
+            "finish": 1,
+            "finish_status": "01",
+            "st": 0.12,
+            "start_status": "normal",
+            "exhibition_time": 6.75,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-23",
+            "race": 12,
+            "registration": "4118",
+            "name": "宇佐見淳",
+            "course": 3,
+            "finish": 2,
+            "finish_status": "02",
+            "st": 0.18,
+            "start_status": "normal",
+            "exhibition_time": 6.67,
+            "exhibition_rank": 1
+          },
+          {
+            "date": "2026-11-23",
+            "race": 3,
+            "registration": "4118",
+            "name": "宇佐見淳",
+            "course": 1,
+            "finish": 4,
+            "finish_status": "04",
+            "st": 0.15,
+            "start_status": "normal",
+            "exhibition_time": 6.69,
+            "exhibition_rank": 4
+          },
+          {
+            "date": "2026-11-22",
+            "race": 11,
+            "registration": "4118",
+            "name": "宇佐見淳",
+            "course": 6,
+            "finish": 2,
+            "finish_status": "02",
+            "st": 0.12,
+            "start_status": "normal",
+            "exhibition_time": 6.75,
+            "exhibition_rank": 4
+          },
+          {
+            "date": "2026-11-22",
+            "race": 4,
+            "registration": "4118",
+            "name": "宇佐見淳",
+            "course": 5,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.08,
+            "start_status": "normal",
+            "exhibition_time": 6.71,
+            "exhibition_rank": 3
+          },
+          {
+            "date": "2026-11-21",
+            "race": 9,
+            "registration": "4118",
+            "name": "宇佐見淳",
+            "course": 6,
+            "finish": 2,
+            "finish_status": "02",
+            "st": 0.08,
+            "start_status": "normal",
+            "exhibition_time": 6.69,
+            "exhibition_rank": 3
+          },
+          {
+            "date": "2026-11-20",
+            "race": 9,
+            "registration": "4118",
+            "name": "宇佐見淳",
+            "course": 5,
+            "finish": 4,
+            "finish_status": "04",
+            "st": 0.25,
+            "start_status": "normal",
+            "exhibition_time": 6.79,
+            "exhibition_rank": 1
+          },
+          {
+            "date": "2026-11-20",
+            "race": 3,
+            "registration": "4118",
+            "name": "宇佐見淳",
+            "course": 1,
+            "finish": 1,
+            "finish_status": "01",
+            "st": 0.14,
+            "start_status": "normal",
+            "exhibition_time": 6.85,
+            "exhibition_rank": 1
+          }
+        ],
+        "unverified_history_scope": "same_venue_number_last_365_days"
       },
       "series_st": null,
       "overall": {
@@ -2084,7 +2680,153 @@
       "registration": "4345",
       "motor_number": 24,
       "motor_history": {
-        "status": "exchange_date_unverified"
+        "status": "exchange_date_unverified",
+        "unverified_usage_history": [
+          {
+            "date": "2026-12-01",
+            "race": 8,
+            "registration": "4345",
+            "name": "西舘健",
+            "course": 2,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.21,
+            "start_status": "normal",
+            "exhibition_time": 6.9,
+            "exhibition_rank": 4
+          },
+          {
+            "date": "2026-11-25",
+            "race": 10,
+            "registration": "3953",
+            "name": "志道吉和",
+            "course": 4,
+            "finish": 2,
+            "finish_status": "02",
+            "st": 0.18,
+            "start_status": "normal",
+            "exhibition_time": 6.66,
+            "exhibition_rank": 1
+          },
+          {
+            "date": "2026-11-25",
+            "race": 7,
+            "registration": "3953",
+            "name": "志道吉和",
+            "course": 1,
+            "finish": 1,
+            "finish_status": "01",
+            "st": 0.24,
+            "start_status": "normal",
+            "exhibition_time": 6.71,
+            "exhibition_rank": 1
+          },
+          {
+            "date": "2026-11-24",
+            "race": 12,
+            "registration": "3953",
+            "name": "志道吉和",
+            "course": 5,
+            "finish": 6,
+            "finish_status": "06",
+            "st": 0.14,
+            "start_status": "normal",
+            "exhibition_time": 6.75,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-24",
+            "race": 4,
+            "registration": "3953",
+            "name": "志道吉和",
+            "course": 3,
+            "finish": 1,
+            "finish_status": "01",
+            "st": 0.3,
+            "start_status": "normal",
+            "exhibition_time": 6.72,
+            "exhibition_rank": 1
+          },
+          {
+            "date": "2026-11-23",
+            "race": 12,
+            "registration": "3953",
+            "name": "志道吉和",
+            "course": 2,
+            "finish": 4,
+            "finish_status": "04",
+            "st": 0.21,
+            "start_status": "normal",
+            "exhibition_time": 6.68,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-23",
+            "race": 8,
+            "registration": "3953",
+            "name": "志道吉和",
+            "course": 5,
+            "finish": 1,
+            "finish_status": "01",
+            "st": 0.12,
+            "start_status": "normal",
+            "exhibition_time": 6.6,
+            "exhibition_rank": 1
+          },
+          {
+            "date": "2026-11-22",
+            "race": 4,
+            "registration": "3953",
+            "name": "志道吉和",
+            "course": 6,
+            "finish": 5,
+            "finish_status": "05",
+            "st": 0.16,
+            "start_status": "normal",
+            "exhibition_time": 6.69,
+            "exhibition_rank": 1
+          },
+          {
+            "date": "2026-11-21",
+            "race": 8,
+            "registration": "3953",
+            "name": "志道吉和",
+            "course": 3,
+            "finish": 1,
+            "finish_status": "01",
+            "st": 0.22,
+            "start_status": "normal",
+            "exhibition_time": 6.65,
+            "exhibition_rank": 1
+          },
+          {
+            "date": "2026-11-21",
+            "race": 1,
+            "registration": "3953",
+            "name": "志道吉和",
+            "course": 2,
+            "finish": 4,
+            "finish_status": "04",
+            "st": 0.15,
+            "start_status": "normal",
+            "exhibition_time": 6.59,
+            "exhibition_rank": 1
+          },
+          {
+            "date": "2026-11-20",
+            "race": 8,
+            "registration": "3953",
+            "name": "志道吉和",
+            "course": 4,
+            "finish": 2,
+            "finish_status": "02",
+            "st": 0.14,
+            "start_status": "normal",
+            "exhibition_time": 6.78,
+            "exhibition_rank": 1
+          }
+        ],
+        "unverified_history_scope": "same_venue_number_last_365_days"
       },
       "series_st": null,
       "overall": {
@@ -2610,7 +3352,179 @@
       "registration": "4570",
       "motor_number": 54,
       "motor_history": {
-        "status": "exchange_date_unverified"
+        "status": "exchange_date_unverified",
+        "unverified_usage_history": [
+          {
+            "date": "2026-12-01",
+            "race": 12,
+            "registration": "4570",
+            "name": "前田聖文",
+            "course": 3,
+            "finish": 4,
+            "finish_status": "04",
+            "st": 0.12,
+            "start_status": "normal",
+            "exhibition_time": 6.83,
+            "exhibition_rank": 5
+          },
+          {
+            "date": "2026-12-01",
+            "race": 4,
+            "registration": "4570",
+            "name": "前田聖文",
+            "course": 1,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.11,
+            "start_status": "normal",
+            "exhibition_time": 6.79,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-25",
+            "race": 9,
+            "registration": "3978",
+            "name": "齊藤仁",
+            "course": 4,
+            "finish": 2,
+            "finish_status": "02",
+            "st": 0.08,
+            "start_status": "normal",
+            "exhibition_time": 6.82,
+            "exhibition_rank": 5
+          },
+          {
+            "date": "2026-11-25",
+            "race": 3,
+            "registration": "3978",
+            "name": "齊藤仁",
+            "course": 3,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.16,
+            "start_status": "normal",
+            "exhibition_time": 6.76,
+            "exhibition_rank": 4
+          },
+          {
+            "date": "2026-11-24",
+            "race": 9,
+            "registration": "3978",
+            "name": "齊藤仁",
+            "course": 2,
+            "finish": 1,
+            "finish_status": "01",
+            "st": 0.16,
+            "start_status": "normal",
+            "exhibition_time": 6.78,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-24",
+            "race": 4,
+            "registration": "3978",
+            "name": "齊藤仁",
+            "course": 5,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.2,
+            "start_status": "normal",
+            "exhibition_time": 6.84,
+            "exhibition_rank": 5
+          },
+          {
+            "date": "2026-11-23",
+            "race": 9,
+            "registration": "3978",
+            "name": "齊藤仁",
+            "course": 5,
+            "finish": 5,
+            "finish_status": "05",
+            "st": 0.09,
+            "start_status": "normal",
+            "exhibition_time": 6.79,
+            "exhibition_rank": 6
+          },
+          {
+            "date": "2026-11-23",
+            "race": 1,
+            "registration": "3978",
+            "name": "齊藤仁",
+            "course": 1,
+            "finish": 1,
+            "finish_status": "01",
+            "st": 0.14,
+            "start_status": "normal",
+            "exhibition_time": 6.71,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-22",
+            "race": 11,
+            "registration": "3978",
+            "name": "齊藤仁",
+            "course": 4,
+            "finish": 3,
+            "finish_status": "03",
+            "st": 0.07,
+            "start_status": "normal",
+            "exhibition_time": 6.76,
+            "exhibition_rank": 5
+          },
+          {
+            "date": "2026-11-22",
+            "race": 5,
+            "registration": "3978",
+            "name": "齊藤仁",
+            "course": 6,
+            "finish": 5,
+            "finish_status": "05",
+            "st": 0.09,
+            "start_status": "normal",
+            "exhibition_time": 6.75,
+            "exhibition_rank": 5
+          },
+          {
+            "date": "2026-11-21",
+            "race": 3,
+            "registration": "3978",
+            "name": "齊藤仁",
+            "course": 1,
+            "finish": 6,
+            "finish_status": "06",
+            "st": 0.18,
+            "start_status": "normal",
+            "exhibition_time": 6.77,
+            "exhibition_rank": 6
+          },
+          {
+            "date": "2026-11-20",
+            "race": 11,
+            "registration": "3978",
+            "name": "齊藤仁",
+            "course": 6,
+            "finish": 6,
+            "finish_status": "06",
+            "st": 0.16,
+            "start_status": "normal",
+            "exhibition_time": 6.84,
+            "exhibition_rank": 2
+          },
+          {
+            "date": "2026-11-20",
+            "race": 6,
+            "registration": "3978",
+            "name": "齊藤仁",
+            "course": 3,
+            "finish": 4,
+            "finish_status": "04",
+            "st": 0.17,
+            "start_status": "normal",
+            "exhibition_time": 6.87,
+            "exhibition_rank": 5
+          }
+        ],
+        "unverified_history_scope": "same_venue_number_last_365_days"
       },
       "series_st": null,
       "overall": {
