@@ -37,3 +37,20 @@ def build_original_exhibition(day,venue,race,rows,source_url,collected_at):
         source_url=source_url,collected_at=collected_at,reviewed=False,
         status='complete' if len(out)==6 and all(r[m] is not None for r in out for m in metrics) else 'partial',
         rows=out)
+
+
+def measurement_ratings(snapshot):
+    """Relative exhibition measurements, not isolated motor power or predictive ratings."""
+    rows=snapshot.get("rows",[])
+    if len(rows)!=6 or {r.get("boat") for r in rows}!=set(range(1,7)):
+        return {}
+    out={r["boat"]:{} for r in rows}
+    for metric in ("straight_time","lap_time","turn_time"):
+        vals=[r.get(metric) for r in rows]
+        if not all(type(v) in (int,float) and math.isfinite(v) and v>0 for v in vals):
+            continue
+        for r,v in zip(rows,vals):
+            rank=1+sum(x<v for x in vals)+(vals.count(v)-1)/2
+            score=100*(6-rank)/5
+            out[r["boat"]][metric]={"rank":rank,"score_100":round(score,2),"rating":5 if score>=80 else 4 if score>=65 else 3 if score>=45 else 2 if score>=25 else 1}
+    return out

@@ -8,7 +8,17 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.request import Request, urlopen
 
-SOURCES = {13: (
+SOURCES = {
+    5: ("https://www.boatrace-tamagawa.com/modules/datafile/",),
+    11: ("https://boatrace-biwako.jp/modules/datafile/?page=index_motorrank&start=1",),
+    1: ("https://www.kiryu-kyotei.com/sp/index.php?dtl=0&page=datafile-mrankdtl&start=0",),
+    6: ("https://www.boatrace-hamanako.jp/modules/datafile/",),
+    8: ("https://www.boatrace-tokoname.jp/sp/index.php?page=datafile-motorrank",),
+    14: ("https://www.n14.jp/modules/datafile/",),
+    18: ("https://www.boatrace-tokuyama.jp/modules/datafile/",),
+    21: ("https://www.boatrace-ashiya.com/sp/index.php?page=datafile-motorrank",),
+    24: ("https://omurakyotei.jp/data/motor.php",),
+    13: (
     "https://boatrace-amagasaki.jp/modules/datafile/",
     "https://www.boatrace-amagasaki.jp/sp/index.php?page=datafile-motorrank",
 )}
@@ -53,20 +63,34 @@ def fetch(url):
                     pass
         raise ValueError("unknown character encoding")
 
+def refresh(today, fetcher=fetch):
+    """Keep successful independently checked venues; never renew failed checks."""
+    cycles={}
+    failures={}
+    from concurrent.futures import ThreadPoolExecutor
+    def check(item):
+        venue,urls=item
+        try:
+            dates={extract(fetcher(url)) for url in urls}
+            if len(dates)!=1 or next(iter(dates))>today:
+                raise ValueError("conflicting or future cycle date")
+            return str(venue),next(iter(dates)).isoformat(),None
+        except Exception as exc:
+            return str(venue),None,type(exc).__name__
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        for venue,start,error in executor.map(check,SOURCES.items()):
+            if error: failures[venue]=error
+            else: cycles[venue]=start
+    return cycles,failures
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--output", type=Path, required=True)
     a = p.parse_args()
     today = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
-    cycles = {}
-    for venue, urls in SOURCES.items():
-        dates = {extract(fetch(url)) for url in urls}
-        if len(dates) != 1:
-            raise ValueError(f"venue {venue}: official sources disagree")
-        start = dates.pop()
-        if start > today:
-            raise ValueError("future cycle date")
-        cycles[str(venue)] = start.isoformat()
+    cycles, failures = refresh(today)
+    if not cycles:
+        raise ValueError(f"no verified motor cycles: {failures}")
     a.output.parent.mkdir(parents=True, exist_ok=True)
     temp = a.output.with_suffix(a.output.suffix + ".tmp")
     temp.write_text(json.dumps(cycles, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")

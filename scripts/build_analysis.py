@@ -111,7 +111,9 @@ def data_rating(stats, recent, adjusted, rows):
                stability=clamp(100-40*sd))
     weights=dict(adjusted=30,recent=25,exhibition=20,cycle=15,stability=10)
     score=sum(parts[k]*weights[k]/100 for k in weights)
-    out.update(status="provisional",components=parts,weights=weights,score_100=round(score,4),overall=rating_level(score))
+    out.update(status="provisional",components=parts,weights=weights,score_100=round(score,4),overall=rating_level(score),
+               adjusted_top2_delta=round(100*adjusted["mean_top2_residual"],2),
+               exhibition_rank_sd=round(sd,3), individual_foot_status="not_measured")
     return out
 
 def motor_summary(rows, since, as_of, prior_courses=None):
@@ -268,7 +270,7 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
             reg=str(e["registration"])
             if in_window: overall[reg].append(e)
             t=e.get("exhibition_time")
-            e["_exhibition_rank"]=1+sum(x<t for x in exhibition) if len(exhibition)==6 and type(t) in (int,float) and t in exhibition else None
+            e["_exhibition_rank"]=1+sum(x<t for x in exhibition)+(exhibition.count(t)-1)/2 if len(exhibition)==6 and type(t) in (int,float) and t in exhibition else None
             m=e.get("motor_number")
             if (in_cycle or (cycle is None and day>=as_of-dt.timedelta(days=365))) and type(m) is int and m>0 and e.get("start_status")!="absent":
                 motors[d["venue"],m].append(e)
@@ -288,6 +290,7 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
                     composition_courses[category,reg,c].append(e)
                 if winner.get('course') == 1 and d.get('winning_method') == '逃げ':
                     escape_courses[reg,c].append(e)
+    motor_cache={}
     for day,d in programs:
         if day!=as_of: continue
         entries=[]
@@ -318,8 +321,11 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
             stats["scope"]=series_scope
         for e in d["entries"]:
             reg=str(e["registration"]); lane=e["lane"]
+            motor_key=(d["venue"],e.get("motor_number"))
+            if motor_key not in motor_cache:
+                motor_cache[motor_key]=motor_summary(motors[motor_key],motor_cycles.get(d["venue"]),as_of,prior_courses)
             entries.append(dict(lane=lane,registration=reg,motor_number=e.get('motor_number'),
-                motor_history=motor_summary(motors[d["venue"],e.get("motor_number")],motor_cycles.get(d["venue"]),as_of,prior_courses),
+                motor_history=motor_cache[motor_key],
                 series_st=series.get(reg),
                 overall=summarize(overall[reg]),
                 courses={str(c):summarize(courses[reg,c]) for c in range(1,7)},
