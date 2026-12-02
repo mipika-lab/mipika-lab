@@ -22,4 +22,17 @@ def meeting_compositions(races, roster, as_of):
         groups[daily].update(sexes)
         for r in rows:
             keys[day,venue,r["race"]]=(key,daily)
-    return {race:"mixed" if {1,2}<=groups[key] or {1,2}<=groups[daily] else "unknown" for race,(key,daily) in keys.items()}
+    def classify(key,daily):
+        if {1,2}<=groups[key] or {1,2}<=groups[daily]:
+            return "mixed"
+        # Only classify fully observed venue-days; not official meeting eligibility.
+        venue,day,_=daily
+        rows=by_day[venue,day]
+        if len(rows)!=12 or {r["race"] for r in rows}!=set(range(1,13)):
+            return "unknown"
+        if groups[key]=={2} and groups[daily]=={2}:
+            return "women_observed_day"
+        if groups[key]=={1} and groups[daily]=={1}:
+            return "men_observed_day"
+        return "unknown"
+    return {race:classify(key,daily) for race,(key,daily) in keys.items()}
