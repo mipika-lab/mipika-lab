@@ -37,7 +37,7 @@ def select_targets(rows,day,now):
         if remaining<=0:continue
         v,n=row['venue'],row['race']
         if v not in nearest or deadline<nearest[v][0]:nearest[v]=(deadline,row)
-        if remaining<=900 and exhibition_status(row,day,now)!='complete':selected[v,n]=row
+        if remaining<=1800 and exhibition_status(row,day,now)!='complete':selected[v,n]=row
     for _,row in nearest.values():selected.setdefault((row['venue'],row['race']),row)
     return sorted(selected.values(),key=lambda r:(r['deadline'],r['venue'],r['race']))
 
@@ -56,7 +56,7 @@ def collect(row,day):
             now=dt.datetime.now(JST)
             deadline=dt.datetime.fromisoformat(day+"T"+row["deadline"]+":00+09:00")
             program_path=Path(f"data/programs/{day.replace('-','')}/{v:02}-{n:02}.json")
-            if now<deadline and (deadline-now).total_seconds()<=900 and program_path.exists():
+            if now<deadline and (deadline-now).total_seconds()<=1800 and program_path.exists():
                 p=json.loads(program_path.read_text())
                 if (p.get("schema_version"),p.get("date"),p.get("venue"),p.get("race"))!=(1,day,v,n):
                     raise ValueError("program identity")
@@ -65,6 +65,22 @@ def collect(row,day):
                 dest=Path(f"data/exhibition/{day.replace('-','')}/{v:02}-{n:02}.json")
                 dest.parent.mkdir(parents=True,exist_ok=True)
                 out=dict(schema_version=1,date=day,venue=v,race=n,source="official_pre_race",source_url=url,observed_at=now.isoformat(),entries=entries,entry=parse_start_order(html))
+                if dest.exists():
+                    try:
+                        previous=json.loads(dest.read_text())
+                        if exhibition_status(row,day,now)=="complete" and not valid_order(out["entry"]):
+                            out["entry"]=previous["entry"]
+                        if previous.get("original_exhibition_candidate") and valid_cached_entries(previous,p):
+                            out["original_exhibition_candidate"]=previous["original_exhibition_candidate"]
+                    except (OSError,ValueError,KeyError,TypeError):pass
+                if v==13 and "original_exhibition_candidate" not in out:
+                    try:
+                        from collect_original_exhibition_preview_v2 import collect as collect_original
+                        candidate=collect_original(day,n)
+                        stamp=dt.datetime.fromisoformat(candidate["collected_at"])
+                        if (candidate["date"],candidate["venue"],candidate["race"])==(day,v,n) and now<=stamp<deadline and stamp<=dt.datetime.now(JST):
+                            out["original_exhibition_candidate"]=candidate
+                    except Exception as exc:print("Original exhibition unavailable",v,n,type(exc).__name__,flush=True)
                 tmp=dest.with_suffix(".tmp")
                 tmp.write_text(json.dumps(out,ensure_ascii=False,indent=2)+"\n")
                 tmp.replace(dest)
@@ -109,7 +125,8 @@ def main():
         w=prev.get((r["venue"],r["race"]),{}).get("water_weather")
         if w:r["water_weather"]=w
     targets=select_targets(rows,day,now)
-    with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(lambda r:collect(r,day),targets))
+    print("Exhibition targets",len(targets),[(r["venue"],r["race"],r["deadline"]) for r in targets],flush=True)
+    with ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(lambda r:collect(r,day),targets))
     now=dt.datetime.now(JST)
     coverage={}
     for k in range(1,25):
