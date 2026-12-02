@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ギャラリー管理｜みぴか研究所</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#f8f0e8;color:#573d30;margin:0}main{max-width:560px;margin:auto;padding:20px}section{background:white;border:1px solid #dfcdbd;border-radius:16px;padding:16px;margin:16px 0}a,button{display:block;background:#765442;color:white;border:0;border-radius:10px;padding:13px;margin:10px 0;text-decoration:none;text-align:center;font:inherit}input{width:100%;margin:12px 0}img,video{max-width:100%;max-height:240px;display:block;margin:8px auto}p{line-height:1.6}small{color:#765b4d}
+button:disabled{opacity:.5}button{width:100%;cursor:pointer}label{display:block;font-weight:600}input:not([type=checkbox]),select{font:inherit;padding:12px;border:1px solid #dfcdbd;border-radius:9px;width:100%}.post-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.post-grid figure{margin:0;min-width:0;background:#f8f0e8;padding:8px;border-radius:12px}.post-grid img,.post-grid video{width:100%;height:135px;object-fit:contain}.post-grid figcaption{overflow-wrap:anywhere;font-size:12px}#postStatus{white-space:pre-wrap}.primary{background:#76538b;font-weight:bold}[hidden]{display:none!important}</style><script>(function(){
+'use strict';
+const LIMIT=25*1024*1024;
+function format(){if(typeof MediaRecorder==='undefined')return null;return ['video/mp4;codecs=avc1.42001E,mp4a.40.2','video/mp4'].find(x=>MediaRecorder.isTypeSupported(x))||null;}
+function supported(){return !!format()&&typeof AudioContext!=='undefined'&&typeof HTMLCanvasElement.prototype.captureStream==='function';}
+async function compress(file,signal,onProgress=()=>{}){
+ if(!supported())throw Error('このブラウザはMP4圧縮に対応していません');
+ const video=document.createElement('video'),url=URL.createObjectURL(file),audio=new AudioContext();
+ let stream,recorder,frame,timeout;
+ try{
+  video.playsInline=true;video.preload='auto';video.src=url;
+  await audio.resume();
+  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('読み込み時間超過')),15000);video.onloadedmetadata=()=>{clearTimeout(timer);resolve();};video.onerror=()=>{clearTimeout(timer);reject(Error('動画読み込み失敗'));};});
+  if(signal.aborted)throw Error('中止しました');
+  if(!Number.isFinite(video.duration)||video.duration<=0||video.duration>180||!video.videoWidth)throw Error('3分以内の動画を選択してください');
+  const canvas=document.createElement('canvas'),ratio=Math.min(1,960/Math.max(video.videoWidth,video.videoHeight));
+  canvas.width=Math.max(2,Math.floor(video.videoWidth*ratio/2)*2);canvas.height=Math.max(2,Math.floor(video.videoHeight*ratio/2)*2);
+  const ctx=canvas.getContext('2d');if(!ctx)throw Error('映像処理不可');
+  const source=audio.createMediaElementSource(video),dest=audio.createMediaStreamDestination();source.connect(dest);
+  stream=canvas.captureStream(24);dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+  const bits=Math.min(1500000,Math.floor(22*1024*1024*8/video.duration)-96000);
+  if(bits<150000)throw Error('動画を短くしてください');
+  recorder=new MediaRecorder(stream,{mimeType:format(),videoBitsPerSecond:bits,audioBitsPerSecond:96000});
+  const chunks=[];let total=0;
+  const result=new Promise((resolve,reject)=>{
+    const fail=message=>{reject(Error(message));if(recorder.state!=='inactive')recorder.stop();};
+    recorder.ondataavailable=e=>{if(e.data.size){total+=e.data.size;chunks.push(e.data);if(total>LIMIT)fail('25MBを超えました。動画を短くしてください');}};
+    recorder.onerror=()=>fail('圧縮失敗');
+    recorder.onstop=()=>resolve(new Blob(chunks,{type:'video/mp4'}));
+    video.onended=()=>{if(recorder.state!=='inactive')recorder.stop();};
+    signal.addEventListener('abort',()=>fail('中止しました'),{once:true});
+    timeout=setTimeout(()=>fail('処理時間超過'),(video.duration+30)*1000);
+  });
+  result.catch(()=>{});
+  const draw=()=>{if(video.readyState>=2)ctx.drawImage(video,0,0,canvas.width,canvas.height);onProgress(Math.min(99,Math.floor(video.currentTime/video.duration*100)));if(!video.ended&&!signal.aborted)frame=requestAnimationFrame(draw);};
+  recorder.start(1000);await video.play();draw();
+  const blob=await result;if(signal.aborted||!blob.size||blob.size>LIMIT)throw Error('圧縮結果が無効です');
+  const probe=document.createElement('video'),out=URL.createObjectURL(blob);
+  try{await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('出力確認失敗')),10000);probe.onloadedmetadata=()=>{clearTimeout(timer);if(!probe.videoWidth||Math.abs(probe.duration-video.duration)>2)reject(Error('出力の長さが不一致'));else resolve();};probe.onerror=()=>{clearTimeout(timer);reject(Error('出力再生不可'));};probe.src=out;});}finally{URL.revokeObjectURL(out);}
+  onProgress(100);return new File([blob],file.name.replace(/\.[^.]+$/,'')+'-web.mp4',{type:'video/mp4'});
+ }finally{clearTimeout(timeout);cancelAnimationFrame(frame);video.pause();if(recorder&&recorder.state!=='inactive')recorder.stop();stream?.getTracks().forEach(t=>t.stop());await audio.close().catch(()=>{});URL.revokeObjectURL(url);}
+}
+window.GalleryCompressV2={supported,compress};
+})();</script></head><body><main><h1>ギャラリー管理 V6</h1><p>編集・削除対応版（実際の公開投稿を変更します）</p><p>写真・動画を選んで、まとめて投稿できます。</p><section><h2>管理者認証</h2><p><small>対象リポジトリ専用の fine-grained access token を入力してください。認証情報は端末の保存領域に記録しません。</small></p><label>認証キー<input id="adminToken" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"></label><button id="adminLogin" type="button">認証する</button><button id="adminLogout" type="button" hidden>ログアウト</button><p id="authStatus" role="status">未認証</p></section><section id="postForm" hidden><h2>新規投稿</h2><label>写真を追加<input id="files" type="file" accept="image/*" multiple></label><label>動画を追加<input id="videos" type="file" accept="video/*" multiple></label><button id="clearFiles" type="button">選択をクリア</button><div id="preview" class="post-grid" aria-live="polite"></div><label>撮影日<input id="shotDate" type="date"></label><label>タイトル（任意）<input id="postTitle" maxlength="80" placeholder="例：尼崎でのみぴかちゃん"></label><label>カテゴリー<select id="category"><option value="photo">写真</option><option value="video">動画</option><option value="event">イベント</option></select></label><p><small>写真は自動でJPEGに変換し、動画は対応端末でMP4に圧縮します。公開許可済みの素材のみ使用してください。公式レース映像・配信の転載は禁止です。</small></p><label style="display:flex;gap:8px"><input id="rights" type="checkbox" style="width:auto;margin:4px 0">公開許可・個人情報・映像の権利を確認しました</label><button id="prepare" class="primary" disabled>投稿する（自動圧縮）</button><p id="postStatus" role="status"></p><button id="saveAll" hidden>準備済みファイルをまとめて共有・保存</button><div id="preparedLinks"></div><p><small>投稿後は一般公開されます。撮影日・カテゴリー・タイトルは公開ファイル名に反映されます。</small></p></section><section><h2>動画圧縮について</h2><p>iPhone Safari実機で圧縮・映像・音声を確認済みです。対応ブラウザでは端末内でMP4圧縮できます。3分以内の動画を対象とし、処理中は画面を開いたままにしてください。対応していない場合は端末の動画編集機能をご利用ください。GitHub上の原本は公開される可能性があるため、公開許可のない動画や個人情報を含む原本をアップロードしないでください。</p><a href="https://github.com/mipika-lab/mipika-lab/actions" target="_blank" rel="noopener noreferrer">圧縮処理・検証状況を確認</a></section><section id="managePosts" hidden><h2>既存投稿の管理</h2><div id="published" aria-live="polite">公開ファイルを確認中…</div><button id="reloadPublished" type="button">公開一覧を更新</button><p>公開用ブランチへの投稿は一般公開されます。公開許可を確認してからコミットしてください。削除・変更には管理者認証が必要です。削除後も過去のコミットにファイルが残る場合があります。認証情報は保存しません。</p></section><a href="../index.html#gallery">ギャラリーに戻る</a></main><script>(()=>{"use strict";
+const base="https://api.github.com/repos/mipika-lab/mipika-lab";
+let token="",generation=0;
+async function request(path,method="GET",body,credential=token){
+ if(!credential)throw Error("管理者認証が必要です");
+ const abort=new AbortController();const timer=setTimeout(()=>abort.abort(),120000);let r;try{r=await fetch(path==="/user"?"https://api.github.com/user":base+path,{method,signal:abort.signal,redirect:"error",cache:"no-store",headers:{"Accept":"application/vnd.github+json","Authorization":"Bearer "+credential,"X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ if(!r.ok)throw Error("HTTP "+r.status);return await r.json();}catch(e){throw Error(method+" "+path.split("?")[0]+" : "+(e.name==="AbortError"?"通信タイムアウト":e.message));}finally{clearTimeout(timer);}
+}
+async function login(value){const id=++generation;token="";if(!/^github_pat_[A-Za-z0-9_]+$/.test(value))throw Error("対象リポジトリ専用の fine-grained token を使用してください");const user=await request("/user","GET",undefined,value);if(user.login.toLowerCase()!=="mipika-lab")throw Error("管理者アカウントではありません");const repo=await request("","GET",undefined,value);if(repo.full_name.toLowerCase()!=="mipika-lab/mipika-lab"||!repo.permissions?.push)throw Error("書き込み権限がありません");if(id!==generation)throw Error("認証中止");token=value;}
+function logout(){generation++;token="";}
+const descriptor=n=>typeof n==="string"&&/^[^\\/]+\.mp4\.json$/i.test(n);
+const valid=n=>typeof n==="string"&&n.length<240&&!/[\\/\x00-\x1f]/.test(n)&&/\.(jpe?g|png|webp|gif|avif|mp4|mov|webm|m4v)$/i.test(n);
+async function b64(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(",")[1]);r.onerror=()=>reject(Error("ファイル読み込み失敗"));r.readAsDataURL(file);});}
+async function uploadBlob(path,body,credential,progress){
+ return new Promise((resolve,reject)=>{
+ const x=new XMLHttpRequest();x.open("POST",base+path);x.timeout=120000;
+ x.setRequestHeader("Accept","application/vnd.github+json");x.setRequestHeader("Authorization","Bearer "+credential);x.setRequestHeader("X-GitHub-Api-Version","2022-11-28");x.setRequestHeader("Content-Type","application/json");
+ x.upload.onprogress=e=>{if(e.lengthComputable)progress(Math.round(100*e.loaded/e.total));};
+ x.onload=()=>{if(x.status<200||x.status>=300){reject(Error("動画送信 HTTP "+x.status));return;}try{const b=JSON.parse(x.responseText);if(!/^[a-f0-9]{40}$/.test(b.sha))throw Error("応答にSHAなし");resolve(b);}catch(e){reject(e);}};
+ x.onerror=()=>reject(Error("動画送信 XHR 通信エラー"));x.ontimeout=()=>reject(Error("動画送信 XHR タイムアウト"));x.onabort=()=>reject(Error("動画送信中止"));x.send(JSON.stringify(body));
+ });
+}
+// Recover a successful blob write even when Safari loses the HTTP response.
+async function blobSHA(file){
+ const header=new TextEncoder().encode("blob "+file.size+"\0"), data=new Uint8Array(header.length+file.size);
+ data.set(header);data.set(new Uint8Array(await file.arrayBuffer()),header.length);
+ return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-1",data)),b=>b.toString(16).padStart(2,"0")).join("");
+}
+async function verifiedBlob(file,api,credential,progress){
+ const sha=await blobSHA(file),body={content:await b64(file),encoding:"base64"};
+ if(file.type!=="video/mp4")return api("/git/blobs","POST",body);
+ try{return await uploadBlob("/git/blobs",body,credential,progress);}
+ catch(error){
+  try{const existing=await api("/git/blobs/"+sha);if(existing.sha===sha&&existing.size===file.size)return existing;}catch{}
+  throw error;
+ }
+}
+async function change({files=[],remove=[],rename=[]},progress=()=>{}){
+ const id=generation,credential=token;if(!credential)throw Error("管理者認証が必要です");
+ const api=(...a)=>{if(id!==generation||!token)throw Error("認証終了");return request(a[0],a[1],a[2],credential);};
+ const ref=await api("/git/ref/heads/main"),parent=ref.object.sha,commit=await api("/git/commits/"+parent),listing=await api("/contents/gallery?ref="+parent);
+ const media=new Map(listing.filter(x=>x.type==="file"&&(valid(x.name)||descriptor(x.name))).map(x=>[x.name,x.sha])),tree=[];
+ const all=new Map(listing.filter(x=>x.type==="file").map(x=>[x.name,x.sha]));
+ const removed=new Set();
+ async function partsFor(n){
+  if(!descriptor(n))return null;
+  const raw=await api("/git/blobs/"+media.get(n));
+  if(raw.encoding!=="base64")throw Error("動画情報形式不正");
+  const d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(raw.content.replace(/\s/g,"")),c=>c.charCodeAt(0))));
+  const prefix=n.slice(0,-5)+".part";
+  if(d.version!==1||!Array.isArray(d.parts)||!d.parts.length||d.parts.length>67||d.parts.some((p,i)=>p.name!==prefix+String(i).padStart(3,"0")||all.get(p.name)!==p.sha))throw Error("動画分割情報不一致");
+  return d;
+ }
+ function del(n){tree.push({path:"gallery/"+n,mode:"100644",type:"blob",sha:null});removed.add(n);}
+ for(const n of remove){if(!media.has(n))throw Error("削除対象が見つかりません");const d=await partsFor(n);if(d)for(const p of d.parts)del(p.name);del(n);media.delete(n);}
+ for(const r of rename){
+  if(!media.has(r.from)||!valid(r.to)||media.has(r.to)||media.has(r.to+".json")||r.from===r.to)throw Error("変更対象・ファイル名を確認してください");
+  const d=await partsFor(r.from);
+  if(d){
+   if(!/\.mp4$/i.test(r.to))throw Error("動画形式変更不可");
+   const target=r.to+".json";
+   for(let i=0;i<d.parts.length;i++){const p=d.parts[i],name=r.to+".part"+String(i).padStart(3,"0");if(all.has(name))throw Error("分割名重複");del(p.name);tree.push({path:"gallery/"+name,mode:"100644",type:"blob",sha:p.sha});p.name=name;}
+   const b=await api("/git/blobs","POST",{content:JSON.stringify(d),encoding:"utf-8"});del(r.from);tree.push({path:"gallery/"+target,mode:"100644",type:"blob",sha:b.sha});media.delete(r.from);media.set(target,b.sha);
+  }else{const sha=media.get(r.from);del(r.from);tree.push({path:"gallery/"+r.to,mode:"100644",type:"blob",sha});media.delete(r.from);media.set(r.to,sha);}
+ }
+ let i=0;for(const file of files){if(!valid(file.name)||media.has(file.name)||media.has(file.name+".json")||!file.size||file.size>25*1024*1024)throw Error("ファイル名・容量を確認してください");progress(++i,files.length,"アップロード");if(file.type==="video/mp4"&&file.size>384*1024){
+ const parts=[];for(let offset=0;offset<file.size;offset+=384*1024){
+ const part=file.slice(offset,offset+384*1024),name=file.name+".part"+String(parts.length).padStart(3,"0");
+ if(listing.some(x=>x.name===name))throw Error("分割名が重複");
+ const sha=await blobSHA(part);const b=await api("/git/blobs","POST",{content:await b64(part),encoding:"base64"});if(b.sha!==sha)throw Error("分割データSHA不一致");
+ parts.push({name,size:part.size,sha:b.sha});tree.push({path:"gallery/"+name,mode:"100644",type:"blob",sha:b.sha});progress(i,files.length,"動画分割送信 "+Math.round(100*Math.min(file.size,offset+part.size)/file.size)+"%");
+ }
+ const descriptor=JSON.stringify({version:1,type:"video/mp4",size:file.size,parts});
+ const b=await api("/git/blobs","POST",{content:descriptor,encoding:"utf-8"});
+ media.set(file.name+".json",b.sha);tree.push({path:"gallery/"+file.name+".json",mode:"100644",type:"blob",sha:b.sha});continue;
+ }
+ const b=await verifiedBlob(file,api,credential,p=>progress(i,files.length,"動画送信 "+p+"%"));media.set(file.name,b.sha);tree.push({path:"gallery/"+file.name,mode:"100644",type:"blob",sha:b.sha});}
+ if(!tree.length)throw Error("変更がありません");
+ const manifest=Array.from(media.keys()).sort().map(name=>({name,type:"file",download_url:"./gallery/"+encodeURIComponent(name),...(descriptor(name)?{kind:"chunked-video"}:{})}));
+ tree.push({path:"gallery/manifest.json",mode:"100644",type:"blob",content:JSON.stringify(manifest,null,2)+"\n"});
+ progress(i,files.length,"一覧更新");const t=await api("/git/trees","POST",{base_tree:commit.tree.sha,tree});const c=await api("/git/commits","POST",{message:"Update gallery posts",tree:t.sha,parents:[parent]});progress(i,files.length,"コミット確定");await api("/git/refs/heads/main","PATCH",{sha:c.sha,force:false});progress(i,files.length,"登録確認");const verified=await api("/contents/gallery?ref=main&verify="+Date.now());const actual=new Map(verified.filter(x=>x.type==="file").map(x=>[x.name,x.sha]));for(const file of files){if(actual.get(file.type==="video/mp4"&&file.size>384*1024?file.name+".json":file.name)!==media.get(file.type==="video/mp4"&&file.size>384*1024?file.name+".json":file.name))throw Error("登録確認不一致: "+file.name+"。再投稿前に一覧を確認してください");}for(const entry of tree){if(entry.path!=="gallery/manifest.json"&&entry.sha&&actual.get(entry.path.slice(8))!==entry.sha)throw Error("分割登録確認不一致");}for(const n of removed){if(actual.has(n))throw Error("削除確認不一致");}return c.sha;
+}
+window.GalleryAdminAPI={login,logout,authorized:()=>!!token,change};
+})();</script><script>(()=>{"use strict";
+const $=id=>document.getElementById(id),input=$("files"),preview=$("preview"),rights=$("rights"),prepare=$("prepare"),save=$("saveAll"),links=$("preparedLinks"),api=window.GalleryAdminAPI,status=$("postStatus");
+let urls=[],files=[],ready=[],busy=false,controller=null,revision=0;
+const limit=25*1024*1024;
+$("shotDate").value=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+function url(f){const u=URL.createObjectURL(f);urls.push(u);return u;}
+function sync(){prepare.disabled=busy||!files.length||!rights.checked||!api.authorized();for(const id of ["files","videos","clearFiles","shotDate","postTitle","category","rights","adminLogout"])$(id).disabled=busy;save.hidden=!ready.length||busy||!navigator.canShare?.({files:ready});}
+function reset(){revision++;controller?.abort();ready=[];links.replaceChildren();status.textContent="";sync();}
+function render(){urls.forEach(URL.revokeObjectURL);urls=[];preview.replaceChildren();for(const f of files){const box=document.createElement("figure"),el=document.createElement(f.type.startsWith("video/")?"video":"img"),caption=document.createElement("figcaption");el.src=url(f);if(el.tagName==="VIDEO"){el.controls=true;el.playsInline=true;el.preload="metadata";}else el.alt=f.name;caption.textContent=f.name+" | "+(f.size/1048576).toFixed(1)+" MB";const remove=document.createElement("button");remove.type="button";remove.textContent="取り消し";remove.onclick=()=>{if(busy)return;reset();files.splice(files.indexOf(f),1);rights.checked=false;render();sync();};box.append(el,caption,remove);preview.append(box);}}
+function addFiles(picker){reset();files.push(...Array.from(picker.files));picker.value="";rights.checked=false;render();sync();}input.onchange=()=>addFiles(input);$("videos").onchange=()=>addFiles($("videos"));$("clearFiles").onclick=()=>{reset();files=[];rights.checked=false;render();sync();};rights.onchange=()=>{if(!rights.checked)reset();sync();};
+for(const id of ["shotDate","postTitle","category"])$(id).addEventListener("change",reset);
+const auth=$("authStatus"),login=$("adminLogin"),logout=$("adminLogout"),key=$("adminToken");function authUI(){const ok=api.authorized();$("postForm").hidden=!ok;$("managePosts").hidden=!ok;logout.hidden=!ok;login.hidden=ok;key.hidden=ok;sync();}login.onclick=async()=>{login.disabled=true;try{await api.login(key.value.trim());auth.textContent="管理者認証済み";authUI();$("reloadPublished").click();}catch(e){auth.textContent=e.message;}finally{key.value="";login.disabled=false;}};logout.onclick=()=>{if(busy)return;api.logout();reset();files=[];render();rights.checked=false;auth.textContent="ログアウトしました";authUI();};authUI();
+async function photo(f){const img=new Image(),u=URL.createObjectURL(f);try{img.src=u;await img.decode();const canvas=document.createElement("canvas"),s=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));canvas.width=Math.max(1,Math.round(img.naturalWidth*s));canvas.height=Math.max(1,Math.round(img.naturalHeight*s));const ctx=canvas.getContext("2d");if(!ctx)throw Error("画像変換不可");ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);const b=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.82));if(!b)throw Error("画像変換失敗");return b;}finally{URL.revokeObjectURL(u);}}
+function addLink(f){const a=document.createElement("a");a.href=url(f);a.download=f.name;a.textContent=f.name+" を保存（"+(f.size/1048576).toFixed(2)+" MB）";links.append(a);}
+prepare.onclick=async()=>{if(busy||!rights.checked||!files.length||!api.authorized())return;reset();const rev=revision,date=$("shotDate").value;if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){status.textContent="撮影日を選択してください";return;}const category=$("category").value,title=$("postTitle").value.trim().replace(/[^\p{L}\p{N}_-]+/gu,"_").slice(0,40),batch=Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>x.toString(16).padStart(2,"0")).join("");busy=true;controller=new AbortController();sync();try{for(let i=0;i<files.length;i++){if(rev!==revision)return;const f=files[i];status.textContent=(i+1)+"/"+files.length+" 件を準備中";let blob,ext,type;if(f.type.startsWith("image/")){blob=await photo(f);ext="jpg";type="image/jpeg";}else if(f.type.startsWith("video/")){if(!window.GalleryCompressV2?.supported())throw Error("動画圧縮非対応です。対応ブラウザをご利用ください");blob=await window.GalleryCompressV2.compress(f,controller.signal,n=>{if(rev===revision)status.textContent=(i+1)+"/"+files.length+" 件｜動画圧縮 "+n+"%";});ext="mp4";type="video/mp4";}else throw Error("未対応のファイル形式");if(rev!==revision)return;if(!blob.size||blob.size>limit)throw Error("投稿容量上限超過");const out=new File([blob],[date,category==="event"?"event":type.startsWith("video/")?"video":"photo",title,batch,String(i+1).padStart(3,"0")].filter(Boolean).join("_")+"."+ext,{type});ready.push(out);addLink(out);}status.textContent="公開処理中…";await api.change({files:ready},(i,n,stage)=>{status.textContent=stage+" "+i+"/"+n+" 件";});status.textContent=ready.length+"件の投稿を登録しました。公開サイトへの配信には時間差があります。";files=[];ready=[];links.replaceChildren();rights.checked=false;render();$("reloadPublished").click();}catch(e){if(rev===revision){ready=[];links.replaceChildren();status.textContent="投稿未確認："+e.message;}}finally{busy=false;controller=null;sync();}};
+save.onclick=async()=>{if(!ready.length||!rights.checked)return;try{await navigator.share({files:ready,title:"みぴか研究所 ギャラリー"});}catch(e){if(e.name!=="AbortError")status.textContent="まとめて共有できません。個別保存リンクをご利用ください。";}};
+window.addEventListener("pagehide",()=>{api.logout();controller?.abort();urls.forEach(URL.revokeObjectURL);});sync();
+})();</script><script>
+(()=>{"use strict";
+const root=document.getElementById("published"),button=document.getElementById("reloadPublished"),api=window.GalleryAdminAPI;
+let revision=0,working=false;
+const status=document.createElement("p");status.setAttribute("role","status");root.before(status);
+const valid=/\.(jpe?g|png|webp|gif|avif|mp4|mov|webm|m4v)(?:\.json)?$/i;
+async function refresh(){
+ const id=++revision;if(!api.authorized()){root.replaceChildren();return;}
+ root.textContent="投稿一覧を確認中…";
+ try{
+ const r=await fetch("https://api.github.com/repos/mipika-lab/mipika-lab/contents/gallery?ref=main&v="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("一覧取得 HTTP "+r.status);
+ const all=await r.json();if(id!==revision||!api.authorized())return;
+ root.replaceChildren();const items=all.filter(x=>x.type==="file"&&valid.test(x.name)&&!/[\\/]/.test(x.name)).sort((a,b)=>b.name.localeCompare(a.name));
+ const count=document.createElement("p");count.textContent=items.length+"件";root.append(count);
+ for(const item of items){
+ const row=document.createElement("article");row.style.cssText="border-top:1px solid #dfcdbd;padding:12px 0";
+ const name=item.name.replace(/\.mp4\.json$/i,".mp4"),isVideo=/\.(mp4|mov|webm|m4v)$/i.test(name);
+ const match=/^(\d{4}-\d{2}-\d{2})_(photo|video|event)_(?:(.*?)_)?([a-f0-9]{12})_(\d{3,})\.[^.]+$/i.exec(name);
+ const caption=document.createElement("p");caption.textContent=(isVideo?"動画｜":"写真｜")+(match?(match[3]||"タイトルなし").replace(/_/g," ")+"｜"+match[1]:name);row.append(caption);
+ if(!isVideo){const img=document.createElement("img");img.src=item.download_url;img.loading="lazy";img.alt=caption.textContent;img.style.cssText="max-height:140px;max-width:100%;object-fit:contain";row.append(img);}
+ const edit=document.createElement("button"),del=document.createElement("button");edit.type=del.type="button";edit.textContent="タイトル・撮影日を編集";del.textContent="削除";del.style.background="#a83e49";
+ edit.onclick=()=>{
+ if(working||!api.authorized())return;
+ const form=document.createElement("div"),date=document.createElement("input"),title=document.createElement("input"),category=document.createElement("select"),save=document.createElement("button"),cancel=document.createElement("button");
+ date.type="date";date.value=match?.[1]||new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ title.placeholder="タイトル";title.maxLength=80;title.value=match?.[3]?.replace(/_/g," ")||"";
+ for(const [v,t] of [[isVideo?"video":"photo",isVideo?"動画":"写真"],["event","イベント"]]){const o=document.createElement("option");o.value=v;o.textContent=t;category.append(o);}category.value=match?.[2]==="event"?"event":isVideo?"video":"photo";
+ save.textContent="変更を保存";cancel.textContent="キャンセル";save.type=cancel.type="button";
+ const label=(t,e)=>{const l=document.createElement("label");l.textContent=t;l.append(e);return l;};form.append(label("撮影日",date),label("タイトル",title),label("カテゴリー",category),save,cancel);edit.disabled=true;row.append(form);
+ cancel.onclick=()=>{form.remove();edit.disabled=false;};save.onclick=async()=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(date.value))return;
+ const suffix=match?match[4]+"_"+match[5]:Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>x.toString(16).padStart(2,"0")).join("")+"_001";
+ const t=title.value.trim().replace(/[^\p{L}\p{N}_-]+/gu,"_").slice(0,40);const target=[date.value,category.value,t,suffix].filter(Boolean).join("_")+name.slice(name.lastIndexOf("."));
+ if(target===name){form.remove();edit.disabled=false;return;}
+ await mutate({rename:[{from:item.name,to:target}]},"変更");};};
+ del.onclick=()=>{if(working||!api.authorized())return;if(confirm("この投稿を公開一覧から削除しますか？ 過去のGit履歴には残る場合があります。"))mutate({remove:[item.name]},"削除");};
+ row.append(edit,del);root.append(row);
+ }
+ }catch(e){if(id===revision)root.textContent=e.message;}
+}
+async function mutate(change,label){if(working||!api.authorized())return;working=true;const prepare=document.getElementById("prepare");if(prepare.disabled&&document.getElementById("adminLogout").disabled){working=false;return;}const lock=document.getElementById("adminLogout");lock.disabled=true;prepare.disabled=true;root.querySelectorAll("button").forEach(b=>b.disabled=true);button.disabled=true;status.textContent=label+"処理中…";try{await api.change(change);status.textContent=label+"完了。公開サイトへの配信には時間差があります。";}catch(e){status.textContent=label+"未確認："+e.message;}finally{working=false;lock.disabled=false;button.disabled=false;document.getElementById("rights").dispatchEvent(new Event("change"));await refresh();}}
+button.onclick=refresh;
+})();
+</script></body></html>
