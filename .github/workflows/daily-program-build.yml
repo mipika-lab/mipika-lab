@@ -107,6 +107,8 @@ jobs:
                   groups.setdefault(d["venue"],Counter())[str(d.get("meeting_day"))]+=1
               print("MEETING_LABELS",day,json.dumps({v:dict(c) for v,c in sorted(groups.items())}))
           PY
+      - name: Audit unclassified meeting days
+        run: python scripts/audit_meeting_unknown.py "$TARGET_ISO"
       - name: Acquire target program and validate
         id: program
         run: |
