@@ -58,10 +58,30 @@ jobs:
           for day in available:
               subprocess.run(["python","scripts/collect_results.py","--start",str(day),"--end",str(day),"--venue","0","--quarantine-incomplete"],check=True)
           PY
-      - name: Import recent completed results
+      - name: Import cached historical and recent completed results
         continue-on-error: true
+        timeout-minutes: 40
         run: |
-          python -c 'import datetime as d,subprocess; today=d.datetime.now(d.timezone(d.timedelta(hours=9))).date(); subprocess.check_call(["python","scripts/collect_results.py","--start",str(today-d.timedelta(days=14)),"--end",str(today-d.timedelta(days=1)),"--venue","0","--allow-download","--quarantine-incomplete"])'
+          python -u - <<'PY'
+          import datetime as d, subprocess
+          from pathlib import Path
+          today=d.datetime.now(d.timezone(d.timedelta(hours=9))).date()
+          cache=Path(".local/k-archives")
+          failures=[]
+          for i in range(1,366):
+              day=today-d.timedelta(days=i)
+              if i>14 and not (cache/day.strftime("k%y%m%d.lzh")).exists():
+                  continue
+              print("Import",day,flush=True)
+              args=["python","scripts/collect_results.py","--start",str(day),"--end",str(day),"--venue","0","--quarantine-incomplete"]
+              if i<=14:
+                  args.append("--allow-download")
+              if subprocess.run(args).returncode:
+                  failures.append(str(day))
+          print("Failed dates:",failures,flush=True)
+          if failures:
+              raise SystemExit(1)
+          PY
       - name: Import today's completed archive when available
         if: env.TARGET_ISO != ''
         continue-on-error: true
