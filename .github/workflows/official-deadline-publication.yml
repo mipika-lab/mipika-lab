@@ -1,12 +1,10 @@
 name: Official deadline and cancellation publication
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '*/15 0-13 * * *'
 permissions:
   contents: write
 concurrency:
-  group: official-deadline-publication
+  group: official-race-data-publication
   cancel-in-progress: false
 jobs:
   collect:

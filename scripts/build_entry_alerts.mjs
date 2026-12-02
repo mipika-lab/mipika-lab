@@ -5,7 +5,7 @@ import {fileURLToPath} from "node:url";
 import {entryEvent} from "./entry-alerts.mjs";
 export function buildAlerts({date,deadlines,snapshots,now=Date.now()}){
  const midnight=Date.parse(date+"T00:00:00+09:00"),collected=Date.parse(deadlines.collected_at);
- if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(midnight)||deadlines.date!==date||!Number.isFinite(collected)||now-collected<0||now-collected>300000||now<midnight||now>=midnight+86400000)throw Error("invalid or stale deadlines");
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(midnight)||deadlines.date!==date||!Number.isFinite(collected)||now-collected<0||now-collected>900000||now<midnight||now>=midnight+86400000)throw Error("invalid or stale deadlines");
  const latest=new Map();
  for(const d of snapshots){
   if(d.schema_version!==1||d.date!==date||d.source!=="official_pre_race"||!Number.isInteger(d.venue)||d.venue<1||d.venue>24||!Number.isInteger(d.race)||d.race<1||d.race>12)continue;
