@@ -21,7 +21,16 @@ class CoverageTest(unittest.TestCase):
     def test_retry_skips_complete_and_far_races(self):
         rows=[row(1,1,"12:05"),row(2,1,"12:10"),row(3,1,"12:20")]
         with patch.object(c,"exhibition_status",side_effect=["complete","pending"]):
-            self.assertEqual(c.select_targets(rows,DAY,NOW,weather=False),rows[1:2])
+            self.assertEqual(c.select_targets(rows,DAY,NOW,weather=False),rows[:2])
+    def test_late_order_recheck(self):
+        rows=[row(1,1,"12:04"),row(2,1,"12:06"),row(3,1,"11:59")]
+        with patch.object(c,"exhibition_status",return_value="complete"):
+            self.assertEqual(c.select_targets(rows,DAY,NOW,weather=False),rows[:1])
+    def test_order_change_does_not_reuse_old_st(self):
+        previous=dict(status="order_only",order=[1,2,3,4,5,6],st_by_lane={"1":".12"})
+        current=dict(status="order_only",order=[1,2,6,3,4,5],st_by_lane={"6":".05"})
+        self.assertEqual(c.merge_entry(previous,current),current)
+        self.assertEqual(c.merge_entry(previous,dict(status="unverified",order=None)),previous)
     def test_completed_second_race_skipped(self):
         rows=[row(1,1,"12:05"),row(1,2,"12:14"),row(1,3,"11:59")]
         with patch.object(c,"exhibition_status",return_value="complete"):
