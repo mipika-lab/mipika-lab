@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import vm from "node:vm";
+const h=readFileSync(new URL("../race-board.html",import.meta.url),"utf8");
+const start=h.indexOf("function coverageText("),end=h.indexOf("async function loadCoverage",start);
+assert(start>=0&&end>start);
+const ctx=vm.createContext({});
+vm.runInContext(h.slice(start,end),ctx);
+const run=v=>{ctx.v=v;return vm.runInContext("coverageText(v)",ctx)};
+const sample={schedule_status:"parsed",complete:5,times_only:1,pending:2,missed:3,cancelled:1};
+assert.equal(run(sample),"展示 6/11R｜進入確認 5｜待ち 2｜未取得 3｜中止 1");
+assert.equal(run({...sample,schedule_status:"unverified"}),"");
+assert.equal(run({...sample,complete:20}),"");
+assert.equal(run({...sample,missed:-1}),"");
+assert.equal(run(null),"");
+console.log("PASS exhibition coverage summary");
+
+const label=(v,r,cancelled,verified)=>{Object.assign(ctx,{v,r,cancelled,verified});return vm.runInContext("raceCoverageLabel(v,r,cancelled,verified)",ctx)};
+const report={...sample,races:{"1":"complete","2":"times_only","3":"pending","4":"missed","5":"cancelled"}};
+assert.equal(label(report,1,false,true),"展示・進入済");
+assert.equal(label(report,2,false,true),"展示済");
+assert.equal(label(report,3,false,true),"展示待ち");
+assert.equal(label(report,4,false,true),"展示未取得");
+assert.equal(label(report,5,true,true),"中止");
+assert.equal(label(report,5,false,true),"展示未確認");
+assert.equal(label(report,1,false,false),"展示未確認");
+assert.equal(label(null,1,false,true),"展示未確認");
+console.log("PASS individual race exhibition labels");

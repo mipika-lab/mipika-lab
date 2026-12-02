@@ -18,6 +18,12 @@ class CoverageTest(unittest.TestCase):
         rows=[row(1,1,"12:05"),row(1,2,"12:14"),row(1,3,"11:59")]
         with patch.object(c,"exhibition_status",return_value="complete"):
             self.assertEqual(c.select_targets(rows,DAY,NOW),rows[:1])
+    def test_per_race_counts_agree(self):
+        rows=[row(1,1,"12:05"),row(1,2,"12:14"),row(1,3,None,"cancelled")]
+        with patch.object(c,"exhibition_status",side_effect=["complete","times_only","cancelled"]):
+            result=c.venue_coverage(rows,DAY,NOW,"parsed")
+        self.assertEqual(result["races"],{"1":"complete","2":"times_only","3":"cancelled"})
+        self.assertEqual((result["complete"],result["times_only"],result["cancelled"]),(1,1,1))
     def test_missing_past_race_not_backdated(self):
         self.assertEqual(c.exhibition_status(row(1,1,"11:59"),DAY,NOW),"missed")
 if __name__=="__main__":unittest.main()
