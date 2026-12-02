@@ -37,6 +37,8 @@ def run(source,day,root,cycles_path=None):
             if any(type(v) is not int or not 1<=v<=15 for v in calendars[venue].values()):
                 raise ValueError("invalid meeting day")
     roster_path=root/"racer-sex.json"
+    if not roster_path.exists():
+        roster_path=Path(__file__).resolve().parent.parent/"data"/"metadata"/"racer-sex.json"
     roster=json.loads(roster_path.read_text(encoding="utf-8")) if roster_path.exists() else None
     if roster is not None and (not isinstance(roster,dict) or any(not isinstance(k,str) or len(k)!=4 or not k.isdigit() or type(v) is not int or v not in (1,2) for k,v in roster.items())):
         raise ValueError("invalid racer sex roster")
