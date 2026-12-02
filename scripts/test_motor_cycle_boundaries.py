@@ -1,6 +1,6 @@
 import datetime as dt
 import unittest
-from build_analysis import motor_summary
+from build_analysis import motor_summary, data_rating
 
 class MotorCycleTests(unittest.TestCase):
     def test_boundaries(self):
@@ -16,6 +16,16 @@ class MotorCycleTests(unittest.TestCase):
         result=motor_summary([],dt.date(2026,5,11),dt.date(2026,12,2))
         self.assertEqual(result["history_count"],0)
         self.assertEqual(result["ai_rating"]["status"],"insufficient_samples")
+
+    def test_rating_evidence(self):
+        stats=dict(classified=20,exhibition_samples=20,top2=50,average_exhibition_rank=3)
+        adjusted=dict(samples=20,mean_top2_residual=.1)
+        r=data_rating(stats,stats,adjusted,[{"_exhibition_rank":3}]*20)
+        self.assertEqual(r["status"],"provisional")
+        self.assertEqual(r["adjusted_top2_delta"],10)
+        self.assertEqual(r["individual_foot_status"],"not_measured")
+        self.assertIsNone(r["stretch"])
+        self.assertEqual(r["exhibition_rank_sd"],0)
 
 if __name__=="__main__":
     unittest.main()
