@@ -79,3 +79,26 @@ console.log("PASS mismatched identity rejected");
  assert.equal(rows["展示前点数"][0],"72.5");
  assert(rows["直線参考"].every(x=>x==="—"));
  console.log("PASS motor rating table with pending and unavailable values");
+
+ // Course analysis must follow actual assumed entry, not fixed lane.
+ const mergeStart=html.indexOf("function mergeAnalysis("),mergeEnd=html.indexOf("async function loadEntries",mergeStart);
+ assert(mergeStart>=0&&mergeEnd>mergeStart);
+ const courseContext=vm.createContext({date,chosen:[1,2,3,4,5,6],methods:["逃げ","差し","まくり","まくり差し","抜き","恵まれ"]});
+ vm.runInContext(html.slice(mergeStart,mergeEnd),courseContext);
+ const summary=(wins,unknown=0)=>({starts:10,classified:10,wins,patterns:{attribution:"race_winner_not_direct_attack",winning_methods:{"逃げ":wins},loss_by_winner_course:{"3":{"まくり":2}},unknown_outcomes:unknown},recent_finishes:[{date:"2026-11-30",finish:1},{date:"2026-11-29",finish:3},{date:"2026-12-01",finish:2}]});
+ courseContext.program=[{lane:1,registration:"5001",motor_number:10},{lane:2,registration:"5002",motor_number:11}];
+ courseContext.analysis={entries:courseContext.program.map(e=>({...e,courses:{"1":summary(6),"2":{...summary(0),recent_finishes:[{date:"2026-11-29",finish:5}]}}}))};
+ let merged=vm.runInContext("mergeAnalysis(program,analysis)",courseContext);
+ assert.equal(merged[0].course_escape_rate,60);
+ assert.equal(merged[0].loss_3,"2回 / 20.0%");
+ assert.equal(merged[0].recent_0,"1");
+ assert.equal(merged[0].recent_2,undefined);
+ assert.equal(merged[1].course_escape_rate,undefined);
+ courseContext.chosen=[2,1,3,4,5,6];
+ merged=vm.runInContext("mergeAnalysis(program,analysis)",courseContext);
+ assert.equal(merged[0].recent_0,"5");
+ assert.equal(merged[0].course_escape_rate,undefined);
+ assert.equal(merged[1].course_escape_rate,60);
+ courseContext.analysis.entries[1].courses["1"].patterns.unknown_outcomes=1;
+ assert.equal(vm.runInContext("mergeAnalysis(program,analysis)",courseContext)[1].course_escape_rate,undefined);
+ console.log("PASS course-dependent escape rates and recent finishes");
