@@ -137,6 +137,10 @@ jobs:
               const analysis={schema_version:1,date,venue:13,race:1,history_start:'2025-12-01',history_end_exclusive:date,available_result_days:365,course_basis:'actual_result_course',entries:program.entries.map(e=>({...e,courses:Object.fromEntries(Array.from({length:6},(_,i)=>[String(i+1),summary]))}))};
               await detail.route('**/data/programs/20261201/13-01.json',r=>r.fulfill({json:program}));
               await detail.route('**/data/analysis/20261201/13-01.json',r=>r.fulfill({json:analysis}));
+              await detail.route('**/data/deadlines/20261201.json',r=>r.fulfill({json:{date,collected_at:date+'T09:00:00+09:00',venues:{13:{status:'parsed',races:{1:'11:00'},cancelled_races:[]}}}}));
+              await detail.route('**/data/exhibition/20261201/13-01.json',r=>r.fulfill({status:404}));
+              await detail.route('**/data/exhibition-recovered/20261201/13-01.json',r=>r.fulfill({status:404}));
+              await detail.route('**/data/exhibition-partial/20261201/13-01.json',r=>r.fulfill({json:{schema_version:1,date,venue:13,race:1,source:'official_post_deadline',observed_at:date+'T12:00:00+09:00',entries:program.entries.map((e,i)=>({...e,exhibition_time:i===3?null:6.75+i/100}))}}));
               await detail.goto('http://localhost:8765/race-detail.html?date=2026-12-01&venue=13&race=1');
               await detail.waitForFunction(()=>document.querySelector('#data .finish-first'));
               assert.equal(await detail.locator('#basicData .racer-name').count(),6);
@@ -148,6 +152,11 @@ jobs:
               assert.equal(await detail.locator('#data .finish-third').count(),6);
               assert.ok(await detail.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Race detail horizontal overflow');
               console.log('PASS race detail navigation, finishes and layout',viewport);
+              await detail.waitForFunction(()=>document.querySelector('#exhibitionTimes')?.textContent.includes('5/6艇'));
+              assert.equal(await detail.locator('#exhibitionRows tr').count(),6);
+              assert.equal(await detail.locator('#exhibitionRows tr').nth(3).locator('td').last().textContent(),'—');
+              assert.equal(await detail.locator('#exhibitionRows .ex-best').count(),0);
+              assert.match(await detail.locator('#aiRatingStatus').textContent(),/評価未使用/);
               await detail.close();
               const board=await browser.newPage({viewport});
               board.on('pageerror',e=>failures.push('Race board: '+e.message));
