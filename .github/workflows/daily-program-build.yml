@@ -74,10 +74,28 @@ jobs:
               raise SystemExit(1)
           PY
       - name: Import today's completed archive when available
-        if: env.TARGET_ISO != ''
-        continue-on-error: true
         run: |
-          python -c 'import datetime as d,os,sys,json; from pathlib import Path; sys.path.insert(0,"scripts"); from collect_results import acquire,unpack,atomic; from parse_results import parse; today=d.datetime.now(d.timezone(d.timedelta(hours=9))).date(); target=d.date.fromisoformat(os.environ["TARGET_ISO"]); exec("if target > today:\n p=acquire(today,Path(\".local/k-archives\"))\n records=parse(unpack(p,today),str(today))\n for (v,r),record in records.items(): atomic(Path(\".local/results\")/today.strftime(\"%Y%m%d\")/f\"{v:02}-{r:02}.json\",(json.dumps(record,ensure_ascii=False)+\"\\n\").encode())")'
+          python - <<'PY'
+          import datetime as d, sys, json
+          from pathlib import Path
+          sys.path.insert(0,"scripts")
+          from collect_results import acquire, unpack, atomic
+          from parse_results import parse
+          from urllib.error import HTTPError
+          today=d.datetime.now(d.timezone(d.timedelta(hours=9))).date()
+          # Never retain a potentially partial current-day archive in the historical cache.
+          try:
+              p=acquire(today,Path(".local/current-k-archive"))
+          except HTTPError as e:
+              if e.code not in (404,410): raise
+              print("::notice::Today's final archive not published; completed-day import will retry tomorrow")
+          else:
+              rejected=[]
+              records=parse(unpack(p,today),str(today),rejected)
+              for (v,r),record in records.items():
+                  atomic(Path(".local/results")/today.strftime("%Y%m%d")/f"{v:02}-{r:02}.json",(json.dumps(record,ensure_ascii=False)+"\n").encode())
+              print("Current-day result cards:",len(records),"quarantined:",len(rejected))
+          PY
       - name: Build all-venue result coverage report
         if: always()
         run: python scripts/build_result_coverage.py
