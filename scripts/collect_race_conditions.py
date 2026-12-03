@@ -147,11 +147,7 @@ def venue_coverage(rows,day,now,schedule_status):
         races[str(row["race"])]=status
     return dict(schedule_status=schedule_status,**counts,races=races)
 
-def main():
-    day=dt.datetime.now(JST).date().isoformat()
-    key=day.replace("-","")
-    d=json.loads(Path(f"data/deadlines/{key}.json").read_text())
-    assert d["date"]==day
+def schedule_rows(d):
     rows=[]
     for k,v in d["venues"].items():
         if v.get("status")!="parsed" or v.get("cancellation_check_error"):continue
@@ -159,6 +155,35 @@ def main():
             deadline=v.get("races",{}).get(str(n))
             cancelled=n in v.get("cancelled_races",[])
             if cancelled or deadline:rows.append(dict(venue=int(k),race=n,deadline=deadline,status="cancelled" if cancelled else "scheduled"))
+    return rows
+
+def recover_and_report(day,d,rows,limit=8):
+    key=day.replace("-","")
+    now=dt.datetime.now(JST)
+    missed=[r for r in rows if exhibition_status(r,day,now)=='missed']
+    missed.sort(key=lambda r:r['deadline'],reverse=True)
+    with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(lambda r:recover_missed(r,day),[r for r in missed if not Path(f"data/exhibition-recovered/{key}/{r['venue']:02}-{r['race']:02}.json").exists()][:limit]))
+    now=dt.datetime.now(JST)
+    coverage={}
+    for k in range(1,25):
+        v=d["venues"].get(str(k),{})
+        status=v.get("status","unverified")
+        coverage[str(k)]=venue_coverage([r for r in rows if r["venue"]==k],day,now,status if not v.get("cancellation_check_error") else "unverified")
+        c=coverage[str(k)]
+        c["recovered_races"]=[int(n) for n,state in c["races"].items() if state=="missed" and Path(f"data/exhibition-recovered/{key}/{k:02}-{int(n):02}.json").is_file()]
+        c["recovered"]=len(c["recovered_races"])
+    report=Path(f"data/exhibition-coverage/{key}.json")
+    report.parent.mkdir(parents=True,exist_ok=True)
+    report.write_text(json.dumps(dict(schema_version=1,date=day,observed_at=now.isoformat(),venues=coverage),ensure_ascii=False,indent=2)+"\n")
+    print("Exhibition coverage",json.dumps(coverage),flush=True)
+    return coverage
+
+def main():
+    day=dt.datetime.now(JST).date().isoformat()
+    key=day.replace("-","")
+    d=json.loads(Path(f"data/deadlines/{key}.json").read_text())
+    assert d["date"]==day
+    rows=schedule_rows(d)
     assert rows
     # Only query the nearest upcoming race per active venue; preserve prior verified observations.
     now=dt.datetime.now(JST)
@@ -180,23 +205,16 @@ def main():
         if round_no<3:
             remaining=start+(round_no+1)*60-time.monotonic()
             if remaining>0:time.sleep(remaining)
-    now=dt.datetime.now(JST)
-    missed=[r for r in rows if exhibition_status(r,day,now)=='missed']
-    missed.sort(key=lambda r:r['deadline'],reverse=True)
-    with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(lambda r:recover_missed(r,day),[r for r in missed if not Path(f"data/exhibition-recovered/{key}/{r['venue']:02}-{r['race']:02}.json").exists()][:8]))
-    now=dt.datetime.now(JST)
-    coverage={}
-    for k in range(1,25):
-        v=d["venues"].get(str(k),{})
-        status=v.get("status","unverified")
-        coverage[str(k)]=venue_coverage([r for r in rows if r["venue"]==k],day,now,status if not v.get("cancellation_check_error") else "unverified")
-        c=coverage[str(k)]
-        c["recovered_races"]=[int(n) for n,state in c["races"].items() if state=="missed" and Path(f"data/exhibition-recovered/{key}/{k:02}-{int(n):02}.json").is_file()]
-        c["recovered"]=len(c["recovered_races"])
-    report=Path(f"data/exhibition-coverage/{key}.json")
-    report.parent.mkdir(parents=True,exist_ok=True)
-    report.write_text(json.dumps(dict(schema_version=1,date=day,observed_at=now.isoformat(),venues=coverage),ensure_ascii=False,indent=2)+"\n")
-    print("Exhibition coverage",json.dumps(coverage),flush=True)
+    recover_and_report(day,d,rows)
+    yesterday=(dt.date.fromisoformat(day)-dt.timedelta(days=1)).isoformat()
+    previous=Path(f"data/deadlines/{yesterday.replace('-','')}.json")
+    if previous.is_file():
+        try:
+            past=json.loads(previous.read_text())
+            if past.get("date")==yesterday:
+                recover_and_report(yesterday,past,schedule_rows(past),limit=8)
+        except (OSError,ValueError,KeyError,TypeError) as exc:
+            print("Previous day recovery unavailable",str(exc),flush=True)
     out=attach_tides(dict(schema_version=1,date=day,races=rows))
     out=attach_official(out)
     dest.parent.mkdir(parents=True,exist_ok=True)
