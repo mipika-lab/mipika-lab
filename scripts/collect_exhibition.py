@@ -122,10 +122,10 @@ def main():
     verify_race_identity(html,d)
     entries=parse(html,d)
     original=None
-    if v==13:
+    if v in (13,18):
         try:
             from collect_original_exhibition_preview_v2 import collect
-            candidate=collect(d["date"],r)
+            candidate=collect(d["date"],r,v)
             stamp=dt.datetime.fromisoformat(candidate["collected_at"])
             if (candidate["date"],candidate["venue"],candidate["race"])==(d["date"],v,r) and now.date()==stamp.astimezone(JST).date() and now<=stamp<deadline and stamp<=dt.datetime.now(JST):
                 original=candidate
