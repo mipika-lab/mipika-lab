@@ -1,6 +1,11 @@
 name: Race weather and reference tide
 on:
   workflow_dispatch:
+    inputs:
+      continuous_minutes:
+        description: 'Manual continuous collection minutes (0 = one cycle, max 330)'
+        type: number
+        default: 300
   schedule:
     - cron: '2-57/5 0-13,22-23 * * *'
   pull_request:
@@ -36,7 +41,7 @@ jobs:
   collect:
     if: github.event_name != 'pull_request' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,26 +51,53 @@ jobs:
           python-version: '3.12'
       - run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - run: pip install beautifulsoup4
-      - name: Refresh shared official deadlines when needed
-        run: python scripts/collect_deadlines.py --date "$(TZ=Asia/Tokyo date +%F)" --max-age-seconds 300
-      - run: python scripts/collect_race_conditions.py
-      - name: Build entry alerts from collected exhibition snapshots
+      - name: Collect and publish each cycle
+        env:
+          CONTINUOUS_MINUTES: ${{ inputs.continuous_minutes || '0' }}
+          PUBLICATION_APPROVED: ${{ vars.OFFICIAL_DATA_PUBLICATION_APPROVED }}
+        shell: bash
         run: |
-          day=$(TZ=Asia/Tokyo date +%F)
-          key=${day//-/}
-          mkdir -p "data/exhibition/$key"
-          if ! node scripts/build_entry_alerts.mjs "$day" "data/deadlines/$key.json" "data/exhibition/$key" "data/entry-alerts/$key.json"; then
-            echo '::warning::Entry alerts unavailable; deadline snapshot not fresh or invalid'
-          fi
-      - if: vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
-        run: |
+          set -euo pipefail
+          minutes="$CONTINUOUS_MINUTES"
+          [[ "$minutes" =~ ^[0-9]+$ ]] && (( minutes <= 330 )) || { echo "Invalid duration"; exit 1; }
+          end=$((SECONDS + minutes * 60))
           git config user.name "mipika-lab automation"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- data/race-conditions/ data/exhibition-coverage/ "data/deadlines/$(TZ=Asia/Tokyo date +%Y%m%d).json"
-          if [ -d data/exhibition ]; then git add -- data/exhibition/; fi
-          if [ -d data/exhibition-recovered ]; then git add -- data/exhibition-recovered/; fi
-          if [ -d data/entry-alerts ]; then git add -- data/entry-alerts/; fi
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -m "Update race weather and reference tide"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          while true; do
+            cycle=$SECONDS
+            git pull --rebase origin main
+            day=$(TZ=Asia/Tokyo date +%F)
+            key=${day//-/}
+            echo "Cycle started: $(TZ=Asia/Tokyo date -Iseconds)"
+            if python scripts/collect_deadlines.py --date "$day" --max-age-seconds 300 && python scripts/collect_race_conditions.py; then
+              mkdir -p "data/exhibition/$key"
+              if ! node scripts/build_entry_alerts.mjs "$day" "data/deadlines/$key.json" "data/exhibition/$key" "data/entry-alerts/$key.json"; then
+                echo "::warning::Entry alerts unavailable"
+              fi
+              if [ "$PUBLICATION_APPROVED" = true ]; then
+                git add -- data/race-conditions/ data/exhibition-coverage/ "data/deadlines/$key.json"
+                for dir in data/exhibition data/exhibition-recovered data/entry-alerts; do
+                  if [ -d "$dir" ]; then git add -- "$dir"; fi
+                done
+                if ! git diff --cached --quiet; then
+                  git commit -m "Update race weather and reference tide"
+                  git pull --rebase origin main
+                  git push origin HEAD:main
+                fi
+              else
+                echo "::warning::Publication disabled; stopping after one cycle"
+                break
+              fi
+            else
+              echo "::error::Collection failed; stopping to preserve diagnostics"
+              exit 1
+            fi
+            if (( minutes == 0 || SECONDS >= end )); then break; fi
+            hour=$(TZ=Asia/Tokyo date +%H)
+            if (( 10#$hour >= 23 || 10#$hour < 7 )); then break; fi
+            delay=$((cycle + 300 - SECONDS))
+            remaining=$((end - SECONDS))
+            if (( delay > remaining )); then delay=$remaining; fi
+            if (( delay > 0 )); then sleep "$delay"; fi
+            if (( SECONDS >= end )); then break; fi
+          done
