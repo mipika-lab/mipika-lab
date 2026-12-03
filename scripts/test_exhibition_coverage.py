@@ -32,6 +32,16 @@ class CoverageTest(unittest.TestCase):
             result=c.venue_coverage(rows,DAY,NOW,"parsed")
         self.assertEqual(result["races"],{"1":"complete","2":"times_only","3":"cancelled"})
         self.assertEqual((result["complete"],result["times_only"],result["cancelled"]),(1,1,1))
+    def test_lap_only_does_not_require_turn(self):
+        rows=[dict(boat=i,lap_time=36+i/10,turn_time=None) for i in range(1,7)]
+        self.assertTrue(c.lap_complete(dict(rows=rows)))
+        rows[0]["lap_time"]=None
+        self.assertFalse(c.lap_complete(dict(rows=rows)))
+        rows[0]["lap_time"]=float("inf")
+        self.assertFalse(c.lap_complete(dict(rows=rows)))
+    def test_lap_duplicate_boat_rejected(self):
+        rows=[dict(boat=1,lap_time=36) for _ in range(6)]
+        self.assertFalse(c.lap_complete(dict(rows=rows)))
     def test_missing_past_race_not_backdated(self):
         self.assertEqual(c.exhibition_status(row(1,1,"11:59"),DAY,NOW),"missed")
 if __name__=="__main__":unittest.main()
