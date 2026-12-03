@@ -81,6 +81,21 @@ jobs:
       - name: Build all-venue result coverage report
         if: always()
         run: python scripts/build_result_coverage.py
+      - name: Accumulate official F/L incidents
+        if: vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
+        run: |
+          set -euo pipefail
+          python scripts/accumulate_fl_incidents.py --self-test
+          git fetch origin main
+          git worktree add --detach "$RUNNER_TEMP/fl-incidents" origin/main
+          python scripts/accumulate_fl_incidents.py --ledger "$RUNNER_TEMP/fl-incidents/data/fl-incidents.json"
+          cd "$RUNNER_TEMP/fl-incidents"
+          git config user.name "mipika-lab automation"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/fl-incidents.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Accumulate verified F/L result incidents"
+          git push origin HEAD:main
       - name: Report historical archive gaps
         if: always()
         run: |
