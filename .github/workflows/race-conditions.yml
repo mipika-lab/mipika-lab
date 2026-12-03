@@ -5,7 +5,7 @@ on:
       continuous_minutes:
         description: 'Manual continuous collection minutes (0 = one cycle, max 330)'
         type: number
-        default: 300
+        default: 0
   schedule:
     - cron: '2-57/5 0-13,22-23 * * *'
   pull_request:
@@ -24,6 +24,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: pip install beautifulsoup4==4.13.4
       - run: node --check race-conditions.js
       - run: node scripts/test_race_wind.cjs
       - run: node scripts/test_official_tide_display.cjs
@@ -32,7 +33,6 @@ jobs:
       - run: python scripts/test_collect_official_tide.py
       - run: python scripts/test_collect_wakamatsu_tide.py
       - run: python -m py_compile scripts/collect_race_conditions.py
-      - run: pip install beautifulsoup4==4.13.4
       - run: python scripts/test_exhibition.py
       - run: python scripts/test_exhibition_weather_bridge.py
       - run: python scripts/test_exhibition_coverage.py
