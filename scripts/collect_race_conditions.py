@@ -128,9 +128,47 @@ def collect(row,day):
         w=parse_weather(html.decode("utf-8"))
         if w and 1<=w["observation_race"]<=n:
             row["water_weather"]=dict(w,date=day,venue=v,requested_race=n,collected_at=dt.datetime.now(JST).isoformat())
+        else:print("Weather unavailable",v,n,"no verified observation in beforeinfo",flush=True)
     except Exception as e:print(v,n,type(e).__name__,flush=True)
     finally:time.sleep(1)
     return row
+
+def collect_result_weather(row,day):
+    """Fallback to the latest completed race's explicitly identified result weather."""
+    v,n=row["venue"],row["race"]
+    key=day.replace("-","")
+    url=f"https://www.boatrace.jp/owpc/pc/race/raceresult?hd={key}&jcd={v:02d}&rno={n}"
+    try:
+        with urlopen(Request(url,headers={"User-Agent":"MipikaLabWeather/1.0"}),timeout=20) as res:
+            if res.geturl()!=url:raise ValueError("redirect")
+            html=res.read(2000001)
+        if len(html)>2000000:raise ValueError("large response")
+        # Result pages link to the same race's program and beforeinfo, rather than themselves.
+        from bs4 import BeautifulSoup
+        from urllib.parse import urlparse,parse_qs
+        soup=BeautifulSoup(html,"html.parser")
+        expected={"hd":[key],"jcd":[f"{v:02d}"],"rno":[str(n)]}
+        for endpoint in ("racelist","beforeinfo"):
+            links=[parse_qs(urlparse(a["href"]).query) for a in soup.select(".tab3 a[href]") if urlparse(a["href"]).path=="/owpc/pc/race/"+endpoint]
+            if len(links)!=1 or any(links[0].get(k)!=val for k,val in expected.items()):raise ValueError("result identity mismatch")
+        w=parse_weather(html.decode("utf-8"),result_race=n)
+        if w is None:raise ValueError("result weather unavailable")
+        row["water_weather"]=dict(w,date=day,venue=v,requested_race=n,collected_at=dt.datetime.now(JST).isoformat())
+        print("Result weather saved",v,n,flush=True)
+    except Exception as exc:print("Result weather unavailable",v,n,str(exc),flush=True)
+    finally:time.sleep(1)
+
+def fill_weather_from_prior(rows,day,now):
+    """Use last known observation only for upcoming races; keep its actual race and timestamp."""
+    for v in range(1,25):
+        group=[r for r in rows if r["venue"]==v and r["status"]!="cancelled"]
+        known=[r["water_weather"] for r in group if r.get("water_weather")]
+        for r in group:
+            if dt.datetime.fromisoformat(day+"T"+r["deadline"]+":00+09:00")<=now:continue
+            candidates=[w for w in known if w.get("date")==day and w.get("venue")==v and 1<=w.get("observation_race",0)<=r["race"]]
+            if candidates:
+                latest=max(candidates,key=lambda w:(w["observation_race"],w["collected_at"]))
+                r["water_weather"]=dict(latest,requested_race=r["race"])
 
 def recover_missed(row,day):
     """Store post-deadline observations separately, never as pre-race evidence."""
@@ -230,6 +268,16 @@ def main():
         if round_no<3:
             remaining=start+(round_no+1)*60-time.monotonic()
             if remaining>0:time.sleep(remaining)
+    now=dt.datetime.now(JST)
+    latest={}
+    for row in rows:
+        if row["status"]=="cancelled":continue
+        if dt.datetime.fromisoformat(day+"T"+row["deadline"]+":00+09:00")<=now:
+            v=row["venue"]
+            if v not in latest or row["race"]>latest[v]["race"]:latest[v]=row
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(lambda r:collect_result_weather(r,day),[r for r in latest.values() if not r.get("water_weather")]))
+    fill_weather_from_prior(rows,day,now)
     recover_and_report(day,d,rows)
     yesterday=(dt.date.fromisoformat(day)-dt.timedelta(days=1)).isoformat()
     previous=Path(f"data/deadlines/{yesterday.replace('-','')}.json")
