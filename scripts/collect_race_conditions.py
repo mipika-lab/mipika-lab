@@ -126,7 +126,7 @@ def collect(row,day):
                 print("Exhibition saved",v,n,flush=True)
         except Exception as e:print("Exhibition unavailable",v,n,type(e).__name__,str(e),flush=True)
         w=parse_weather(html.decode("utf-8"))
-        if w and 1<=w["observation_race"]<=n:
+        if w and 1<=w["observation_race"]<=n and w["observation_race"]>=row.get("water_weather",{}).get("observation_race",0):
             row["water_weather"]=dict(w,date=day,venue=v,requested_race=n,collected_at=dt.datetime.now(JST).isoformat())
         else:print("Weather unavailable",v,n,"no verified observation in beforeinfo",flush=True)
     except Exception as e:print(v,n,type(e).__name__,flush=True)
@@ -261,7 +261,7 @@ def main():
     start=time.monotonic()
     for round_no in range(4):
         now=dt.datetime.now(JST)
-        targets=select_targets(rows,day,now,weather=round_no==0)
+        targets=select_targets(rows,day,now,weather=True)
         print("Exhibition targets",round_no,len(targets),[(r["venue"],r["race"],r["deadline"]) for r in targets],flush=True)
         with ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(lambda r:collect(r,day),targets))
         if not targets and not any(r["status"]!="cancelled" and dt.datetime.fromisoformat(day+"T"+r["deadline"]+":00+09:00")>now for r in rows):break
@@ -270,13 +270,19 @@ def main():
             if remaining>0:time.sleep(remaining)
     now=dt.datetime.now(JST)
     latest={}
+    missing_early=[]
     for row in rows:
         if row["status"]=="cancelled":continue
         if dt.datetime.fromisoformat(day+"T"+row["deadline"]+":00+09:00")<=now:
             v=row["venue"]
+            if row["race"]<=2 and not row.get("water_weather"):missing_early.append(row)
             if v not in latest or row["race"]>latest[v]["race"]:latest[v]=row
+    weather_targets={(r["venue"],r["race"]):r for r in missing_early}
+    for r in latest.values():
+        if r.get("water_weather",{}).get("observation_race",0)<r["race"]:
+            weather_targets[(r["venue"],r["race"])]=r
     with ThreadPoolExecutor(max_workers=4) as pool:
-        list(pool.map(lambda r:collect_result_weather(r,day),[r for r in latest.values() if not r.get("water_weather")]))
+        list(pool.map(lambda r:collect_result_weather(r,day),weather_targets.values()))
     fill_weather_from_prior(rows,day,now)
     recover_and_report(day,d,rows)
     yesterday=(dt.date.fromisoformat(day)-dt.timedelta(days=1)).isoformat()
