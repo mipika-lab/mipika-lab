@@ -67,13 +67,13 @@ def run(source,day,root,cycles_path=None):
                 continue
             seen.add(key)
             counts["motors"]+=1
-            history=entry.get("motor_history") or {}
-            rating=history.get("ai_rating") or {}
+            motor_history=entry.get("motor_history") or {}
+            rating=motor_history.get("ai_rating") or {}
             if rating.get("overall") is not None:
                 counts["rated"]+=1
                 counts["lap_used"]+=int("lap_time" in (rating.get("weights") or {}))
                 counts["straight_used"]+=int("straight_time" in (rating.get("weights") or {}))
-            elif history.get("status")=="exchange_date_unverified":
+            elif motor_history.get("status")=="exchange_date_unverified":
                 counts["exchange_date_unverified"]+=1
             elif rating.get("status")=="insufficient_samples":
                 counts["insufficient_samples"]+=1
