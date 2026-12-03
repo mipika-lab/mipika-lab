@@ -22,6 +22,18 @@ class ExhibitionTest(unittest.TestCase):
     def test_incomplete_rejected(self):
         with self.assertRaises(ValueError):
             parse(self.html.replace("6.81","—"),self.program)
+    def test_partial_opt_in(self):
+        rows=parse(self.html.replace("6.81","—"),self.program,allow_partial=True)
+        self.assertEqual(len(rows),6)
+        self.assertIsNone(rows[0]["exhibition_time"])
+        self.assertEqual(sum(r["exhibition_time"] is not None for r in rows),5)
+    def test_partial_all_missing_rejected(self):
+        html=self.html
+        for i in range(1,7):html=html.replace(f"6.8{i}","—")
+        with self.assertRaises(ValueError):parse(html,self.program,allow_partial=True)
+    def test_partial_identity_still_required(self):
+        with self.assertRaises(ValueError):
+            parse(self.html.replace("6.81","—").replace("toban=5001","toban=9999"),self.program,allow_partial=True)
     def test_entry_order_only(self):
         self.assertEqual(parse_start_order(self.html),dict(status="order_only",order=[1,6,2,3,4,5],slow_count=None))
     def test_start_times(self):
