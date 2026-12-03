@@ -5,12 +5,12 @@ from urllib.request import urlopen
 from bs4 import BeautifulSoup
 from build_live_schedule_v2 import JST
 URL='https://www.boatrace.jp/owpc/pc/data/racersearch/profile?toban=5264'
-def parse(html):
+def parse(html, registration='5264', name=None):
     soup=BeautifulSoup(html,'html.parser')
     headings=[h for h in soup.find_all(['h1','h2','h3','h4','h5']) if re.sub(r'\s+','',h.get_text()) in ('本日出走予定','出場予定')]
     if len(headings)!=2:raise ValueError('Assignment section identity missing')
     title=re.sub(r'\s+','',soup.get_text())
-    if '5264' not in title or '登みひ果' not in title:raise ValueError('Racer identity missing')
+    if not re.search(r'(?<!\d)'+re.escape(str(registration))+r'(?!\d)', soup.get_text(' ',strip=True)) or (name and re.sub(r'\s+','',name) not in title):raise ValueError('Racer identity missing')
     sections={}
     for h in headings:
         label=re.sub(r'\s+','',h.get_text())
