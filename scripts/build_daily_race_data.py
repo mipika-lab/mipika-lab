@@ -54,6 +54,34 @@ def run(source,day,root,cycles_path=None):
     for d in records:
         dest=root/"analysis"/day.strftime("%Y%m%d")/f'{d["venue"]:02}-{d["race"]:02}.json'
         atomic(dest,(json.dumps(d,ensure_ascii=False,indent=2)+"\n").encode())
+    # Count distinct motors, not repeated race entries; retain reasons for missing scores.
+    coverage={str(v):{"races":0,"motors":0,"rated":0,"insufficient_samples":0,"exchange_date_unverified":0,"other_unrated":0,"lap_used":0,"straight_used":0} for v in range(1,25)}
+    seen=set()
+    for record in records:
+        v=record["venue"]
+        counts=coverage[str(v)]
+        counts["races"]+=1
+        for entry in record["entries"]:
+            key=(v,entry.get("motor_number"))
+            if key in seen or type(key[1]) is not int or key[1]<=0:
+                continue
+            seen.add(key)
+            counts["motors"]+=1
+            history=entry.get("motor_history") or {}
+            rating=history.get("ai_rating") or {}
+            if rating.get("overall") is not None:
+                counts["rated"]+=1
+                counts["lap_used"]+=int("lap_time" in (rating.get("weights") or {}))
+                counts["straight_used"]+=int("straight_time" in (rating.get("weights") or {}))
+            elif history.get("status")=="exchange_date_unverified":
+                counts["exchange_date_unverified"]+=1
+            elif rating.get("status")=="insufficient_samples":
+                counts["insufficient_samples"]+=1
+            else:
+                counts["other_unrated"]+=1
+    audit={"date":day.isoformat(),"venues":coverage}
+    atomic(root/"reports"/f"motor-rating-coverage-{day:%Y%m%d}.json",(json.dumps(audit,ensure_ascii=False,indent=2)+"\n").encode())
+    print("MOTOR_RATING_COVERAGE",json.dumps(audit,ensure_ascii=False))
     return {"date":day.isoformat(),"programs":program_report,"analysis_races":len(records),"historical_races_before_date":sum(date<day for date,_ in history),"verified_motor_cycle_venues":sorted(cycles),"reviewed_calendar_venues":sorted(calendars),"mode":"local_only","history_completeness":"not_verified"}
 
 if __name__=="__main__":
