@@ -176,6 +176,7 @@ def main():
         targets=select_targets(rows,day,now,weather=round_no==0)
         print("Exhibition targets",round_no,len(targets),[(r["venue"],r["race"],r["deadline"]) for r in targets],flush=True)
         with ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(lambda r:collect(r,day),targets))
+        if not targets and not any(r["status"]!="cancelled" and dt.datetime.fromisoformat(day+"T"+r["deadline"]+":00+09:00")>now for r in rows):break
         if round_no<3:
             remaining=start+(round_no+1)*60-time.monotonic()
             if remaining>0:time.sleep(remaining)
@@ -183,6 +184,7 @@ def main():
     missed=[r for r in rows if exhibition_status(r,day,now)=='missed']
     missed.sort(key=lambda r:r['deadline'],reverse=True)
     with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(lambda r:recover_missed(r,day),[r for r in missed if not Path(f"data/exhibition-recovered/{key}/{r['venue']:02}-{r['race']:02}.json").exists()][:8]))
+    now=dt.datetime.now(JST)
     coverage={}
     for k in range(1,25):
         v=d["venues"].get(str(k),{})
