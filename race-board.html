@@ -17,6 +17,7 @@ function raceCoverageLabel(v,r,cancelled,verified){
  if(!v||v.schedule_status!=="parsed")return "展示未確認";
  const s=v.races?.[String(r)];
  if(s==="missed"&&v.recovered_races?.includes(r))return "展示回収済";
+ if(["missed","pending"].includes(s)&&v.partial_races?.includes(r))return "展示一部取得";
  return ({complete:"展示・進入済",times_only:"展示済",pending:"展示待ち",missed:"展示未取得"})[s]||"展示未確認";
 }
 async function loadCoverage(date,id){try{const res=await fetch("./data/exhibition-coverage/"+date.replaceAll("-","")+".json",{cache:"no-store"});if(!res.ok)throw Error();const d=await res.json();const t=Date.parse(d.observed_at);if(d.schema_version!==1||d.date!==date||!d.venues||!Number.isFinite(t)||t>Date.now()||t<Date.parse(date+"T00:00:00+09:00"))throw Error();if(id!==request)return;coverage=d;const known=Object.values(d.venues).filter(v=>coverageText(v));const sum=k=>known.reduce((s,v)=>s+v[k],0);el("exhibitionCoverage").textContent="展示取得（回収含む） "+(sum("complete")+sum("times_only")+known.reduce((s,v)=>s+recoveredCount(v),0))+"/"+(sum("complete")+sum("times_only")+sum("pending")+sum("missed"))+"R｜進入確認 "+sum("complete")+"｜待ち "+sum("pending")+"｜回収 "+known.reduce((s,v)=>s+recoveredCount(v),0)+"｜未取得 "+(sum("missed")-known.reduce((s,v)=>s+recoveredCount(v),0))+"｜集計 "+new Date(t).toLocaleTimeString("ja-JP",{timeZone:"Asia/Tokyo"})+"（"+known.length+"場確認）";render();}catch{if(id===request){coverage=null;el("exhibitionCoverage").textContent="展示取得状況未確認";}}}
