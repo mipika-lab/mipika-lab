@@ -94,7 +94,22 @@ jobs:
             day=$(TZ=Asia/Tokyo date +%F)
             key=${day//-/}
             echo "Cycle started: $(TZ=Asia/Tokyo date -Iseconds)"
-            if python scripts/collect_deadlines.py --date "$day" --max-age-seconds 300 && python scripts/collect_race_conditions.py; then
+            collected=false
+            for attempt in 1 2 3; do
+              if python scripts/collect_deadlines.py --date "$day" --max-age-seconds 300 && python scripts/collect_race_conditions.py; then
+                collected=true
+                break
+              fi
+              echo "::warning::Collection attempt $attempt failed"
+              if (( attempt < 3 )); then
+                sleep $((attempt * 30))
+              fi
+              if [[ "$(TZ=Asia/Tokyo date +%F)" != "$day" ]]; then
+                echo "::warning::Date changed; stopping retry to avoid mixing dates"
+                break
+              fi
+            done
+            if [ "$collected" = true ]; then
               mkdir -p "data/exhibition/$key"
               if ! node scripts/build_entry_alerts.mjs "$day" "data/deadlines/$key.json" "data/exhibition/$key" "data/entry-alerts/$key.json"; then
                 echo "::warning::Entry alerts unavailable"
@@ -119,7 +134,7 @@ jobs:
                 break
               fi
             else
-              echo "::error::Collection failed; stopping to preserve diagnostics"
+              echo "::error::Collection failed after bounded retries; no publication of failed cycle"
               exit 1
             fi
             if (( minutes == 0 || SECONDS >= end )); then break; fi
