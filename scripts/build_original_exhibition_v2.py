@@ -3,7 +3,8 @@ import datetime as dt
 import math
 
 # Only documented metrics; collection adapters require separate verification.
-VENUE_METRICS={13:('lap_time','turn_time')}
+VENUE_METRICS={13:('lap_time','turn_time'),18:('lap_time','turn_time')}
+# Venue 18 is supported by the schema; its collector must still pass secure-source validation.
 
 def build_original_exhibition(day,venue,race,rows,source_url,collected_at):
     day=dt.date.fromisoformat(day).isoformat()
