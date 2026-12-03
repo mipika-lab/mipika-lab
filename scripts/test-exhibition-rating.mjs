@@ -35,3 +35,22 @@ d.entries[1].registration="9999";
 await run();assert(rendered.every(e=>e.ai_rating.post_overall===null));
 assert.equal(nodes.exhibitionTimes.textContent,"展示未取得・未確認");
 console.log("PASS mismatched identity rejected");
+
+ // Exercise the same scoring path at Tokuyama and all 24 venues.
+ for(let v=1;v<=24;v++){
+   const data={...d,venue:v,entries:ratingEntries.map((e,i)=>({lane:e.lane,registration:e.registration,motor_number:e.motor_number,exhibition_time:times[i]})),original_exhibition_candidate:undefined};
+   const local=vm.createContext({...ctx,venue:v,snapshot:{date,venues:{[String(v)]:{status:"parsed",cancelled_races:[],races:{"1":"10:38"}}}},ratingEntries:ratingEntries.map(e=>({...e,ai_rating:{...e.ai_rating,status:"provisional"}})),fetch:async()=>({ok:true,json:async()=>data})});
+   vm.runInContext(html.slice(start,end),local);
+   await vm.runInContext("refreshExhibition()",local);
+   assert.equal(rendered.length,6);
+   assert(rendered.every(e=>Number.isFinite(e.ai_rating.post_score_100)), "standard exhibition rating venue "+v);
+   if(v===18){
+     data.original_exhibition_candidate={schema_version:1,date,venue:v,race,reviewed:false,status:"complete",source_url:"https://www.boatrace-tokuyama.jp/tenji-keisoku/m/?day=20261201&race=1",collected_at:date+"T10:21:00+09:00",rows:times.map((_,i)=>({boat:i+1,lap_time:36+i/10,turn_time:11.5}))};
+     await vm.runInContext("refreshExhibition()",local);
+     assert.equal(rendered[0].ai_rating.post_weight_coverage,85);
+     data.original_exhibition_candidate.source_url=data.original_exhibition_candidate.source_url.replace("https:","http:");
+     await vm.runInContext("refreshExhibition()",local);
+     assert.equal(rendered[0].ai_rating.post_weight_coverage,55);
+   }
+ }
+ console.log("PASS 24 venue standard ratings and Tokuyama secure source scoring");
