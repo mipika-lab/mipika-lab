@@ -101,7 +101,7 @@ jobs:
               fi
               if [ "$PUBLICATION_APPROVED" = true ]; then
                 git add -- data/race-conditions/ data/exhibition-coverage/ "data/deadlines/$key.json"
-                for dir in data/exhibition data/exhibition-recovered data/entry-alerts; do
+                for dir in data/exhibition data/exhibition-recovered data/exhibition-partial data/entry-alerts; do
                   if [ -d "$dir" ]; then git add -- "$dir"; fi
                 done
                 if ! git diff --cached --quiet; then
