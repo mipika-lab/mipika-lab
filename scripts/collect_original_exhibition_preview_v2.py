@@ -27,10 +27,10 @@ def attach_original_preview(snapshot,collector=collect):
     for race in snapshot['races']:
         race.pop('original_exhibition_candidate',None)
         race.pop('original_exhibition_status',None)
-        if race['venue']!=13 or race['status']!='scheduled':continue
+        if race['venue'] not in (13,18) or race['status']!='scheduled':continue
         try:
-            d=collector(snapshot['date'],race['race'])
-            if (d['date'],d['venue'],d['race'])!=(snapshot['date'],13,race['race']):raise ValueError('Identity mismatch')
+            d=collector(snapshot['date'],race['race']) if race['venue']==13 else collector(snapshot['date'],race['race'],race['venue'])
+            if (d['date'],d['venue'],d['race'])!=(snapshot['date'],race['venue'],race['race']):raise ValueError('Identity mismatch')
             if d.get('reviewed') is not False or d.get('status') not in ('complete','partial'):raise ValueError('Invalid candidate status')
             race['original_exhibition_candidate']=d
             race['original_exhibition_status']='candidate_'+d['status']
