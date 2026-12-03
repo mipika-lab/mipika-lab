@@ -2,7 +2,7 @@ name: Research site browser checks
 on:
   push:
     branches: [main, live-odds-browser-probe]
-    paths: ['**.html', '**.js', 'data/**', 'gallery/**', 'scripts/test-exhibition-rating.mjs', 'scripts/*push*.mjs', 'scripts/mipika-race-alerts.mjs', 'scripts/entry-alerts.mjs', 'manifest.webmanifest', '.github/workflows/research-site-browser-check.yml']
+    paths: ['**.html', '**.js', 'data/**', 'gallery/**', 'scripts/test-exhibition-rating.mjs', 'scripts/collect_race_conditions.py', 'scripts/test_exhibition_coverage.py', 'scripts/*push*.mjs', 'scripts/mipika-race-alerts.mjs', 'scripts/entry-alerts.mjs', 'manifest.webmanifest', '.github/workflows/research-site-browser-check.yml']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -14,6 +14,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install beautifulsoup4==4.13.4
+      - run: python -m py_compile scripts/collect_race_conditions.py
+      - run: python scripts/test_exhibition_coverage.py
       - run: node scripts/test-exhibition-rating.mjs
       - run: node scripts/test-race-push.mjs
       - run: node --check sw.js
@@ -142,6 +148,21 @@ jobs:
               assert.ok(await detail.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Race detail horizontal overflow');
               console.log('PASS race detail navigation, finishes and layout',viewport);
               await detail.close();
+              const board=await browser.newPage({viewport});
+              board.on('pageerror',e=>failures.push('Race board: '+e.message));
+              const venues={1:{status:'parsed',races:{1:'10:00'},cancelled_races:[]},13:{status:'parsed',races:{1:'11:00'},cancelled_races:[]}};
+              await board.route('**/data/deadlines/20261201.json',r=>r.fulfill({json:{date,collected_at:date+'T09:00:00+09:00',venues}}));
+              await board.route('**/data/exhibition-coverage/20261201.json',r=>r.fulfill({json:{schema_version:1,date,observed_at:'2026-12-02T08:00:00+09:00',venues:{1:{schedule_status:'parsed',complete:0,times_only:0,pending:0,missed:1,cancelled:0,races:{1:'missed'},recovered_races:[1]},13:{schedule_status:'parsed',complete:1,times_only:0,pending:0,missed:0,cancelled:0,races:{1:'complete'},recovered_races:[]}}}}));
+              await board.goto('http://localhost:8765/race-board.html?date=2026-12-01');
+              await board.waitForFunction(()=>document.querySelector('#exhibitionCoverage')?.textContent.includes('2/2R'));
+              assert.equal(await board.locator('#venueFilter option').count(),25);
+              await board.locator('#venueFilter').selectOption('13');
+              assert.equal(await board.locator('#venues article:visible').count(),1);
+              assert.match(await board.locator('#venues article:visible h2').innerText(),/尼崎/);
+              await board.locator('#venueFilter').selectOption('');
+              assert.equal(await board.locator('#venues article:visible').count(),2);
+              assert.ok(await board.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Race board horizontal overflow');
+              await board.close();
             }
             await browser.close();
             assert.deepEqual(failures,[]);
