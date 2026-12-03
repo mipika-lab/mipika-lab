@@ -1,0 +1,38 @@
+name: Recover notification public key
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Derive and verify public key
+        env:
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import {createECDH} from 'node:crypto';
+          import {writeFileSync} from 'node:fs';
+          const priv=process.env.VAPID_PRIVATE_KEY||'';
+          if(!/^[A-Za-z0-9_-]{43}$/.test(priv))throw Error('Missing or invalid private key');
+          const e=createECDH('prime256v1');
+          e.setPrivateKey(Buffer.from(priv,'base64url'));
+          const pub=e.getPublicKey().toString('base64url');
+          if(process.env.VAPID_PUBLIC_KEY && pub!==process.env.VAPID_PUBLIC_KEY)throw Error('Registered keys do not match');
+          writeFileSync('push-public-key.json',JSON.stringify({public_key:pub})+'\n');
+          JS
+      - name: Publish public key only
+        run: |
+          git config user.name "mipika-lab automation"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add push-public-key.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish notification public key"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
