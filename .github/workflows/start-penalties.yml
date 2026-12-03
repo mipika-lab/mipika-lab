@@ -35,8 +35,6 @@ jobs:
           python scripts/apply_start_penalty_evidence.py --self-test
           if [ "${{ inputs.review_only }}" = true ]; then
             python scripts/plan_start_penalty_review.py "$day"
-            python scripts/collect_nationwide_fl_assignments.py "$day" --limit 3 --output .local/fl-assignment-smoke.json
-            python scripts/collect_nationwide_fl_assignments.py "$day"
             evidence="data/start-penalty-evidence/$(TZ=Asia/Tokyo date +%Y%m%d).json"
             if [ -f "$evidence" ]; then
               python scripts/apply_start_penalty_evidence.py --date "$day" --evidence "$evidence"
