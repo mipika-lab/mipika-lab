@@ -95,6 +95,9 @@ def data_rating(stats, recent, adjusted, rows):
              classified_samples=stats["classified"],exhibition_samples=stats["exhibition_samples"],
              top2=stats["top2"],average_exhibition_rank=stats["average_exhibition_rank"],
              adjusted_samples=adjusted["samples"],recent_samples=recent["classified"])
+    # Expose measurement availability even for newly exchanged or unrated motors.
+    for metric in ("lap_time","straight_time"):
+        out[metric+"_samples"]=sum(e.get("_"+metric+"_rank") is not None for e in rows)
     n,m=stats["classified"],stats["exhibition_samples"]
     if n<20 or m<20 or recent["classified"]<10 or adjusted["samples"]<20 or stats["top2"] is None or stats["average_exhibition_rank"] is None or recent["top2"] is None or adjusted["mean_top2_residual"] is None:
         out["status"]="insufficient_samples"
