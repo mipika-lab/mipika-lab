@@ -55,7 +55,7 @@ def run(source,day,root,cycles_path=None):
         dest=root/"analysis"/day.strftime("%Y%m%d")/f'{d["venue"]:02}-{d["race"]:02}.json'
         atomic(dest,(json.dumps(d,ensure_ascii=False,indent=2)+"\n").encode())
     # Count distinct motors, not repeated race entries; retain reasons for missing scores.
-    coverage={str(v):{"races":0,"motors":0,"rated":0,"insufficient_samples":0,"exchange_date_unverified":0,"other_unrated":0,"lap_used":0,"straight_used":0} for v in range(1,25)}
+    coverage={str(v):{"races":0,"motors":0,"rated":0,"insufficient_samples":0,"exchange_date_unverified":0,"other_unrated":0,"lap_used":0,"straight_used":0,"lap_available":0,"straight_available":0,"lap_samples":0,"straight_samples":0} for v in range(1,25)}
     seen=set()
     for record in records:
         v=record["venue"]
@@ -69,6 +69,10 @@ def run(source,day,root,cycles_path=None):
             counts["motors"]+=1
             motor_history=entry.get("motor_history") or {}
             rating=motor_history.get("ai_rating") or {}
+            for metric,prefix in (("lap_time","lap"),("straight_time","straight")):
+                samples=rating.get(metric+"_samples",0) or 0
+                counts[prefix+"_samples"]+=samples
+                counts[prefix+"_available"]+=int(samples>0)
             if rating.get("overall") is not None:
                 counts["rated"]+=1
                 counts["lap_used"]+=int("lap_time" in (rating.get("weights") or {}))
