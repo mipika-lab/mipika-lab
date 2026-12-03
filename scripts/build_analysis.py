@@ -110,7 +110,13 @@ def data_rating(stats, recent, adjusted, rows):
                cycle=clamp(50+stats["top2"]-100/3),
                stability=clamp(100-40*sd))
     weights=dict(adjusted=30,recent=25,exhibition=20,cycle=15,stability=10)
-    score=sum(parts[k]*weights[k]/100 for k in weights)
+    for metric in ("lap_time","straight_time"):
+        values=[e["_"+metric+"_rank"] for e in rows if e.get("_"+metric+"_rank") is not None]
+        out[metric+"_samples"]=len(values)
+        if len(values)>=10:
+            parts[metric]=clamp(20*(6-sum(values)/len(values)))
+            weights[metric]=10
+    score=sum(parts[k]*weights[k] for k in weights)/sum(weights.values())
     out.update(status="provisional",components=parts,weights=weights,score_100=round(score,4),overall=rating_level(score),
                adjusted_top2_delta=round(100*adjusted["mean_top2_residual"],2),
                exhibition_rank_sd=round(sd,3), individual_foot_status="not_measured")
@@ -222,8 +228,21 @@ def saved_exhibition_ranks(day,race,root):
             x=entries[e["lane"]]
             if str(x["registration"])!=str(e["registration"]) or x["motor_number"]!=e.get("motor_number"):return {}
         out={}
+        original=d.get("original_exhibition_candidate") or {}
+        original_rows={}
+        keydate=day.strftime("%Y%m%d")
+        urls={12:f"https://www.boatrace-suminoe.jp/asp/kyogi/12/sp/yoso05{n:02}.htm",13:f"https://www.boatrace-amagasaki.jp/modules/yosou/group-cyokuzen.php?day={keydate}&race={n}&kind=2&if=1",18:f"https://www.boatrace-tokuyama.jp/tenji-keisoku/m/?day={keydate}&race={n}"}
+        if (original.get("schema_version"),original.get("date"),original.get("venue"),original.get("race"))==(1,day.isoformat(),v,n) and original.get("source_url")==urls.get(v) and v in urls and original.get("status") in ("complete","partial"):
+            try:
+                collected=dt.datetime.fromisoformat(original["collected_at"])
+                rows=original["rows"]
+                if collected.utcoffset() is not None and collected.astimezone(dt.timezone(dt.timedelta(hours=9))).date()==day and len(rows)==6 and {x["boat"] for x in rows}==set(range(1,7)):
+                    original_rows={x["boat"]:x for x in rows}
+            except (ValueError,KeyError,TypeError,AttributeError):pass
         for metric in ("exhibition_time","lap_time","straight_time"):
             vals=[entries[i].get(metric) for i in range(1,7)]
+            if metric!="exhibition_time" and original_rows and not all(type(x) in (int,float) and math.isfinite(x) and x>0 for x in vals):
+                vals=[original_rows[i].get(metric) for i in range(1,7)]
             if all(type(x) in (int,float) and math.isfinite(x) and x>0 for x in vals):
                 out[metric]={i:1+sum(x<vals[i-1] for x in vals)+(vals.count(vals[i-1])-1)/2 for i in range(1,7)}
         return out
@@ -296,6 +315,8 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
             t=e.get("exhibition_time")
             e["_exhibition_rank"]=1+sum(x<t for x in exhibition)+(exhibition.count(t)-1)/2 if len(exhibition)==6 and type(t) in (int,float) and t in exhibition else None
             if e["_exhibition_rank"] is None:e["_exhibition_rank"]=saved.get("exhibition_time",{}).get(e["lane"])
+            for metric in ("lap_time","straight_time"):
+                e["_"+metric+"_rank"]=saved.get(metric,{}).get(e["lane"])
             m=e.get("motor_number")
             if (in_cycle or (cycle is None and day>=as_of-dt.timedelta(days=365))) and type(m) is int and m>0 and e.get("start_status")!="absent":
                 motors[d["venue"],m].append(e)
