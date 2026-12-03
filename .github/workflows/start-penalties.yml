@@ -35,6 +35,8 @@ jobs:
           python scripts/apply_start_penalty_evidence.py --self-test
           if [ "${{ inputs.review_only }}" = true ]; then
             python scripts/plan_start_penalty_review.py "$day"
+            python scripts/collect_nationwide_fl_assignments.py "$day" --limit 3 --output .local/fl-assignment-smoke.json
+            python scripts/collect_nationwide_fl_assignments.py "$day"
             evidence="data/start-penalty-evidence/$(TZ=Asia/Tokyo date +%Y%m%d).json"
             if [ -f "$evidence" ]; then
               python scripts/apply_start_penalty_evidence.py --date "$day" --evidence "$evidence"
@@ -46,6 +48,14 @@ jobs:
           python scripts/collect_start_penalties.py "$day" --limit 1 --output .local/fl-smoke
           python scripts/collect_start_penalties.py "$day" --output .local/start-penalties || echo "::warning::Some race cards could not be verified"
           test -n "$(find .local/start-penalties -name '*.json' -print -quit)"
+      - name: Save assignment review evidence
+        if: always() && inputs.review_only == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: fl-assignment-review
+          path: .local/fl-*.json
+          include-hidden-files: true
+          if-no-files-found: warn
       - name: Publish verified records only
         if: vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
         run: |
