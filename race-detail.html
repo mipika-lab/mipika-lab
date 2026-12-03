@@ -114,7 +114,7 @@ function drawExhibition(entries=[],data=null){
  const body=el("exhibitionRows");body.replaceChildren();
  const order=data?.entry?.order,known=Array.isArray(order)&&isOrder(order)&&["order_only","verified"].includes(data?.entry?.status);
  const stMap=known?data.entry.st_by_lane:null;
- const best=data?Math.min(...data.entries.map(e=>e.exhibition_time)):null;
+ const partial=data?.entries.some(e=>e.exhibition_time===null);const best=data&&!partial?Math.min(...data.entries.map(e=>e.exhibition_time)):null;
  for(const lane of known?order:frame){
  const e=entries.find(x=>x.lane===lane),d=data?.entries.find(x=>x.lane===lane);
  const st=typeof stMap?.[String(lane)]==="string"&&/^(?:F|L)?\.\d{2}$/.test(stMap[String(lane)])?stMap[String(lane)]:null;
@@ -135,10 +135,10 @@ function drawExhibition(entries=[],data=null){
  shape("circle",{cx:x-19,cy:16,r:6,fill:colors[lane-1],stroke:"#777"});water.append(svg);
  }
  const stCell=cell(st||"—");if(st?.startsWith("F"))stCell.className="ex-f";
- const time=cell(d?d.exhibition_time.toFixed(2):"—");if(d&&d.exhibition_time===best)time.className="ex-best";
+ const time=cell(typeof d?.exhibition_time==="number"?d.exhibition_time.toFixed(2):"—");if(best!==null&&d&&d.exhibition_time===best)time.className="ex-best";
  body.append(tr);
  }
- el("exhibitionTimes").textContent=data?(known?"展示進入順｜":"進入順未確認｜")+(stMap?"ST位置は数値による模式図":"ST未取得")+"｜展示最速 "+best.toFixed(2):"展示未取得・未確認";
+ el("exhibitionTimes").textContent=data?(known?"展示進入順｜":"進入順未確認｜")+(stMap?"ST位置は数値による模式図":"ST未取得")+(partial?"｜一部取得（"+data.entries.filter(e=>e.exhibition_time!==null).length+"/6艇・AI評価未使用）":"｜展示最速 "+best.toFixed(2)):"展示未取得・未確認";
 }
 async function refreshExhibition(){
  if(!valid||ratingEntries.length!==6)return;
@@ -148,11 +148,13 @@ async function refreshExhibition(){
  const suffix=date.replaceAll("-","")+"/"+String(venue).padStart(2,"0")+"-"+String(race).padStart(2,"0")+".json";
  let res=await fetch("./data/exhibition/"+suffix,{cache:"no-store"});
  if(!res.ok)res=await fetch("./data/exhibition-recovered/"+suffix,{cache:"no-store"});
+ let partial=false;if(!res.ok){partial=true;res=await fetch("./data/exhibition-partial/"+suffix,{cache:"no-store"});}
  if(!res.ok)throw Error("unavailable");
  const d=await res.json(),observed=Date.parse(d.observed_at),deadlineAt=Date.parse(date+"T"+snapshot?.venues?.[String(venue)]?.races?.[String(race)]+":00+09:00");
  const v=snapshot?.venues?.[String(venue)];
  if(d.schema_version!==1||d.date!==date||d.venue!==venue||d.race!==race||!["official_pre_race","official_post_deadline"].includes(d.source)||!Number.isFinite(observed)||!Number.isFinite(deadlineAt)||observed>Date.now()||(d.source==="official_pre_race"?observed>=deadlineAt:observed<deadlineAt)||observed<Date.parse(date+"T00:00:00+09:00")||snapshot?.date!==date||v?.status!=="parsed"||v.cancellation_check_error||v.cancelled_races?.includes(race)||!Array.isArray(d.entries)||d.entries.length!==6||new Set(d.entries.map(e=>e.lane)).size!==6)throw Error("invalid exhibition");
- const matched=base.map(e=>{const x=d.entries.find(z=>z.lane===e.lane&&String(z.registration)===String(e.registration)&&z.motor_number===e.motor_number);if(!x||typeof x.exhibition_time!=="number"||!Number.isFinite(x.exhibition_time)||x.exhibition_time<=0)throw Error("entry mismatch");return x.exhibition_time;});
+ const matched=base.map(e=>{const x=d.entries.find(z=>z.lane===e.lane&&String(z.registration)===String(e.registration)&&z.motor_number===e.motor_number);if(!x)throw Error("entry mismatch");if(partial&&x.exhibition_time===null)return null;if(typeof x.exhibition_time!=="number"||!Number.isFinite(x.exhibition_time)||x.exhibition_time<=0)throw Error("entry mismatch");return x.exhibition_time;});
+ if(partial){if(!matched.some(t=>t===null)||!matched.some(t=>t!==null))throw Error("invalid partial");if(request!==exhibitionRequest)return;drawAIRating(base);drawExhibition(base,{...d,entry:null});el("aiRatingStatus").textContent+="｜展示一部取得（評価未使用） "+d.observed_at;return;}
  if(d.source==="official_post_deadline"){if(request!==exhibitionRequest)return;drawAIRating(base);drawExhibition(base,d);el("aiRatingStatus").textContent+="｜締切後回収（予想評価には未使用） "+d.observed_at;return;}
  const original=d.original_exhibition_candidate;
  if(original?.schema_version===1&&original.date===date&&original.venue===venue&&original.race===race&&[12,13,18].includes(venue)&&original.reviewed===false&&["complete","partial"].includes(original.status)&&original.source_url===(venue===12?"https://www.boatrace-suminoe.jp/asp/kyogi/12/sp/yoso05"+String(race).padStart(2,"0")+".htm":venue===13?"https://www.boatrace-amagasaki.jp/modules/yosou/group-cyokuzen.php?day="+date.replaceAll("-","")+"&race="+race+"&kind=2&if=1":"https://www.boatrace-tokuyama.jp/tenji-keisoku/m/?day="+date.replaceAll("-","")+"&race="+race)&&Date.parse(original.collected_at)>=Date.parse(date+'T00:00:00+09:00')&&Date.parse(original.collected_at)<=Math.min(Date.now(),deadlineAt)&&Array.isArray(original.rows)&&original.rows.length===6&&[1,2,3,4,5,6].every(l=>original.rows.filter(x=>x.boat===l).length===1)){
