@@ -25,7 +25,10 @@ jobs:
         id: collect
         run: |
           day=$(TZ=Asia/Tokyo date +%F)
+          python scripts/start_penalty_evidence.py
+          python scripts/collect_start_penalties.py "$day" --limit 1 --output .local/fl-smoke
           python scripts/collect_start_penalties.py "$day" --output .local/start-penalties || echo "::warning::Some race cards could not be verified"
+          test -n "$(find .local/start-penalties -name '*.json' -print -quit)"
       - name: Publish verified records only
         if: vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
         run: |
