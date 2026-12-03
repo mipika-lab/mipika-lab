@@ -30,12 +30,17 @@ jobs:
         id: collect
         run: |
           day=$(TZ=Asia/Tokyo date +%F)
+          python scripts/build_fl_ledger_evidence.py --self-test
           python scripts/start_penalty_evidence.py
           python scripts/review_fl_periods.py --self-test
           python scripts/apply_start_penalty_evidence.py --self-test
           if [ "${{ inputs.review_only }}" = true ]; then
             python scripts/plan_start_penalty_review.py "$day"
             evidence="data/start-penalty-evidence/$(TZ=Asia/Tokyo date +%Y%m%d).json"
+            if [ -f data/fl-ledger.json ]; then
+              python scripts/build_fl_ledger_evidence.py --date "$day" --ledger data/fl-ledger.json --output .local/fl-ledger-evidence.json
+              evidence=".local/fl-ledger-evidence.json"
+            fi
             if [ -f "$evidence" ]; then
               python scripts/apply_start_penalty_evidence.py --date "$day" --evidence "$evidence"
             else
