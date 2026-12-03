@@ -38,14 +38,14 @@ def select_targets(rows,day,now,weather=True):
         v,n=row['venue'],row['race']
         if v not in nearest or deadline<nearest[v][0]:nearest[v]=(deadline,row)
         if remaining<=1200 and exhibition_status(row,day,now)!='complete':selected[v,n]=row
-        elif remaining<=1200 and v in (13,18) and original_pending(row,day):selected[v,n]=row
+        elif remaining<=1200 and v in (12,13,18) and original_pending(row,day):selected[v,n]=row
     if weather:
         for _,row in nearest.values():selected.setdefault((row['venue'],row['race']),row)
     return sorted(selected.values(),key=lambda r:(r['deadline'],r['venue'],r['race']))
 
 
 def original_pending(row,day):
-    if row["venue"] not in (13,18):return False
+    if row["venue"] not in (12,13,18):return False
     try:
         d=json.loads(Path(f'data/exhibition/{day.replace("-","")}/{row["venue"]:02}-{row["race"]:02}.json').read_text())
         c=d.get("original_exhibition_candidate",{})
@@ -83,7 +83,7 @@ def collect(row,day):
                         if previous.get("original_exhibition_candidate") and valid_cached_entries(previous,p):
                             out["original_exhibition_candidate"]=previous["original_exhibition_candidate"]
                     except (OSError,ValueError,KeyError,TypeError):pass
-                if v in (13,18) and out.get("original_exhibition_candidate",{}).get("status")!="complete":
+                if v in (12,13,18) and out.get("original_exhibition_candidate",{}).get("status")!="complete":
                     try:
                         from collect_original_exhibition_preview_v2 import collect as collect_original
                         candidate=collect_original(day,n,v)
