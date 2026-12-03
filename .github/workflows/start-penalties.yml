@@ -1,6 +1,11 @@
 name: F and L race card collection
 on:
   workflow_dispatch:
+    inputs:
+      review_only:
+        description: 'Use saved race cards only; test and apply evidence if available'
+        type: boolean
+        default: true
   schedule:
     - cron: '35 21,23,3,7,12,14 * * *'
 permissions:
@@ -26,6 +31,18 @@ jobs:
         run: |
           day=$(TZ=Asia/Tokyo date +%F)
           python scripts/start_penalty_evidence.py
+          python scripts/review_fl_periods.py --self-test
+          python scripts/apply_start_penalty_evidence.py --self-test
+          if [ "${{ inputs.review_only }}" = true ]; then
+            python scripts/plan_start_penalty_review.py "$day"
+            evidence="data/start-penalty-evidence/$(TZ=Asia/Tokyo date +%Y%m%d).json"
+            if [ -f "$evidence" ]; then
+              python scripts/apply_start_penalty_evidence.py --date "$day" --evidence "$evidence"
+            else
+              echo '::warning::No verified evidence; pending counts remain unknown'
+            fi
+            exit 0
+          fi
           python scripts/collect_start_penalties.py "$day" --limit 1 --output .local/fl-smoke
           python scripts/collect_start_penalties.py "$day" --output .local/start-penalties || echo "::warning::Some race cards could not be verified"
           test -n "$(find .local/start-penalties -name '*.json' -print -quit)"
