@@ -59,6 +59,24 @@ def original_pending(row,day):
         return not lap_complete(c)
     except (OSError,ValueError,TypeError):return True
 
+def save_partial(day,v,n,url,observed,entries,source):
+    """Keep incomplete measurements separate from evaluation inputs."""
+    count=sum(e["exhibition_time"] is not None for e in entries)
+    if not 0<count<6:return
+    key=day.replace("-","")
+    dest=Path(f"data/exhibition-partial/{key}/{v:02}-{n:02}.json")
+    dest.parent.mkdir(parents=True,exist_ok=True)
+    if dest.exists():
+        try:
+            old=json.loads(dest.read_text())
+            if sum(e["exhibition_time"] is not None for e in old["entries"])>count:return
+            if old.get("source")=="official_pre_race" and source=="official_post_deadline" and sum(e["exhibition_time"] is not None for e in old["entries"])==count:return
+        except (OSError,ValueError,KeyError,TypeError):pass
+    tmp=dest.with_suffix(".tmp")
+    tmp.write_text(json.dumps(dict(schema_version=1,date=day,venue=v,race=n,source=source,source_url=url,observed_at=observed.isoformat(),entries=entries,entry=dict(status="unverified",order=None,slow_count=None)),ensure_ascii=False)+"\n")
+    tmp.replace(dest)
+    print("Partial exhibition saved",v,n,count,flush=True)
+
 def collect(row,day):
     if row["status"]=="cancelled":return row
     v,n=row["venue"],row["race"]
@@ -77,8 +95,11 @@ def collect(row,day):
                 p=json.loads(program_path.read_text())
                 if (p.get("schema_version"),p.get("date"),p.get("venue"),p.get("race"))!=(1,day,v,n):
                     raise ValueError("program identity")
-                entries=parse(html,p)
+                entries=parse(html,p,allow_partial=True)
                 if dt.datetime.now(JST)>=deadline:raise ValueError("deadline passed")
+                if any(e["exhibition_time"] is None for e in entries):
+                    save_partial(day,v,n,url,now,entries,"official_pre_race")
+                    raise ValueError("partial exhibition; complete snapshot unavailable")
                 dest=Path(f"data/exhibition/{day.replace('-','')}/{v:02}-{n:02}.json")
                 dest.parent.mkdir(parents=True,exist_ok=True)
                 out=dict(schema_version=1,date=day,venue=v,race=n,source="official_pre_race",source_url=url,observed_at=now.isoformat(),entries=entries,entry=parse_start_order(html))
@@ -126,7 +147,10 @@ def recover_missed(row,day):
             html=res.read(2000001)
         if len(html)>2000000:raise ValueError('large response')
         verify_race_identity(html,p)
-        entries=parse(html,p)
+        entries=parse(html,p,allow_partial=True)
+        if any(e["exhibition_time"] is None for e in entries):
+            save_partial(day,v,n,url,dt.datetime.now(JST),entries,"official_post_deadline")
+            return
         entry=parse_start_order(html)
         if not valid_order(entry):raise ValueError('entry unverified')
         observed=dt.datetime.now(JST)
@@ -172,6 +196,7 @@ def recover_and_report(day,d,rows,limit=8):
         c=coverage[str(k)]
         c["recovered_races"]=[int(n) for n,state in c["races"].items() if state=="missed" and Path(f"data/exhibition-recovered/{key}/{k:02}-{int(n):02}.json").is_file()]
         c["recovered"]=len(c["recovered_races"])
+        c["partial_races"]=[int(n) for n,state in c["races"].items() if state in ("missed","pending") and int(n) not in c["recovered_races"] and Path(f"data/exhibition-partial/{key}/{k:02}-{int(n):02}.json").is_file()]
     report=Path(f"data/exhibition-coverage/{key}.json")
     report.parent.mkdir(parents=True,exist_ok=True)
     report.write_text(json.dumps(dict(schema_version=1,date=day,observed_at=now.isoformat(),venues=coverage),ensure_ascii=False,indent=2)+"\n")
