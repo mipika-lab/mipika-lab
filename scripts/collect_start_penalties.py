@@ -8,15 +8,17 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from urllib.request import Request, urlopen
 from bs4 import BeautifulSoup
-from read_official_f_hold_v2 import CardIdentity
+from urllib.parse import urlparse, parse_qs
 from start_penalty_evidence import attach
 
 def parse(html, day, venue, race, registrations):
-    identity = CardIdentity()
-    identity.feed(html)
-    if identity.selected != [dict(rno=[str(race)], jcd=[f'{venue:02d}'], hd=[day.replace('-', '')])]:
-        raise ValueError('Race identity mismatch')
     soup = BeautifulSoup(html, 'html.parser')
+    expected_query = dict(rno=[str(race)], jcd=[f'{venue:02d}'], hd=[day.replace('-', '')])
+    for endpoint in ('beforeinfo', 'raceresult'):
+        matches = [parse_qs(urlparse(a['href']).query) for a in soup.select('.tab3 a[href]')
+                   if urlparse(a['href']).path == '/owpc/pc/race/' + endpoint]
+        if len(matches) != 1 or any(matches[0].get(k) != v for k, v in expected_query.items()):
+            raise ValueError('Race identity mismatch: ' + endpoint)
     entries = {}
     expected = set(map(str, registrations))
     for tbody in soup.find_all('tbody'):
@@ -60,6 +62,7 @@ def collect(program, output):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('date')
+    p.add_argument('--limit', type=int, default=0)
     p.add_argument('--programs', type=Path, default=Path('data/programs'))
     p.add_argument('--output', type=Path, default=Path('data/start-penalties'))
     a = p.parse_args()
@@ -67,6 +70,8 @@ def main():
     paths = sorted((a.programs / a.date.replace('-', '')).glob('??-??.json'))
     if not paths:
         raise SystemExit('No programs')
+    if a.limit > 0:
+        paths = paths[:a.limit]
     failures = []
     def run(path):
         try:
