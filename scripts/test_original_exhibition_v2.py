@@ -11,7 +11,7 @@ class OriginalTests(unittest.TestCase):
     def test_partial(self):
         self.assertEqual(self.build([dict(boat=1,lap_time=36.8)])['status'],'partial')
     def test_unsupported(self):
-        with self.assertRaises(ValueError):self.build([],12)
+        with self.assertRaises(ValueError):self.build([],11)
     def test_duplicate(self):
         with self.assertRaises(ValueError):self.build([dict(boat=1),dict(boat=1)])
     def test_invalid(self):
