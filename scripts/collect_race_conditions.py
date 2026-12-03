@@ -37,8 +37,8 @@ def select_targets(rows,day,now,weather=True):
         if remaining<=0:continue
         v,n=row['venue'],row['race']
         if v not in nearest or deadline<nearest[v][0]:nearest[v]=(deadline,row)
-        if remaining<=900 and exhibition_status(row,day,now)!='complete':selected[v,n]=row
-        elif remaining<=900 and v==13 and original_pending(row,day):selected[v,n]=row
+        if remaining<=1200 and exhibition_status(row,day,now)!='complete':selected[v,n]=row
+        elif remaining<=1200 and v==13 and original_pending(row,day):selected[v,n]=row
     if weather:
         for _,row in nearest.values():selected.setdefault((row['venue'],row['race']),row)
     return sorted(selected.values(),key=lambda r:(r['deadline'],r['venue'],r['race']))
@@ -66,7 +66,7 @@ def collect(row,day):
             now=dt.datetime.now(JST)
             deadline=dt.datetime.fromisoformat(day+"T"+row["deadline"]+":00+09:00")
             program_path=Path(f"data/programs/{day.replace('-','')}/{v:02}-{n:02}.json")
-            if now<deadline and (deadline-now).total_seconds()<=900 and program_path.exists():
+            if now<deadline and (deadline-now).total_seconds()<=1200 and program_path.exists():
                 p=json.loads(program_path.read_text())
                 if (p.get("schema_version"),p.get("date"),p.get("venue"),p.get("race"))!=(1,day,v,n):
                     raise ValueError("program identity")
