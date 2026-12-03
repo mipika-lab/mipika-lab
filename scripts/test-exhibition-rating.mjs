@@ -57,3 +57,25 @@ console.log("PASS mismatched identity rejected");
    }
  }
  console.log("PASS 24 venue standard ratings and Tokuyama secure source scoring");
+
+ // Exercise the actual table renderer, including missing and insufficient data.
+ const drawStart=html.indexOf("function drawAIRating("),drawEnd=html.indexOf("const ratingFields",drawStart);
+ assert(drawStart>=0&&drawEnd>drawStart);
+ const element=tag=>({tag,children:[],style:{},textContent:"",append(...nodes){this.children.push(...nodes);},replaceChildren(...nodes){this.children=nodes;}});
+ const ui={aiRatingGrid:element("div"),aiRatingStatus:element("p")};
+ const display=vm.createContext({el:id=>ui[id],document:{createElement:element},colors:["white","black","red","blue","yellow","green"]});
+ vm.runInContext(html.slice(drawStart,drawEnd),display);
+ display.sample=[
+   {lane:1,ai_rating:{method:"historical_proxy_v2",status:"provisional",overall:4,score_100:72.5,classified_samples:50,exhibition_samples:40}},
+   {lane:2,ai_rating:{method:"historical_proxy_v2",status:"insufficient_samples",overall:null,classified_samples:8,exhibition_samples:7}},
+   {lane:3,ai_rating:{method:"historical_proxy_v2",status:"insufficient_samples",overall:null,classified_samples:0,exhibition_samples:0}},
+   {lane:4}
+ ];
+ vm.runInContext("drawAIRating(sample)",display);
+ const rows=Object.fromEntries(ui.aiRatingGrid.children[0].children[1].children.map(r=>[r.children[0].textContent,r.children.slice(1).map(c=>c.textContent)]));
+ assert.deepEqual(rows["展示前総合"].slice(0,4),["4","集計中","集計中","—"]);
+ assert.deepEqual(rows["機歴走数"].slice(0,4),["50","8","0","—"]);
+ assert.deepEqual(rows["展示記録数"].slice(0,4),["40","7","0","—"]);
+ assert.equal(rows["展示前点数"][0],"72.5");
+ assert(rows["直線参考"].every(x=>x==="—"));
+ console.log("PASS motor rating table with pending and unavailable values");
