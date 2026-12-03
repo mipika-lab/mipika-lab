@@ -77,4 +77,14 @@ class CoverageTest(unittest.TestCase):
                 self.assertGreater(dt.datetime.fromisoformat(report["observed_at"]),dt.datetime.fromisoformat("2026-12-03T00:00:00+09:00"))
             finally:
                 os.chdir(previous)
+    def test_latest_weather_for_upcoming_races_only(self):
+        weather=dict(date=DAY,venue=21,observation_race=1,requested_race=1,collected_at=DAY+"T11:59:00+09:00",wind_speed_mps=3)
+        rows=[row(21,1,"11:45"),row(21,2,"12:15"),row(21,3,"12:45"),row(22,2,"12:15"),row(21,4,None,"cancelled")]
+        rows[0]["water_weather"]=weather
+        c.fill_weather_from_prior(rows,DAY,NOW)
+        self.assertEqual(rows[1]["water_weather"]["observation_race"],1)
+        self.assertEqual(rows[2]["water_weather"]["requested_race"],3)
+        self.assertEqual(rows[2]["water_weather"]["collected_at"],weather["collected_at"])
+        self.assertNotIn("water_weather",rows[3])
+        self.assertNotIn("water_weather",rows[4])
 if __name__=="__main__":unittest.main()
