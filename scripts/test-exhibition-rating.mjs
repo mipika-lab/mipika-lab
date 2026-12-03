@@ -44,8 +44,8 @@ console.log("PASS mismatched identity rejected");
    await vm.runInContext("refreshExhibition()",local);
    assert.equal(rendered.length,6);
    assert(rendered.every(e=>Number.isFinite(e.ai_rating.post_score_100)), "standard exhibition rating venue "+v);
-   if(v===18){
-     data.original_exhibition_candidate={schema_version:1,date,venue:v,race,reviewed:false,status:"complete",source_url:"https://www.boatrace-tokuyama.jp/tenji-keisoku/m/?day=20261201&race=1",collected_at:date+"T10:21:00+09:00",rows:times.map((_,i)=>({boat:i+1,lap_time:36+i/10,turn_time:11.5}))};
+   if(v===12||v===18){
+     data.original_exhibition_candidate={schema_version:1,date,venue:v,race,reviewed:false,status:"complete",source_url:v===12?"https://www.boatrace-suminoe.jp/asp/kyogi/12/sp/yoso0501.htm":"https://www.boatrace-tokuyama.jp/tenji-keisoku/m/?day=20261201&race=1",collected_at:date+"T10:21:00+09:00",rows:times.map((_,i)=>({boat:i+1,lap_time:36+i/10,turn_time:11.5}))};
      await vm.runInContext("refreshExhibition()",local);
      assert.equal(rendered[0].ai_rating.post_weight_coverage,85);
      data.original_exhibition_candidate.source_url=data.original_exhibition_candidate.source_url.replace("https:","http:");
