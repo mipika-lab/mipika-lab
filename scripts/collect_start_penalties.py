@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from urllib.request import Request, urlopen
 from bs4 import BeautifulSoup
 from read_official_f_hold_v2 import CardIdentity
+from start_penalty_evidence import attach
 
 def parse(html, day, venue, race, registrations):
     identity = CardIdentity()
@@ -47,6 +48,11 @@ def collect(program, output):
         if response.geturl() != url:
             raise ValueError('Race card redirect')
         entries = parse(response.read().decode('utf-8'), day, venue, race, regs)
+    evidence_path = Path('data/start-penalty-evidence') / (day.replace('-', '') + '.json')
+    if evidence_path.exists():
+        evidence = json.loads(evidence_path.read_text(encoding='utf-8'))
+        if evidence.get('date') == day and isinstance(evidence.get('entries'), dict):
+            attach(entries, day, evidence['entries'])
     dest = output / day.replace('-', '') / program.name
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(json.dumps(dict(date=day, venue=venue, race=race, source_url=url, entries=entries), ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
