@@ -181,6 +181,9 @@ def main():
         v=d["venues"].get(str(k),{})
         status=v.get("status","unverified")
         coverage[str(k)]=venue_coverage([r for r in rows if r["venue"]==k],day,now,status if not v.get("cancellation_check_error") else "unverified")
+        c=coverage[str(k)]
+        c["recovered_races"]=[int(n) for n,state in c["races"].items() if state=="missed" and Path(f"data/exhibition-recovered/{key}/{k:02}-{int(n):02}.json").is_file()]
+        c["recovered"]=len(c["recovered_races"])
     report=Path(f"data/exhibition-coverage/{key}.json")
     report.parent.mkdir(parents=True,exist_ok=True)
     report.write_text(json.dumps(dict(schema_version=1,date=day,observed_at=now.isoformat(),venues=coverage),ensure_ascii=False,indent=2)+"\n")
