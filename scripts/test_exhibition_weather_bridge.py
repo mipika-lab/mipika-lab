@@ -21,7 +21,7 @@ class BridgeTest(unittest.TestCase):
             clock=MagicMock()
             clock.now.return_value=now
             clock.fromisoformat.side_effect=dt.datetime.fromisoformat
-            with patch.object(c,"Path",side_effect=lambda x:root/real_path(x)),patch.object(c.dt,"datetime",clock),patch.object(c,"urlopen") as op,patch.object(c,"verify_race_identity"),patch.object(c,"parse",return_value=[dict(lane=i) for i in range(1,7)]),patch.object(c,"parse_start_order",return_value=dict(status="unverified")),patch.object(c,"parse_weather",return_value=None),patch.object(c.time,"sleep"):
+            with patch.object(c,"Path",side_effect=lambda x:root/real_path(x)),patch.object(c.dt,"datetime",clock),patch.object(c,"urlopen") as op,patch.object(c,"verify_race_identity"),patch.object(c,"parse",return_value=[dict(lane=i,registration=str(5000+i),motor_number=i,exhibition_time=6.70+i/100) for i in range(1,7)]),patch.object(c,"parse_start_order",return_value=dict(status="unverified")),patch.object(c,"parse_weather",return_value=None),patch.object(c.time,"sleep"):
                 op.return_value.__enter__.return_value=response
                 c.collect(dict(venue=6,race=1,status="scheduled",deadline="12:10"),"2026-12-02")
                 dest=root/"data/exhibition/20261202/06-01.json"
