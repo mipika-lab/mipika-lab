@@ -1,4 +1,8 @@
 import unittest
+import tempfile
+import os
+import json
+from pathlib import Path
 import datetime as dt
 from unittest.mock import patch
 import collect_race_conditions as c
@@ -44,4 +48,33 @@ class CoverageTest(unittest.TestCase):
         self.assertFalse(c.lap_complete(dict(rows=rows)))
     def test_missing_past_race_not_backdated(self):
         self.assertEqual(c.exhibition_status(row(1,1,"11:59"),DAY,NOW),"missed")
+    def test_previous_day_recovery_preserves_cancelled_and_cached(self):
+        venues={str(v):dict(status="parsed",races={"1":"11:00","2":"12:00","3":"13:00"},cancelled_races=[3]) for v in range(1,25)}
+        data=dict(date=DAY,venues=venues)
+        rows=c.schedule_rows(data)
+        self.assertEqual(len(rows),72)
+        previous=os.getcwd()
+        with tempfile.TemporaryDirectory() as temp:
+            try:
+                os.chdir(temp)
+                cached=Path("data/exhibition-recovered/20261202/01-02.json")
+                cached.parent.mkdir(parents=True)
+                cached.write_text("{}")
+                def recover(r,day):
+                    self.assertEqual(day,DAY)
+                    self.assertEqual(r["status"],"scheduled")
+                    dest=Path(f"data/exhibition-recovered/{day.replace('-','')}/{r['venue']:02}-{r['race']:02}.json")
+                    dest.write_text("{}")
+                with patch.object(c,"recover_missed",side_effect=recover) as mocked:
+                    coverage=c.recover_and_report(DAY,data,rows,limit=8)
+                self.assertEqual(mocked.call_count,8)
+                self.assertEqual(sum(v["recovered"] for v in coverage.values()),9)
+                self.assertEqual(sum(v["cancelled"] for v in coverage.values()),24)
+                self.assertEqual(sum(v["pending"] for v in coverage.values()),0)
+                self.assertEqual(sum(v["missed"] for v in coverage.values()),48)
+                report=json.loads(Path("data/exhibition-coverage/20261202.json").read_text())
+                self.assertEqual(report["date"],DAY)
+                self.assertGreater(dt.datetime.fromisoformat(report["observed_at"]),dt.datetime.fromisoformat("2026-12-03T00:00:00+09:00"))
+            finally:
+                os.chdir(previous)
 if __name__=="__main__":unittest.main()
