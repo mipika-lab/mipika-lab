@@ -122,7 +122,7 @@ def main():
     verify_race_identity(html,d)
     entries=parse(html,d)
     original=None
-    if v in (13,18):
+    if v in (12,13,18):
         try:
             from collect_original_exhibition_preview_v2 import collect
             candidate=collect(d["date"],r,v)
