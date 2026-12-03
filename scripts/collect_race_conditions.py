@@ -104,6 +104,33 @@ def collect(row,day):
     finally:time.sleep(1)
     return row
 
+def recover_missed(row,day):
+    """Store post-deadline observations separately, never as pre-race evidence."""
+    v,n=row['venue'],row['race']
+    key=day.replace('-','')
+    dest=Path(f'data/exhibition-recovered/{key}/{v:02}-{n:02}.json')
+    if dest.exists():return
+    try:
+        p=json.loads(Path(f'data/programs/{key}/{v:02}-{n:02}.json').read_text())
+        if (p.get('schema_version'),p.get('date'),p.get('venue'),p.get('race'))!=(1,day,v,n):raise ValueError('program identity')
+        url=f'https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd={key}&jcd={v:02d}&rno={n}'
+        with urlopen(Request(url,headers={'User-Agent':'MipikaLabWeather/1.0'}),timeout=20) as res:
+            if res.geturl()!=url:raise ValueError('redirect')
+            html=res.read(2000001)
+        if len(html)>2000000:raise ValueError('large response')
+        verify_race_identity(html,p)
+        entries=parse(html,p)
+        entry=parse_start_order(html)
+        if not valid_order(entry):raise ValueError('entry unverified')
+        observed=dt.datetime.now(JST)
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        tmp=dest.with_suffix('.tmp')
+        tmp.write_text(json.dumps(dict(schema_version=1,date=day,venue=v,race=n,source='official_post_deadline',source_url=url,observed_at=observed.isoformat(),entries=entries,entry=entry),ensure_ascii=False)+'\n')
+        tmp.replace(dest)
+        print('Exhibition recovered',v,n,flush=True)
+    except Exception as exc:print('Recovery unavailable',v,n,str(exc),flush=True)
+    finally:time.sleep(1)
+
 def venue_coverage(rows,day,now,schedule_status):
     counts={s:0 for s in ("complete","times_only","pending","missed","cancelled")}
     races={}
@@ -146,6 +173,9 @@ def main():
             remaining=start+(round_no+1)*60-time.monotonic()
             if remaining>0:time.sleep(remaining)
     now=dt.datetime.now(JST)
+    missed=[r for r in rows if exhibition_status(r,day,now)=='missed']
+    missed.sort(key=lambda r:r['deadline'],reverse=True)
+    with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(lambda r:recover_missed(r,day),[r for r in missed if not Path(f"data/exhibition-recovered/{key}/{r['venue']:02}-{r['race']:02}.json").exists()][:8]))
     coverage={}
     for k in range(1,25):
         v=d["venues"].get(str(k),{})
