@@ -14,6 +14,12 @@ class Tests(unittest.TestCase):
         self.assertEqual(r['original_exhibition_status'],'candidate_complete')
         self.assertFalse(r['original_exhibition_candidate']['reviewed'])
         self.assertEqual(r['exhibition'],{'preserve':True})
+    def test_tokuyama(self):
+        def collect(d,n,v):
+            return build_original_exhibition(d,v,n,[dict(boat=i,lap_time=36.8,turn_time=11.3) for i in range(1,7)],'https://www.boatrace-tokuyama.jp/','2026-11-28T12:00:00+09:00')
+        r=self.attach([race(18)],collect)[0]
+        self.assertEqual(r['original_exhibition_status'],'candidate_complete')
+        self.assertEqual(r['original_exhibition_candidate']['venue'],18)
     def test_partial(self):
         r=self.attach([race()],lambda d,n:candidate(d,n,True))[0]
         self.assertEqual(r['original_exhibition_status'],'candidate_partial')
