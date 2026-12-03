@@ -7,6 +7,14 @@ from extract_amagasaki_original_v2 import extract_candidates
 def collect(day,race,venue=13):
     day=dt.date.fromisoformat(day).isoformat()
     if type(race) is not int or not 1<=race<=12:raise ValueError('Invalid race')
+    if venue==12:
+        from extract_suminoe_original_v2 import extract
+        url=f'https://www.boatrace-suminoe.jp/asp/kyogi/12/sp/yoso05{race:02d}.htm'
+        with urlopen(Request(url,headers={'User-Agent':'MipikaLabExhibitionPreview/1.0'}),timeout=20) as res:
+            if res.geturl()!=url:raise ValueError('Unexpected redirect')
+            raw=res.read(2000001)
+        if len(raw)>2000000:raise ValueError('Large response')
+        return extract(raw,day,race,url,dt.datetime.now(JST).isoformat())
     if venue==18:
         from extract_tokuyama_original_preview_v2 import extract
         from build_original_exhibition_v2 import build_original_exhibition
@@ -27,7 +35,7 @@ def attach_original_preview(snapshot,collector=collect):
     for race in snapshot['races']:
         race.pop('original_exhibition_candidate',None)
         race.pop('original_exhibition_status',None)
-        if race['venue'] not in (13,18) or race['status']!='scheduled':continue
+        if race['venue'] not in (12,13,18) or race['status']!='scheduled':continue
         try:
             d=collector(snapshot['date'],race['race']) if race['venue']==13 else collector(snapshot['date'],race['race'],race['venue'])
             if (d['date'],d['venue'],d['race'])!=(snapshot['date'],race['venue'],race['race']):raise ValueError('Identity mismatch')
