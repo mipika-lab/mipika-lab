@@ -44,12 +44,19 @@ def select_targets(rows,day,now,weather=True):
     return sorted(selected.values(),key=lambda r:(r['deadline'],r['venue'],r['race']))
 
 
+def lap_complete(candidate):
+    """All six valid lap times are sufficient for currently supported scoring."""
+    rows=candidate.get("rows",[])
+    return (len(rows)==6 and {r.get("boat") for r in rows}==set(range(1,7))
+            and all(type(r.get("lap_time")) in (int,float) and 0<r["lap_time"]<float("inf") for r in rows))
+
+
 def original_pending(row,day):
     if row["venue"] not in (12,13,18):return False
     try:
         d=json.loads(Path(f'data/exhibition/{day.replace("-","")}/{row["venue"]:02}-{row["race"]:02}.json').read_text())
         c=d.get("original_exhibition_candidate",{})
-        return c.get("status")!="complete"
+        return not lap_complete(c)
     except (OSError,ValueError,TypeError):return True
 
 def collect(row,day):
@@ -83,13 +90,13 @@ def collect(row,day):
                         if previous.get("original_exhibition_candidate") and valid_cached_entries(previous,p):
                             out["original_exhibition_candidate"]=previous["original_exhibition_candidate"]
                     except (OSError,ValueError,KeyError,TypeError):pass
-                if v in (12,13,18) and out.get("original_exhibition_candidate",{}).get("status")!="complete":
+                if v in (12,13,18) and not lap_complete(out.get("original_exhibition_candidate",{})):
                     try:
                         from collect_original_exhibition_preview_v2 import collect as collect_original
                         candidate=collect_original(day,n,v)
                         stamp=dt.datetime.fromisoformat(candidate["collected_at"])
                         if (candidate["date"],candidate["venue"],candidate["race"])==(day,v,n) and now<=stamp<deadline and stamp<=dt.datetime.now(JST):
-                            if candidate.get("status")=="complete" or "original_exhibition_candidate" not in out:
+                            if lap_complete(candidate) or candidate.get("status")=="complete" or "original_exhibition_candidate" not in out:
                                 out["original_exhibition_candidate"]=candidate
                     except Exception as exc:print("Original exhibition unavailable",v,n,type(exc).__name__,flush=True)
                 tmp=dest.with_suffix(".tmp")
