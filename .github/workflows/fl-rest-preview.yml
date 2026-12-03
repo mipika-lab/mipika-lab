@@ -1,0 +1,26 @@
+name: F/L rest preview checks
+on:
+  push:
+    branches: [fl-rest-preview]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run F/L regression suite
+        run: |
+          python scripts/accumulate_fl_incidents.py --self-test
+          python scripts/preview_fl_rest.py --self-test
+          python scripts/build_fl_ledger_evidence.py --self-test
+          python scripts/start_penalty_evidence.py
+          python scripts/review_fl_periods.py --self-test
+          python scripts/apply_start_penalty_evidence.py --self-test
+          python scripts/test_fl_classification.py
+          python scripts/test_fl_preview_integration.py
