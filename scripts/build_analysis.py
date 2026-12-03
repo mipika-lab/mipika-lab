@@ -206,7 +206,30 @@ def reviewed_race(index,day,r):
     row=index.get((day,r["venue"],r["race"]))
     return row if row and row[0]==calendar_title(r.get("meeting_title")) else None
 
-def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,meeting_calendars=None,racer_roster=None):
+def saved_exhibition_ranks(day,race,root):
+    """Use saved pre-race measurements only after matching all six result identities."""
+    if root is None:return {}
+    v,n=race["venue"],race["race"]
+    key=day.strftime("%Y%m%d")
+    try:
+        d=json.loads((root/key/f"{v:02}-{n:02}.json").read_text(encoding="utf-8"))
+        if (d.get("schema_version"),d.get("date"),d.get("venue"),d.get("race"),d.get("source"))!=(1,day.isoformat(),v,n,"official_pre_race"):return {}
+        stamp=dt.datetime.fromisoformat(d["observed_at"])
+        if stamp.utcoffset() is None or stamp.astimezone(dt.timezone(dt.timedelta(hours=9))).date()!=day:return {}
+        entries={e["lane"]:e for e in d["entries"]}
+        if len(d["entries"])!=6 or set(entries)!=set(range(1,7)):return {}
+        for e in race["entries"]:
+            x=entries[e["lane"]]
+            if str(x["registration"])!=str(e["registration"]) or x["motor_number"]!=e.get("motor_number"):return {}
+        out={}
+        for metric in ("exhibition_time","lap_time","straight_time"):
+            vals=[entries[i].get(metric) for i in range(1,7)]
+            if all(type(x) in (int,float) and math.isfinite(x) and x>0 for x in vals):
+                out[metric]={i:1+sum(x<vals[i-1] for x in vals)+(vals.count(vals[i-1])-1)/2 for i in range(1,7)}
+        return out
+    except (OSError,ValueError,KeyError,TypeError,AttributeError):return {}
+
+def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,meeting_calendars=None,racer_roster=None,exhibition_root=Path("data/exhibition")):
     if days<1: raise ValueError("days must be positive")
     start=as_of-dt.timedelta(days=days)
     overall=defaultdict(list)
@@ -263,6 +286,7 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
         winners=[e for e in d["entries"] if e.get("finish")==1]
         winner=winners[0] if len(winners)==1 else {}
         exhibition=[x["exhibition_time"] for x in d["entries"] if type(x.get("exhibition_time")) in (int,float) and math.isfinite(x["exhibition_time"]) and x["exhibition_time"]>0]
+        saved=saved_exhibition_ranks(day,d,exhibition_root) if in_cycle else {}
         normal=[x for x in d["entries"] if x.get("start_status")=="normal" and type(x.get("st")) in (int,float) and math.isfinite(x["st"]) and x["st"]>=0]
         for entry in d["entries"]:
             e=dict(entry, _date=day.isoformat(), _venue=d["venue"], _race=d["race"], _winner_course=winner.get("course"), _winner_method=d.get("winning_method") if winner else None)
@@ -271,6 +295,7 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
             if in_window: overall[reg].append(e)
             t=e.get("exhibition_time")
             e["_exhibition_rank"]=1+sum(x<t for x in exhibition)+(exhibition.count(t)-1)/2 if len(exhibition)==6 and type(t) in (int,float) and t in exhibition else None
+            if e["_exhibition_rank"] is None:e["_exhibition_rank"]=saved.get("exhibition_time",{}).get(e["lane"])
             m=e.get("motor_number")
             if (in_cycle or (cycle is None and day>=as_of-dt.timedelta(days=365))) and type(m) is int and m>0 and e.get("start_status")!="absent":
                 motors[d["venue"],m].append(e)
