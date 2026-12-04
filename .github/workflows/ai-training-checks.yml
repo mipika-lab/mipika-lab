@@ -15,6 +15,9 @@ on:
       - 'scripts/test_publish_ai_predictions.py'
       - 'scripts/private_ai_performance.py'
       - 'scripts/test_private_ai_performance.py'
+      - 'scripts/build_live_ai_features.py'
+      - 'scripts/run_live_ai_prediction.py'
+      - 'scripts/test_build_live_ai_features.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,3 +38,4 @@ jobs:
           python -m unittest discover -s scripts -p 'test_create_ai_prediction.py' -v
           python -m unittest discover -s scripts -p 'test_publish_ai_predictions.py' -v
           python -m unittest discover -s scripts -p 'test_private_ai_performance.py' -v
+          python -m unittest discover -s scripts -p 'test_build_live_ai_features.py' -v
