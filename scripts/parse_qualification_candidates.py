@@ -55,7 +55,12 @@ def extract(html):
             except (ValueError,IndexError,InvalidOperation): rejected+=1
         if rows:
             candidates.append(dict(rows=rows,rejected=rejected,duplicate_ids=len({r["registration"] for r in rows})!=len(rows)))
-    return {"status":"candidate" if len(candidates)==1 else "ambiguous" if candidates else "no_matching_table","candidates":candidates,"complete":False,"rules_verified":False}
+    headers=[]
+    for table in p.tables:
+        for cells in table:
+            if any("得点率" in c or "登録番号" in c or c=="登番" for c in cells):
+                headers.append([c[:60] for c in cells[:25]])
+    return {"status":"candidate" if len(candidates)==1 else "ambiguous" if candidates else "no_matching_table","candidates":candidates,"header_diagnostics":headers[:12],"complete":False,"rules_verified":False}
 
 def main():
     p=argparse.ArgumentParser(); p.add_argument("folder",type=Path); a=p.parse_args()
@@ -70,5 +75,7 @@ def main():
         try: report[f.stem]=extract(html)
         except Exception as e: report[f.stem]={"status":"parse_error","error":str(e)[:200]}
     (a.folder/"parsed-candidates.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n")
-    for v,r in report.items(): print(v,r["status"])
+    for v,r in report.items():
+        print(v,r["status"],"counts",[(len(c["rows"]),c["rejected"],c["duplicate_ids"]) for c in r.get("candidates",[])])
+        print("HEADERS",v,json.dumps(r.get("header_diagnostics",[]),ensure_ascii=False))
 if __name__=="__main__": main()
