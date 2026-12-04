@@ -1,11 +1,35 @@
 <!doctype html><html lang="ja"><head><meta name="mipika-release" content="20261203-manual-refresh-v1"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>モーター機歴｜みぴか研究所</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f7f2eb;color:#574134;font:14px system-ui,sans-serif}header{background:#604638;color:white;padding:14px}header a{color:white}main{max-width:850px;margin:auto;padding:12px}h1{font-size:22px}article{background:white;border:1px solid #e6d7c8;border-radius:12px;padding:12px;margin:10px 0}table{width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed}td,th{padding:7px 2px;border-bottom:1px solid #e6d7c8;text-align:center;overflow-wrap:anywhere}th{background:#eee6dc}th:nth-child(2){width:23%}small{display:block}button{font:inherit;padding:10px;border:1px solid #604638;border-radius:8px;background:white;color:#604638}
-</style><link rel="stylesheet" href="research-subpages.css"></head><body><header><a id="back" href="race-board.html">‹ 出走表</a><h1 id="title">モーター機歴</h1></header><main><p id="status" role="status">データ確認中</p><article id="summary" hidden></article><article id="history" hidden><h2>使用履歴</h2><table><thead><tr><th>日付・R</th><th>選手</th><th>進入</th><th>着順</th><th>ST</th><th>展示</th><th>展示順</th></tr></thead><tbody id="rows"></tbody></table><button id="more" hidden>さらに表示</button></article></main><nav aria-label="共通メニュー" style="position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid #e6d7c8;padding:14px;display:flex;justify-content:space-around"><a href="index.html">みぴか分析</a><a href="race-board.html">開催一覧</a><a href="index.html#gallery">ギャラリー</a></nav><script>
+.motor-group{border:1px solid #e6d7c8;border-radius:10px;margin:9px 0;overflow:hidden}.motor-group summary{cursor:pointer;padding:12px;background:#f7f2eb;list-style-position:inside}.motor-group summary strong{font-size:15px}.motor-group summary small{margin:4px 0 0 18px;color:#69564a}.motor-results{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0 8px 18px}.motor-result{min-width:23px;text-align:center;background:white;border:1px solid #d9cbbc;border-radius:5px;padding:3px 5px;font-weight:bold}.motor-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-left:18px;text-align:center;font-size:12px}.motor-stats span{display:block;font-size:11px;color:#69564a}.history-note{font-size:12px;color:#69564a}.motor-group table{font-size:11px}.motor-group th:nth-child(2){width:auto}.motor-group th:first-child{width:23%}main{padding-bottom:80px}
+</style><link rel="stylesheet" href="research-subpages.css"></head><body><header><a id="back" href="race-board.html">‹ 出走表</a><h1 id="title">モーター機歴</h1></header><main><p id="status" role="status">データ確認中</p><article id="summary" hidden></article><article id="history" hidden><h2>使用履歴</h2><p class="history-note">節間をタップすると各レースの詳細を表示します。節情報のない過去記録は使用選手・日付から推定した区分です。</p><div id="rows"></div><button id="more" hidden>さらに節を表示</button></article></main><nav aria-label="共通メニュー" style="position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid #e6d7c8;padding:14px;display:flex;justify-content:space-around"><a href="index.html">みぴか分析</a><a href="race-board.html">開催一覧</a><a href="index.html#gallery">ギャラリー</a></nav><script type="module">
 "use strict";
+import {groupMotorHistory,motorGroupStats} from "./motor-history-groups.mjs?v=20261204-1";
 const p=new URLSearchParams(location.search),date=p.get("date")||"",venue=Number(p.get("venue")),race=Number(p.get("race")),lane=Number(p.get("lane")),el=id=>document.getElementById(id),names=["桐生","戸田","江戸川","平和島","多摩川","浜名湖","蒲郡","常滑","津","三国","びわこ","住之江","尼崎","鳴門","丸亀","児島","宮島","徳山","下関","若松","芦屋","福岡","唐津","大村"];
-let history=[],offset=0;
+let history=[],groups=null,offset=0;
 const display=v=>typeof v==="string"&&v.trim()?v:typeof v==="number"&&Number.isFinite(v)?String(v):"—";
-function appendRows(){for(const h of history.slice(offset,offset+50)){const tr=document.createElement("tr");for(const v of [h.date+" "+h.race+"R",h.name||h.registration,h.course,h.finish??h.finish_status,h.start_status==="normal"?h.st:h.start_status,h.exhibition_time,h.exhibition_rank]){const td=document.createElement("td");td.textContent=display(v);tr.append(td);}el("rows").append(tr);}offset+=50;el("more").hidden=offset>=history.length;}
+function appendRows(){
+ if(groups===null)groups=groupMotorHistory(history);
+ for(const group of groups.slice(offset,offset+15)){
+  const rows=group.rows,first=rows[0],last=rows.at(-1),stats=motorGroupStats(rows);
+  const make=(tag,value,cls)=>{const e=document.createElement(tag);if(value!==undefined)e.textContent=value;if(cls)e.className=cls;return e;};
+  const details=make("details",undefined,"motor-group"),summary=make("summary");
+  summary.append(make("strong",display(last.name||last.registration)));
+  summary.append(make("small",first.date.slice(5).replace("-","/")+"〜"+last.date.slice(5).replace("-","/")+"｜"+rows.length+"走｜"+(group.verified?"節情報あり":"推定区分")+"（"+first.date.slice(0,4)+"年）"));
+  if(group.verified&&group.title)summary.append(make("small",group.title));
+  const finishes=make("div",undefined,"motor-results");
+  for(const h of rows)finishes.append(make("span",display(h.finish??h.finish_status),"motor-result"));
+  summary.append(finishes);
+  const metrics=make("div",undefined,"motor-stats");
+  for(const [label,value] of [["平均ST",stats.st],["平均着順",stats.finish],["平均展示",stats.exhibition],["平均展示順",stats.rank]]){const cell=make("div");cell.append(make("span",label),make("b",value));metrics.append(cell);}
+  summary.append(metrics);details.append(summary);
+  const table=make("table"),head=make("thead"),hr=make("tr");
+  for(const label of ["日付・R","進入","着順","ST","展示","展示順"])hr.append(make("th",label));
+  head.append(hr);table.append(head);const body=make("tbody");
+  for(const h of rows.slice().reverse()){const tr=make("tr");for(const v of [h.date.slice(5).replace("-","/")+" "+h.race+"R",h.course,h.finish??h.finish_status,h.start_status==="normal"?h.st:h.start_status,h.exhibition_time,h.exhibition_rank])tr.append(make("td",display(v)));body.append(tr);}
+  table.append(body);details.append(table);el("rows").append(details);
+ }
+ offset+=15;el("more").hidden=offset>=groups.length;
+}
 async function load(){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||!Number.isInteger(venue)||venue<1||venue>24||!Number.isInteger(race)||race<1||race>12||!Number.isInteger(lane)||lane<1||lane>6)throw Error("レース指定が不正です");
  el("back").href="race-detail.html?"+new URLSearchParams({date,venue:String(venue),race:String(race)});
