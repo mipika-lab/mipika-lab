@@ -33,6 +33,26 @@ class TestTrainingRows(unittest.TestCase):
                                 race("2026-01-02", 1)]))
         self.assertTrue(all(r["prior_starts"] == 0 for r in rows[-6:]))
 
+    def test_motor_cycle_resets_prior_motor_only(self):
+        old = race("2026-01-01", 1)
+        new = race("2026-01-03", 1)
+        for card in (old, new):
+            for entry in card["entries"]:
+                entry["motor_number"] = entry["lane"]
+        rows = list(build_rows([old, new], motor_cycle_starts={"1": "2026-01-02"}))
+        second = [r for r in rows if r["date"] == "2026-01-03"]
+        self.assertTrue(all(r["prior_motor_starts"] == 0 for r in second))
+        self.assertTrue(all(r["prior_starts"] == 1 for r in second))
+
+    def test_motor_cycle_keeps_same_cycle_history(self):
+        first = race("2026-01-03", 1)
+        second = race("2026-01-04", 1)
+        for card in (first, second):
+            for entry in card["entries"]:
+                entry["motor_number"] = entry["lane"]
+        rows = list(build_rows([first, second], motor_cycle_starts={"1": "2026-01-02"}))
+        self.assertTrue(all(r["prior_motor_starts"] == 1 for r in rows[-6:]))
+
     def test_min_history(self):
         rows = list(build_rows([race("2026-01-01", 1),
                                 race("2026-01-02", 1)], min_history=1))
