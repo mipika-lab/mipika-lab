@@ -17,6 +17,26 @@ class MotorCycleTests(unittest.TestCase):
         self.assertEqual(result["history_count"],0)
         self.assertEqual(result["ai_rating"]["status"],"insufficient_samples")
 
+    def test_new_cycle_cannot_inherit_old_rating(self):
+        exchange=dt.date(2026,11,25)
+        as_of=dt.date(2026,12,4)
+        old=[dict(_date=(exchange-dt.timedelta(days=i+1)).isoformat(),_race=1,_venue=20,registration="5264",course=1,finish=1,_exhibition_rank=1,_lap_time_rank=1,_straight_time_rank=1) for i in range(30)]
+        new=[dict(_date="2026-11-25",_race=1,_venue=20,registration="5001",course=6,finish=6,_exhibition_rank=6)]
+        same_day=[dict(new[0],_date=as_of.isoformat(),_race=2,finish=1,_exhibition_rank=1)]
+        r=motor_summary(old+new+same_day,exchange,as_of)
+        self.assertEqual(r["cycle_start"],exchange.isoformat())
+        self.assertEqual(r["history_count"],1)
+        self.assertEqual(r["previous_record"]["registration"],"5001")
+        self.assertEqual(r["covered"]["average_exhibition_rank"],6)
+        self.assertEqual(r["ai_rating"]["classified_samples"],1)
+        self.assertEqual(r["ai_rating"]["lap_time_samples"],0)
+        self.assertEqual(r["ai_rating"]["straight_time_samples"],0)
+        self.assertEqual(r["ai_rating"]["status"],"insufficient_samples")
+        self.assertIsNone(r["ai_rating"]["overall"])
+        empty=motor_summary(old,exchange,as_of)
+        self.assertEqual(empty["history_count"],0)
+        self.assertIsNone(empty["ai_rating"]["overall"])
+
     def test_rating_evidence(self):
         stats=dict(classified=20,exhibition_samples=20,top2=50,average_exhibition_rank=3)
         adjusted=dict(samples=20,mean_top2_residual=.1)
