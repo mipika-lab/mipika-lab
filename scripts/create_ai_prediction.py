@@ -83,7 +83,7 @@ def main():
     a.output.parent.mkdir(parents=True,exist_ok=True)
     with a.output.open("x",encoding="utf-8") as out:
         json.dump(result,out,ensure_ascii=False,indent=2)
-        out.write("\\n")
+        out.write("\n")
     print(json.dumps(result,ensure_ascii=False))
 
 if __name__=="__main__":
