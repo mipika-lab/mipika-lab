@@ -9,6 +9,8 @@ on:
       - 'scripts/parse_qualification_candidates.py'
       - 'scripts/qualification-race-table.mjs'
       - 'scripts/test-qualification-race-table.mjs'
+      - 'scripts/aggregate_qualification_results.py'
+      - 'scripts/test_aggregate_qualification_results.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,6 +30,8 @@ jobs:
         run: |
           python -m py_compile scripts/probe_qualification_sources.py scripts/parse_qualification_candidates.py scripts/build_venue_qualification_feed.py
           python -c 'import json; assert sorted(x["venue"] for x in json.load(open("scripts/qualification-venue-sources.json")))==list(range(1,25))'
+      - name: Test official result aggregation
+        run: python scripts/test_aggregate_qualification_results.py
       - name: Check finish conditions
         run: |
           if test -f scripts/test-qualification-race-table.mjs; then node scripts/test-qualification-race-table.mjs; fi
