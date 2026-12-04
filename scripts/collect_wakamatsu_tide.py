@@ -46,6 +46,35 @@ def parse_cover(text,day):
     if extrema[0]["at"]==extrema[1]["at"]:return None
     return dict(date=day,venue=20,tide_type=types[0],extrema=extrema)
 
+def parse_bbox(xml,day):
+    from xml.etree import ElementTree as ET
+    root=ET.fromstring(xml)
+    pages=root.findall(".//{*}page")
+    if len(pages)!=1:return None
+    page=pages[0]
+    w,h=float(page.attrib["width"]),float(page.attrib["height"])
+    if not w or not h:return None
+    words=[]
+    for node in page.findall(".//{*}word"):
+        words.append((float(node.attrib["xMin"])/w,float(node.attrib["yMin"])/h,
+                      float(node.attrib["yMax"])/h,node.text or ""))
+    # The verified cover places the date/era at left, venue/tide at right.
+    # Keep those regions separate to prevent the adjacent calendar from
+    # being mistaken for a tide time or the current issue date.
+    def region(x0,x1,y0,y1):
+        rows=[]
+        for x,y,bottom,t in sorted(words,key=lambda a:(a[1],a[0])):
+            if not (x0<=x<x1 and y0<=y<y1):continue
+            mid=(y+bottom)/2
+            match=next((row for row in rows if abs(row[0]-mid)<.004),None)
+            if match is None:
+                match=[mid,[]];rows.append(match)
+            match[1].append((x,t))
+        return "\n".join(" ".join(t for x,t in sorted(row)) for _,row in sorted(rows))
+    left=region(0,.35,.12,.27)
+    right=region(.76,1,.12,.27)
+    return parse_cover(left+"\n"+right,day)
+
 def read_url(url,limit):
     with urlopen(Request(url,headers={"User-Agent":"MipikaLabTide/1.0"}),timeout=20) as r:
         if r.geturl()!=url:raise ValueError("redirect")
@@ -64,6 +93,9 @@ def fetch_wakamatsu(day):
     raw=read_url(url,15000000)
     if not raw.startswith(b"%PDF-"):return None
     print("Wakamatsu PDF SHA256",hashlib.sha256(raw).hexdigest(),flush=True)
+    # Poppler versions can reorder adjacent columns. Extract each cover
+    # region independently using PDF coordinates, then combine only the
+    # header/date and tide table (never the previous day's result page).
     for mode in (["-layout"],[],["-raw"]):
         out=subprocess.run(["pdftotext","-f","1","-l","1",*mode,"-","-"],input=raw,capture_output=True,check=True,timeout=20)
         text=unicodedata.normalize("NFKC",out.stdout.decode("utf-8"))
@@ -72,4 +104,11 @@ def fetch_wakamatsu(day):
         if result:return dict(result,source_url=url)
         d=date.fromisoformat(day)
         print("Wakamatsu checks",{"date":bool(re.search(r"(?<!\d)"+str(d.month)+r"\s*月\s*"+str(d.day)+r"\s*日",text)),"year":bool(re.search(r"令\s*和\s*"+str(d.year-2018)+r"\s*年",text)),"venue":bool(re.search(r"若松\s*コード\s*20",text)),"types":re.findall(r"大潮|中潮|小潮|長潮|若潮",text),"high":re.findall(r"満潮\s*(\d{1,2})\s*時\s*(\d{2})\s*分",text),"low":re.findall(r"干潮\s*(\d{1,2})\s*時\s*(\d{2})\s*分",text)},flush=True)
+    try:
+        out=subprocess.run(["pdftotext","-f","1","-l","1","-bbox","-","-"],input=raw,capture_output=True,check=True,timeout=20)
+        result=parse_bbox(out.stdout,day)
+        print("Wakamatsu coordinate extraction",bool(result),flush=True)
+        if result:return dict(result,source_url=url)
+    except (ValueError,KeyError,subprocess.SubprocessError) as e:
+        print("Wakamatsu coordinate extraction failed",type(e).__name__,flush=True)
     return None
