@@ -9,8 +9,20 @@ from pathlib import Path
 from run_live_ai_prediction import run
 from create_ai_prediction import JST
 
-def batch(program_dir,snapshot_dir,results,cycles,output,now):
+def batch(program_dir,snapshot_dir,results,cycles,output,now,deadlines=None):
     stats=dict(created=0,already_exists=0,skipped=0,failed=[])
+    verified={}
+    if deadlines is not None and deadlines.is_file():
+        data=json.loads(deadlines.read_text(encoding="utf-8"))
+        stamp=now.astimezone(JST).date().isoformat()
+        collected=dt.datetime.fromisoformat(data["collected_at"])
+        if data.get("date")!=stamp or collected.tzinfo is None or not 0<=(now-collected).total_seconds()<=300:
+            raise ValueError("Official deadline snapshot stale or mismatched")
+        for venue,info in data["venues"].items():
+            if info.get("status")=="parsed" and not info.get("cancellation_check_error"):
+                for race,value in info.get("races",{}).items():
+                    if int(race) not in info.get("cancelled_races",[]):
+                        verified[(int(venue),int(race))]=value
     for snapshot in sorted(snapshot_dir.glob("??-??.json")):
         program=program_dir/snapshot.name
         dest=output/now.strftime("%Y%m%d")/snapshot.name
@@ -21,7 +33,11 @@ def batch(program_dir,snapshot_dir,results,cycles,output,now):
             stats["skipped"]+=1
             continue
         try:
-            run(program,snapshot,results,cycles,output,now)
+            key=tuple(map(int,snapshot.stem.split("-")))
+            if deadlines is not None and key not in verified:
+                stats["skipped"]+=1
+                continue
+            run(program,snapshot,results,cycles,output,now,verified_deadline=verified.get(key))
             stats["created"]+=1
         except (ValueError,KeyError,TypeError,OSError,IndexError) as error:
             stats["failed"].append(dict(race=snapshot.stem,reason=str(error)))
