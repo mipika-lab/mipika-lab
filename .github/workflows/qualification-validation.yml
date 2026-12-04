@@ -12,6 +12,7 @@ on:
       - 'scripts/aggregate_qualification_results.py'
       - 'scripts/test_aggregate_qualification_results.py'
       - 'scripts/audit_qualification_program_roster.py'
+      - 'scripts/detect_meeting_roster_changes.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -43,6 +44,7 @@ jobs:
           python scripts/probe_qualification_sources.py "$day" --programs data/programs
           python scripts/parse_qualification_candidates.py ".local/qualification-probes/${day//-/}"
           python scripts/audit_qualification_program_roster.py "$day"
+          python scripts/detect_meeting_roster_changes.py "$day"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
