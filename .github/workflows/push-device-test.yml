@@ -25,17 +25,42 @@ jobs:
         run: |
           node --input-type=module <<'JS'
           import webpush from 'web-push';
+          import {createECDH,timingSafeEqual} from 'node:crypto';
           const required=['VAPID_PUBLIC_KEY','VAPID_PRIVATE_KEY','VAPID_SUBJECT','PUSH_SUBSCRIPTION_JSON'];
           const missing=required.filter(k=>!process.env[k]);
           if(missing.length){console.error('Missing settings: '+missing.join(', '));process.exit(1);}
+          let stage='subscription JSON';
           try {
             const subscription=JSON.parse(process.env.PUSH_SUBSCRIPTION_JSON);
-            if(new URL(subscription.endpoint).hostname!=='web.push.apple.com')throw Error('Unexpected endpoint host');
-            webpush.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);
+            stage='Apple endpoint';
+            const endpoint=new URL(subscription.endpoint);
+            if(endpoint.protocol!=='https:'||endpoint.username||endpoint.password||endpoint.port||!(endpoint.hostname==='web.push.apple.com'||endpoint.hostname.endsWith('.push.apple.com')))throw Error();
+            console.log('PASS Apple endpoint');
+            stage='subscription keys';
+            const decode=(s,len)=>{if(typeof s!=='string'||!(/^[A-Za-z0-9_-]+={0,2}$/).test(s)||Buffer.from(s,'base64url').length!==len)throw Error();return Buffer.from(s,'base64url');};
+            const client=decode(subscription.keys?.p256dh,65);decode(subscription.keys?.auth,16);
+            if(client[0]!==4)throw Error();
+            console.log('PASS subscription keys');
+            stage='VAPID public key';
+            const pub=decode(process.env.VAPID_PUBLIC_KEY.trim(),65);if(pub[0]!==4)throw Error();
+            console.log('PASS public key format');
+            stage='VAPID private key';
+            const priv=decode(process.env.VAPID_PRIVATE_KEY.trim(),32);
+            const ecdh=createECDH('prime256v1');ecdh.setPrivateKey(priv);
+            console.log('PASS private key format');
+            stage='VAPID key pair match';
+            if(!timingSafeEqual(ecdh.getPublicKey(),pub))throw Error();
+            console.log('PASS VAPID key pair match');
+            stage='VAPID subject';
+            const subject=process.env.VAPID_SUBJECT.trim();
+            if(!/^mailto:[^\s@]+@[^\s@]+$/.test(subject))throw Error();
+            webpush.setVapidDetails(subject,pub.toString('base64url'),priv.toString('base64url'));
+            console.log('PASS VAPID configuration');
+            stage='push service request';
             const response=await webpush.sendNotification(subscription,JSON.stringify({title:'みぴか研究所｜自動PUSHテスト',body:'サーバーからの通知接続テストです。',url:'entry-alert-settings.html',tag:'mipika-device-test'}),{TTL:300,topic:'mipika-device-test',urgency:'high'});
             console.log('Push service accepted test: HTTP '+response.statusCode);
           } catch(e) {
-            console.error('Push test failed. HTTP '+(Number.isInteger(e.statusCode)?e.statusCode:'unavailable')+'; check subscription and VAPID settings.');
+            console.error('FAIL stage: '+stage+'; HTTP '+(Number.isInteger(e.statusCode)?e.statusCode:'unavailable'));
             process.exit(1);
           }
           JS
