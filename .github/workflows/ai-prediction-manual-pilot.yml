@@ -40,6 +40,30 @@ jobs:
           python scripts/batch_exhibition.py .local/ai-deadlines.json "data/programs/$(TZ=Asia/Tokyo date +%Y%m%d)" --execute --allow-download --allow-unavailable
       - name: Build AI predictions and public-only feed
         run: python scripts/run_ai_public_pipeline.py --deadlines .local/ai-deadlines.json
+      - name: Report pilot coverage and prediction counts
+        if: always()
+        run: |
+          python - <<'PY'
+          import datetime, json, os
+          from pathlib import Path
+          day=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime('%Y%m%d')
+          programs=list((Path('data/programs')/day).glob('??-??.json'))
+          snapshots=list((Path('.local/exhibition')/day).glob('??-??.json'))
+          feed=Path('data/ai-predictions')/(day+'.json')
+          predictions=[]
+          if feed.is_file():
+              data=json.loads(feed.read_text(encoding='utf-8'))
+              predictions=data.get('predictions',[])
+          lines=['## AI prediction pilot — '+day, '',
+                 '| Check | Count |', '|---|---:|',
+                 '| Available race programs | '+str(len(programs))+' |',
+                 '| Verified exhibition snapshots | '+str(len(snapshots))+' |',
+                 '| Public prediction entries (artifact only) | '+str(len(predictions))+' |',
+                 '', 'This pilot does not deploy predictions to the website.']
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf-8') as out:
+              out.write('\n'.join(lines)+'\n')
+          print('\n'.join(lines))
+          PY
       - name: Save pilot outputs without public deployment
         if: always()
         uses: actions/upload-artifact@v4
