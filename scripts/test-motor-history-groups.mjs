@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {groupMotorHistory,motorGroupStats} from '../motor-history-groups.mjs';
+const r=(date,race,registration,meeting_day,extra={})=>({date,race,registration,meeting_title:'A',meeting_day,finish:2,start_status:'normal',st:.15,exhibition_time:6.75,exhibition_rank:2,...extra});
+const rows=[r('2026-11-30',2,'5000',2),r('2026-11-29',1,'5000',1),r('2026-11-29',5,'5000',1),r('2026-11-28',1,'5001',2),r('2026-11-26',1,'5000',1)];
+const groups=groupMotorHistory(rows);
+assert.deepEqual(groups.map(g=>g.rows.length),[3,1,1]);
+assert.equal(groups.flatMap(g=>g.rows).length,rows.length);
+assert.ok(groups.every(g=>g.verified));
+assert.equal(groupMotorHistory([r('2026-11-29',1,'5000',3),r('2026-11-30',1,'5000',1)]).length,2);
+assert.equal(groupMotorHistory([r('2026-11-29',1,'5000',1),r('2026-11-30',1,'5000',2,{meeting_title:'B'})]).length,2);
+const legacy=[r('2026-11-29',1,'5000',null),r('2026-11-30',1,'5000',null)];
+assert.equal(groupMotorHistory(legacy).length,1);
+assert.equal(groupMotorHistory(legacy)[0].verified,false);
+assert.deepEqual(motorGroupStats([r('2026-11-29',1,'5000',1),r('2026-11-30',1,'5000',2,{finish:null,start_status:'F',st:-.01,exhibition_time:null,exhibition_rank:null})]),{st:'0.15',finish:'2.00',exhibition:'6.75',rank:'2.00'});
+assert.deepEqual(motorGroupStats([]),{st:'—',finish:'—',exhibition:'—',rank:'—'});
+console.log('PASS motor meeting boundaries, record preservation and averages');
