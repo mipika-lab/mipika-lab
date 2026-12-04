@@ -1,0 +1,31 @@
+name: Push notification regression
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/entry-alerts.mjs'
+      - 'scripts/build_entry_alerts.mjs'
+      - 'scripts/push-notification-candidates.mjs'
+      - 'scripts/send-race-push.mjs'
+      - 'scripts/test-race-push.mjs'
+      - 'scripts/test-entry-alert-feed.mjs'
+      - 'entry-alert-settings.html'
+      - 'push-admin.html'
+      - 'sw.js'
+      - '.github/workflows/push-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/test-entry-alert-feed.mjs
+      - run: node scripts/test-race-push.mjs
+      - run: node scripts/test-mipika-race-alerts.mjs
+      - run: node --check sw.js
