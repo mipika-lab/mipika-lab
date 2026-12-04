@@ -1,0 +1,53 @@
+name: AI actual results backtest
+on:
+  push:
+    paths:
+      - '.github/workflows/ai-actual-backtest.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backtest:
+    if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore official archive cache
+        uses: actions/cache@v4
+        with:
+          path: .local/k-archives
+          key: ai-archive-${{ github.run_id }}
+          restore-keys: |
+            results-
+            ai-archive-
+      - name: Import completed official results from last 30 days
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libarchive13t64
+          python - <<'PY'
+          import datetime as dt
+          import subprocess
+          now=dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
+          start=now-dt.timedelta(days=30)
+          end=now-dt.timedelta(days=1)
+          subprocess.run(["python","scripts/collect_results.py","--start",str(start),"--end",str(end),"--venue","0","--allow-download","--quarantine-incomplete"],check=True)
+          PY
+      - name: Build leak-free features and backtest
+        run: |
+          python scripts/build_ai_training_rows.py
+          python scripts/backtest_ai_winner.py
+      - name: Upload metrics and training audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-first-actual-backtest
+          path: |
+            .local/ai-backtest.json
+            .local/ai-training.jsonl
+            .local/results/collection-*.json
+          if-no-files-found: warn
+          retention-days: 14
