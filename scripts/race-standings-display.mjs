@@ -1,5 +1,17 @@
 import {raceStandings} from "./qualification-race-table.mjs";
 let context=null,serial=0;
+function rateOnly(d,c){
+ if(d?.schema_version!==1||d.source!=="official_rates"||d.date!==c.date||d.venue!==c.venue||d.meeting_verified!==true||!Array.isArray(d.rows)||new Set(d.rows.map(r=>r.registration)).size!==d.rows.length)throw Error("unverified rates");
+ const at=Date.parse(d.observed_at),now=Date.now();
+ if(!Number.isFinite(at)||at>now||now-at>300000)throw Error("stale rates");
+ return {rows:c.entries.map(e=>{
+ const r=d.rows.find(x=>String(x.registration)===String(e.registration));
+ if(!r)return {lane:e.lane};
+ if(r.excluded===true)return {lane:e.lane,excluded:true};
+ if(!Number.isInteger(r.starts)||r.starts<0||r.starts>30||!Number.isFinite(r.points)||(r.starts===0&&r.points!==0))return {lane:e.lane};
+ return {lane:e.lane,starts:r.starts,rate:r.starts?r.points/r.starts:null};
+ }),observed_at:d.observed_at};
+}
 const el=id=>document.getElementById(id);
 function render(rows=[]){
  const body=el("raceStandingsRows");body.replaceChildren();
@@ -20,7 +32,16 @@ async function refresh(){
  const result=raceStandings(await res.json(),c);
  if(id!==serial)return;
  render(result.rows);el("raceStandingsStatus").textContent="暫定ボーダー "+(result.border==null?"未算出":result.border.toFixed(2))+"｜通過 "+result.slots+"人"+(result.tie?"｜同率あり":"")+"｜取得 "+result.observed_at;
+ }catch{
+ if(id!==serial)return;
+ try{
+ const res=await fetch("./data/qualification-rates/"+c.date.replaceAll("-","")+"/"+String(c.venue).padStart(2,"0")+".json",{cache:"no-store"});
+ if(!res.ok)throw Error("missing rates");
+ const result=rateOnly(await res.json(),c);
+ if(id!==serial)return;
+ render(result.rows);el("raceStandingsStatus").textContent="公式得点率｜予選条件未確認｜取得 "+result.observed_at;
  }catch{if(id===serial){render();el("raceStandingsStatus").textContent="公式得点・予選条件 未取得／未確認";}}
+ }
 }
 render();
 window.addEventListener("race-program-ready",e=>{context=e.detail;refresh();});
