@@ -1,0 +1,33 @@
+name: All venue tide validation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/*tide*.py','.github/workflows/tide-validation.yml','data/venue-tide-registry-v2.json']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python scripts/test_collect_wakamatsu_tide.py
+          python scripts/test_parse_official_tide.py
+          python scripts/test_collect_official_tide.py
+          python scripts/test_motor_cycle_boundaries.py
+      - name: Audit all 24 venue source routes
+        run: |
+          python - <<'PY'
+          import json,sys
+          sys.path.insert(0,"scripts")
+          from collect_official_tide import URLS
+          rows=json.load(open("data/venue-tide-registry-v2.json"))["venues"]
+          assert sorted(x["venue"] for x in rows)==list(range(1,25))
+          for x in rows:
+              v=x["venue"]
+              print(v, "official" if v in URLS else "JMA reference" if x.get("reviewed") and x.get("tidal_influence") and x.get("station") else "unverified / no source")
+          PY
