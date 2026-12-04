@@ -30,7 +30,7 @@ jobs:
         run: |
           python scripts/batch_exhibition.py .local/ai-deadlines.json "data/programs/$(TZ=Asia/Tokyo date +%Y%m%d)" --execute --allow-download --allow-unavailable
       - name: Build AI predictions and public-only feed
-        run: python scripts/run_ai_public_pipeline.py
+        run: python scripts/run_ai_public_pipeline.py --deadlines .local/ai-deadlines.json
       - name: Save pilot outputs without public deployment
         if: always()
         uses: actions/upload-artifact@v4
