@@ -43,7 +43,7 @@ def parse(raw,meta,card):
         if need is not None and need!=int(need):raise ValueError("need")
         rows.append(dict(lane=lane,registration=reg,rate=rate,rank=rank,need=need,finish_rates=[number(x) for x in vals[5:11]],second_race=vals[12] or None))
     if sorted(x["lane"] for x in rows)!=list(range(1,7)):raise ValueError("six lanes")
-    stamp=re.findall(r"(\d{1,2})R終了時点",page)
+    stamp=re.findall(r"(?<!\d)(\d{1,2})R終了時点"," ".join(norm(x) for x in p.parts if x.strip()))
     if len(set(stamp))!=1 or not 0<=int(stamp[0])<=12:raise ValueError("result reference")
     scores=re.search(rf"{r}R得点表"+"".join(rf"{i}着:(\d+)点" for i in range(1,7)),page)
     if not scores:raise ValueError("score table")
