@@ -54,7 +54,7 @@ jobs:
           EVENT_SCHEDULE: ${{ github.event.schedule }}
           MANUAL_TARGET: ${{ inputs.target }}
         run: |
-          python -c 'import datetime as d,os; day=d.datetime.now(d.timezone(d.timedelta(hours=9))).date(); tomorrow=os.environ["MANUAL_TARGET"]=="tomorrow" or os.environ["EVENT_SCHEDULE"] in ("15 9 * * *","15 12 * * *","15 14 * * *"); day+=d.timedelta(days=int(tomorrow)); open(os.environ["GITHUB_ENV"],"a").write("TARGET_ISO="+str(day)+"\nTARGET_DATE="+day.strftime("%Y%m%d")+"\n")'
+          python -c 'import datetime as d,os; now=d.datetime.now(d.timezone(d.timedelta(hours=9))); manual=os.environ.get("MANUAL_TARGET",""); tomorrow=(manual=="tomorrow") if manual else (8<=now.hour<=23 and os.environ.get("EVENT_SCHEDULE") in ("15 9 * * *","15 12 * * *","15 14 * * *")); day=now.date()+d.timedelta(days=int(tomorrow)); print("Schedule:",os.environ.get("EVENT_SCHEDULE"),"JST:",now.isoformat(),"target:",day); open(os.environ["GITHUB_ENV"],"a").write("TARGET_ISO="+str(day)+"\nTARGET_DATE="+day.strftime("%Y%m%d")+"\n")'
       - name: Import cached historical and recent completed results
         continue-on-error: true
         timeout-minutes: 40
