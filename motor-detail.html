@@ -25,7 +25,7 @@ function appendRows(){
   const table=make("table"),head=make("thead"),hr=make("tr");
   for(const label of ["日付・R","進入","着順","ST","展示","展示順"])hr.append(make("th",label));
   head.append(hr);table.append(head);const body=make("tbody");
-  for(const h of rows.slice().reverse()){const tr=make("tr");for(const v of [h.date.slice(5).replace("-","/")+" "+h.race+"R",h.course,h.finish??h.finish_status,h.start_status==="normal"?h.st:h.start_status,h.exhibition_time,h.exhibition_rank])tr.append(make("td",display(v)));body.append(tr);}
+  for(const h of rows.slice().reverse()){const tr=make("tr");for(const v of [h.date.slice(5).replace("-","/")+" "+h.race+"R",h.course,h.finish??h.finish_status,h.start_status==="normal"?h.st:h.start_status,h.exhibition_time,h.exhibition_rank])tr.append(make("td",display(v)));const equipment=[];if(h.new_propeller===true)equipment.push("新ペラ");if(typeof h.parts_replaced==="string"&&h.parts_replaced.trim())equipment.push(h.parts_replaced.trim());if(equipment.length){const note=make("small",equipment.join("・"));note.style.cssText="display:block;color:#a54612;font-weight:700;white-space:normal;overflow-wrap:anywhere";tr.firstElementChild.append(note);}else if(h.parts_replaced==null||h.new_propeller==null){tr.firstElementChild.append(make("small","交換情報未取得"));}body.append(tr);}
   table.append(body);details.append(table);el("rows").append(details);
  }
  offset+=15;el("more").hidden=offset>=groups.length;
