@@ -14,6 +14,7 @@ on:
       - 'scripts/audit_qualification_program_roster.py'
       - 'scripts/detect_meeting_roster_changes.py'
       - 'scripts/stage_official_qualification_rates.py'
+      - 'scripts/probe_official_pointcharts.py'
       - 'scripts/race-standings-display.mjs'
       - 'scripts/qualification-rate-border.mjs'
       - 'scripts/test-qualification-rate-border.mjs'
@@ -53,6 +54,11 @@ jobs:
           python scripts/parse_qualification_candidates.py ".local/qualification-probes/${day//-/}"
           python scripts/audit_qualification_program_roster.py "$day"
           python scripts/stage_official_qualification_rates.py "$day"
+      - name: Probe official pointcharts across active venues
+        if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python scripts/probe_official_pointcharts.py "$(TZ=Asia/Tokyo date +%F)"
       - name: Detect roster changes independently
         if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
         continue-on-error: true
@@ -101,6 +107,8 @@ jobs:
         if: always()
         with:
           name: qualification-source-diagnostics
-          path: .local/qualification-probes/
+          path: |
+            .local/qualification-probes/
+            .local/pointcharts/
           retention-days: 3
           if-no-files-found: ignore
