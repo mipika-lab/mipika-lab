@@ -2,7 +2,7 @@ name: Research site browser checks
 on:
   push:
     branches: [main, live-odds-browser-probe]
-    paths: ['**.html', '**.js', 'data/**', 'gallery/**', 'scripts/test-exhibition-rating.mjs', 'scripts/collect_race_conditions.py', 'scripts/test_exhibition_coverage.py', 'scripts/collect_exhibition.py', 'scripts/test_exhibition.py', 'scripts/*push*.mjs', 'scripts/mipika-race-alerts.mjs', 'scripts/entry-alerts.mjs', 'manifest.webmanifest', '.github/workflows/research-site-browser-check.yml']
+    paths: ['**.html', '**.js', 'motor-history-groups.mjs', 'scripts/test-motor-history-groups.mjs', 'data/**', 'gallery/**', 'scripts/test-exhibition-rating.mjs', 'scripts/collect_race_conditions.py', 'scripts/test_exhibition_coverage.py', 'scripts/collect_exhibition.py', 'scripts/test_exhibition.py', 'scripts/*push*.mjs', 'scripts/mipika-race-alerts.mjs', 'scripts/entry-alerts.mjs', 'manifest.webmanifest', '.github/workflows/research-site-browser-check.yml']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -23,6 +23,7 @@ jobs:
       - run: python scripts/test_exhibition_coverage.py
       - run: node scripts/test-exhibition-rating.mjs
       - run: node scripts/test-race-push.mjs
+      - run: node scripts/test-motor-history-groups.mjs
       - run: node --check sw.js
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps chromium
@@ -167,6 +168,23 @@ jobs:
               assert.equal(await detail.locator('#exhibitionRows .ex-best').count(),0);
               assert.match(await detail.locator('#aiRatingStatus').textContent(),/評価未使用/);
               await detail.close();
+              const motor=await browser.newPage({viewport});
+              motor.on('pageerror',e=>failures.push('Motor history: '+e.message));
+              const record=(date,race,registration,meeting_day,finish)=>({date,race,registration,name:'検証選手'+registration,meeting_title:'検証節',meeting_day,finish,course:1,st:0.15,start_status:'normal',exhibition_time:6.75,exhibition_rank:2});
+              const usage=[record('2026-11-29',3,'5000',1,1),record('2026-11-29',8,'5000',1,2),record('2026-11-30',4,'5000',2,3),record('2026-11-24',1,'5000',1,4)];
+              const motorAnalysis={...analysis,entries:analysis.entries.map(e=>({...e,motor_history:{status:'verified_cycle',cycle_start:'2026-01-01',history_count:usage.length,usage_history:usage}}))};
+              await motor.route('**/data/programs/20261201/13-01.json',r=>r.fulfill({json:program}));
+              await motor.route('**/data/analysis/20261201/13-01.json',r=>r.fulfill({json:motorAnalysis}));
+              await motor.goto('http://localhost:8765/motor-detail.html?date=2026-12-01&venue=13&race=1&lane=1');
+              await motor.locator('.motor-group').first().waitFor();
+              assert.equal(await motor.locator('.motor-group').count(),2);
+              assert.equal(await motor.locator('.motor-group[open]').count(),0);
+              assert.match(await motor.locator('.motor-group summary').first().textContent(),/3走/);
+              assert.equal(await motor.locator('.motor-group .motor-result').count(),4);
+              await motor.locator('.motor-group summary').first().click();
+              assert.equal(await motor.locator('.motor-group[open] tbody tr').count(),3);
+              assert.ok(await motor.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Motor history horizontal overflow');
+              await motor.close();
               const board=await browser.newPage({viewport});
               board.on('pageerror',e=>failures.push('Race board: '+e.message));
               const venues={1:{status:'parsed',races:{1:'10:00'},cancelled_races:[]},13:{status:'parsed',races:{1:'11:00'},cancelled_races:[]}};
