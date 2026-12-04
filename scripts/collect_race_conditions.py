@@ -79,6 +79,19 @@ def save_partial(day,v,n,url,observed,entries,source):
     tmp.replace(dest)
     print("Partial exhibition saved",v,n,count,flush=True)
 
+def save_equipment(day,v,n,url,observed,entries,source="official_pre_race"):
+    fields=("lane","registration","motor_number","parts_replaced","new_propeller")
+    rows=[{k:e.get(k) for k in fields} for e in entries]
+    if not any(e["parts_replaced"] is not None or e["new_propeller"] is not None for e in rows):
+        print("Equipment columns unavailable",v,n,flush=True)
+        return
+    dest=Path(f"data/exhibition-equipment/{day.replace('-','')}/{v:02}-{n:02}.json")
+    dest.parent.mkdir(parents=True,exist_ok=True)
+    tmp=dest.with_suffix(".tmp")
+    tmp.write_text(json.dumps(dict(schema_version=1,date=day,venue=v,race=n,source=source,source_url=url,observed_at=observed.isoformat(),entries=rows),ensure_ascii=False)+"\n")
+    tmp.replace(dest)
+    print("Equipment saved",v,n,flush=True)
+
 def collect(row,day,include_original=True):
     if row["status"]=="cancelled":return row
     v,n=row["venue"],row["race"]
@@ -97,6 +110,9 @@ def collect(row,day,include_original=True):
                 p=json.loads(program_path.read_text())
                 if (p.get("schema_version"),p.get("date"),p.get("venue"),p.get("race"))!=(1,day,v,n):
                     raise ValueError("program identity")
+                equipment_rows=parse(html,p,equipment_only=True)
+                if dt.datetime.now(JST)>=deadline:raise ValueError("deadline passed")
+                save_equipment(day,v,n,url,now,equipment_rows)
                 entries=parse(html,p,allow_partial=True)
                 if dt.datetime.now(JST)>=deadline:raise ValueError("deadline passed")
                 if any(e["exhibition_time"] is None for e in entries):
