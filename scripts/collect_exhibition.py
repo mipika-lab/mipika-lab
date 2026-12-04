@@ -27,11 +27,16 @@ def verify_race_identity(html, program):
             raise ValueError("race identity mismatch: "+endpoint)
 
 def equipment_columns(table):
-    # Accept only explicit, unambiguous official column labels.
+    # Official beforeinfo has multirow headers. Map the first physical data
+    # row, where the weight column occupies one cell despite adjustment weight
+    # appearing in the second header row.
     for tr in table.select("thead tr"):
+        labels = [re.sub(r"\s+", "", unicodedata.normalize("NFKC", th.get_text("", strip=True)))
+                  for th in tr.find_all("th", recursive=False)]
+        if labels[:8] == ["枠","写真","ボートレーサー","体重","展示タイム","チルト","プロペラ","部品交換"]:
+            return {"propeller":6,"parts":7}
         columns = []
-        for th in tr.find_all("th", recursive=False):
-            label = re.sub(r"\s+", "", th.get_text("", strip=True))
+        for th,label in zip(tr.find_all("th", recursive=False),labels):
             try:
                 span = int(th.get("colspan", 1))
             except ValueError:
