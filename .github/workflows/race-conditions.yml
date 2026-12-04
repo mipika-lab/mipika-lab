@@ -81,6 +81,12 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"],"a") as out:
               out.write("skip="+str(skip).lower()+"\n")
           PY
+          if [[ "$EVENT_NAME" == schedule || "$EVENT_NAME" == workflow_run ]]; then
+            if [[ "$(python scripts/race_collection_finished.py)" == true ]]; then
+              echo "All verified racing finished; skip unnecessary collection"
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
       - name: Prepare optional push transport
         if: vars.RACE_PUSH_ENABLED == 'true' && steps.freshness.outputs.skip != 'true'
         id: push_setup
@@ -193,6 +199,12 @@ jobs:
             else
               echo "::error::Collection failed after bounded retries; no publication of failed cycle"
               exit 1
+            fi
+            if [[ "$TRIGGER_EVENT" == schedule || "$TRIGGER_EVENT" == workflow_run ]]; then
+              if [[ "$(python scripts/race_collection_finished.py)" == true ]]; then
+                echo "All verified racing finished; ending collection session"
+                break
+              fi
             fi
             if (( minutes == 0 || SECONDS >= end )); then break; fi
             hour=$(TZ=Asia/Tokyo date +%H)
