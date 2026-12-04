@@ -2,9 +2,11 @@ name: AI pre-deadline predictions (manual pilot)
 on:
   workflow_dispatch:
   schedule:
-    # Every five minutes during 10:00-23:59 JST; UTC hours 01-14.
+    # Every five minutes from 08:00 through 23:00 JST (UTC previous-day 23:00 through 14:00).
     # GitHub schedules are best-effort and may be delayed.
-    - cron: '*/5 1-14 * * *'
+    - cron: '*/5 23 * * *'
+    - cron: '*/5 0-13 * * *'
+    - cron: '0 14 * * *'
 concurrency:
   group: ai-prediction-pilot
   cancel-in-progress: false
