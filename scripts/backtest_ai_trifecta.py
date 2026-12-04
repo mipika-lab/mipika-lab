@@ -41,6 +41,23 @@ def st_adjusted_probabilities(race, lane_wins, lane_starts):
     return [w / total for w in weights]
 
 
+def motor_adjusted_probabilities(race, lane_wins, lane_starts):
+    base = st_adjusted_probabilities(race, lane_wins, lane_starts)
+    weights = []
+    for p, row in zip(base, race):
+        n = row.get("prior_motor_starts", 0)
+        wins = row.get("prior_motor_wins", 0)
+        top3 = row.get("prior_motor_top3", 0)
+        if not n:
+            weights.append(p)
+            continue
+        # Shrink sparse motor histories; this is a fixed heuristic, not fitted to test outcomes.
+        strength = ((wins + 3) / (n + 18)) + 0.25 * ((top3 + 9) / (n + 18))
+        weights.append(p * math.exp((n / (n + 30)) * 2 * (strength - 0.30)))
+    total = sum(weights)
+    return [w / total for w in weights]
+
+
 def evaluate(rows, cards, fraction=0.8):
     by_race = collections.defaultdict(list)
     for row in rows:
@@ -71,12 +88,16 @@ def evaluate(rows, cards, fraction=0.8):
             lane_wins[lane] += row["won"]
     main_hits = upset_hits = 0
     st_main_hits = st_upset_hits = 0
+    motor_main_hits = motor_upset_hits = 0
     lane_only_hits = 0
     lane_only_picks = select(probability_scores([dict(lane=i, prior_starts=0, prior_wins=0, prior_same_lane_starts=0, prior_same_lane_wins=0) for i in range(1, 7)], lane_wins, lane_starts))
     for key, race in test:
         picks = select(probability_scores(race, lane_wins, lane_starts))
         st_picks = select(st_adjusted_probabilities(race, lane_wins, lane_starts))
+        motor_picks = select(motor_adjusted_probabilities(race, lane_wins, lane_starts))
         combo = official[key]
+        motor_main_hits += combo in motor_picks["main"]
+        motor_upset_hits += combo in motor_picks["upset"]
         st_main_hits += combo in st_picks["main"]
         st_upset_hits += combo in st_picks["upset"]
         main_hits += combo in picks["main"]
@@ -88,6 +109,9 @@ def evaluate(rows, cards, fraction=0.8):
             "main_picks": 6, "upset_picks": 4,
             "main_hits": main_hits, "upset_hits": upset_hits,
             "total_hits": main_hits + upset_hits,
+            "historical_st_motor_10_hits": motor_main_hits + motor_upset_hits,
+            "historical_st_motor_10_hit_rate": round((motor_main_hits+motor_upset_hits)/n, 6),
+            "motor_difference_vs_st": round((motor_main_hits+motor_upset_hits-st_main_hits-st_upset_hits)/n, 6),
             "historical_st_10_hits": st_main_hits + st_upset_hits,
             "historical_st_10_hit_rate": round((st_main_hits+st_upset_hits)/n, 6),
             "historical_st_difference": round((st_main_hits+st_upset_hits-main_hits-upset_hits)/n, 6),
@@ -97,7 +121,7 @@ def evaluate(rows, cards, fraction=0.8):
             "main_hit_rate": round(main_hits/n, 6),
             "upset_hit_rate": round(upset_hits/n, 6),
             "total_hit_rate": round((main_hits+upset_hits)/n, 6),
-            "note": "Historical ST only (prior completed days); no target-race exhibition/ST. Historical baseline only; upset means probability ranks 7-10, not odds-based longshots. No future results used as features."}
+            "note": "Historical ST and venue motor number history only (prior completed days); motor exchange reset not yet applied; no target-race exhibition/ST. Historical baseline only; upset means probability ranks 7-10, not odds-based longshots. No future results used as features."}
 
 
 def main():
