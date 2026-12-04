@@ -28,7 +28,7 @@ jobs:
           python scripts/prepare_live_ai_deadlines.py
       - name: Collect eligible official exhibition snapshots
         run: |
-          python scripts/batch_exhibition.py .local/ai-deadlines.json "data/programs/$(TZ=Asia/Tokyo date +%Y%m%d)" --execute --allow-download
+          python scripts/batch_exhibition.py .local/ai-deadlines.json "data/programs/$(TZ=Asia/Tokyo date +%Y%m%d)" --execute --allow-download --allow-unavailable
       - name: Build AI predictions and public-only feed
         run: python scripts/run_ai_public_pipeline.py
       - name: Save pilot outputs without public deployment
