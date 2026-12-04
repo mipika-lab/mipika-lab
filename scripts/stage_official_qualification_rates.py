@@ -1,0 +1,51 @@
+"""Publishable rate-only staging. Never infer date or qualification rules from roster alone."""
+import argparse,json,re,unicodedata,hashlib
+from pathlib import Path
+from datetime import datetime,date,timedelta,timezone
+from html.parser import HTMLParser
+JST=timezone(timedelta(hours=9))
+class Visible(HTMLParser):
+    def __init__(self):
+        super().__init__(); self.parts=[]; self.hidden=0
+    def handle_starttag(self,tag,attrs):
+        if tag in ("script","style"): self.hidden+=1
+    def handle_endtag(self,tag):
+        if tag in ("script","style"): self.hidden=max(0,self.hidden-1)
+    def handle_data(self,data):
+        if not self.hidden:self.parts.append(data)
+def norm(s):return re.sub(r"\s+","",unicodedata.normalize("NFKC",s))
+def stage(day,folder,output,now):
+    report=json.loads((folder/"report.json").read_text())
+    parsed=json.loads((folder/"parsed-candidates.json").read_text())
+    audit=json.loads((folder/"program-roster-audit.json").read_text())
+    if report["target_date"]!=day or report["capture_date"]!=day or now.astimezone(JST).date().isoformat()!=day:return
+    for a in audit:
+        v=a["venue"]; key=f"{v:02}"
+        try:
+            if a["identity_check"] not in ("exact_roster","current_roster_covered"):raise ValueError("roster")
+            p=next(x for x in report["rows"] if x["venue"]==v)
+            stamp=datetime.fromisoformat(p["observed_at"])
+            if not 0<=(now-stamp).total_seconds()<=300:raise ValueError("stale")
+            raw=(folder/(key+".html")).read_bytes()
+            if hashlib.sha256(raw).hexdigest()!=p["sha256"]:raise ValueError("capture hash")
+            for enc in ("utf-8","cp932","euc_jp"):
+                try: html=raw.decode(enc);break
+                except UnicodeError:pass
+            else:raise ValueError("encoding")
+            visible=Visible();visible.feed(html);page=norm("".join(visible.parts))
+            title=a["meeting_titles"][0]
+            if norm(title) not in page:raise ValueError("meeting title")
+            dates=re.findall(r"(?:更新日|更新日時|データ更新|集計日|現在日)[:：]?(\d{4})[年/.-](\d{1,2})[月/.-](\d{1,2})日?",page)
+            if {date(*map(int,t)).isoformat() for t in dates}!={day}:raise ValueError("explicit update date")
+            table=parsed[key]["candidates"][0]
+            rows=[]
+            for r in table["rows"]:
+                rows.append(dict(registration=r["registration"],points=r["points"],starts=r["starts"],excluded=r.get("excluded_candidate") is True))
+            feed=dict(schema_version=1,source="official_rates",date=day,venue=v,meeting_verified=True,meeting_title=title,observed_at=p["observed_at"],source_url=p["final_url"],rows=rows)
+            dest=output/day.replace("-","")/(key+".json");dest.parent.mkdir(parents=True,exist_ok=True)
+            dest.write_text(json.dumps(feed,ensure_ascii=False,indent=2)+"\n")
+            print("RATE_READY",v,len(rows))
+        except (ValueError,KeyError,StopIteration,TypeError,OSError) as e:print("RATE_SKIP",v,str(e))
+if __name__=="__main__":
+    p=argparse.ArgumentParser();p.add_argument("day");p.add_argument("--probes",type=Path,default=Path(".local/qualification-probes"));p.add_argument("--output",type=Path,default=Path(".local/qualification-rates-staged"));a=p.parse_args()
+    stage(a.day,a.probes/a.day.replace("-",""),a.output,datetime.now(JST))
