@@ -54,17 +54,23 @@ def evaluate(rows, cards, fraction=0.8):
             lane_starts[lane] += 1
             lane_wins[lane] += row["won"]
     main_hits = upset_hits = 0
+    lane_only_hits = 0
+    lane_only_picks = select(probability_scores([dict(lane=i, prior_starts=0, prior_wins=0, prior_same_lane_starts=0, prior_same_lane_wins=0) for i in range(1, 7)], lane_wins, lane_starts))
     for key, race in test:
         picks = select(probability_scores(race, lane_wins, lane_starts))
         combo = official[key]
         main_hits += combo in picks["main"]
         upset_hits += combo in picks["upset"]
+        lane_only_hits += combo in lane_only_picks["main"] + lane_only_picks["upset"]
     n = len(test)
     return {"model": "plackett_luce_trifecta_baseline_v1",
             "cutoff_test_date": cutoff, "training_races": len(train), "test_races": n,
             "main_picks": 6, "upset_picks": 4,
             "main_hits": main_hits, "upset_hits": upset_hits,
             "total_hits": main_hits + upset_hits,
+            "lane_only_10_hits": lane_only_hits,
+            "lane_only_10_hit_rate": round(lane_only_hits/n, 6),
+            "difference_vs_lane_only": round((main_hits+upset_hits-lane_only_hits)/n, 6),
             "main_hit_rate": round(main_hits/n, 6),
             "upset_hit_rate": round(upset_hits/n, 6),
             "total_hit_rate": round((main_hits+upset_hits)/n, 6),
