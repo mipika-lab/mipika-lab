@@ -58,13 +58,29 @@ def motor_adjusted_probabilities(race, lane_wins, lane_starts):
     return [w / total for w in weights]
 
 
+def retrospective_exhibition_probabilities(race, lane_wins, lane_starts, exhibition):
+    """Exploratory only: archived result-card exhibition; NOT verified pre-cutoff snapshots."""
+    base = motor_adjusted_probabilities(race, lane_wins, lane_starts)
+    if len(exhibition) != 6 or any(type(x) not in (float, int) or not 5 <= x <= 10 for x in exhibition):
+        return None
+    median = sorted(exhibition)[2:4]
+    center = sum(median) / 2
+    weights = [p * math.exp(1.5 * (center - t)) for p, t in zip(base, exhibition)]
+    total = sum(weights)
+    return [w / total for w in weights]
+
+
 def evaluate(rows, cards, fraction=0.8):
     by_race = collections.defaultdict(list)
     for row in rows:
         by_race[(row["date"], int(row["venue"]), int(row["race"]))].append(row)
     official = {}
+    exhibitions = {}
     for card in cards:
         key = (card.get("date"), int(card.get("venue", 0)), int(card.get("race", 0)))
+        entries = sorted(card.get("entries", []), key=lambda e: e.get("lane", 0))
+        if [e.get("lane") for e in entries] == list(range(1, 7)):
+            exhibitions[key] = [e.get("exhibition_time") for e in entries]
         combo = (card.get("trifecta") or {}).get("combination")
         if isinstance(combo, str) and len(combo.split("-")) == 3:
             official[key] = combo
@@ -90,12 +106,18 @@ def evaluate(rows, cards, fraction=0.8):
     st_main_hits = st_upset_hits = 0
     motor_main_hits = motor_upset_hits = 0
     lane_only_hits = 0
+    exhibition_eligible = exhibition_hits = 0
     lane_only_picks = select(probability_scores([dict(lane=i, prior_starts=0, prior_wins=0, prior_same_lane_starts=0, prior_same_lane_wins=0) for i in range(1, 7)], lane_wins, lane_starts))
     for key, race in test:
         picks = select(probability_scores(race, lane_wins, lane_starts))
         st_picks = select(st_adjusted_probabilities(race, lane_wins, lane_starts))
         motor_picks = select(motor_adjusted_probabilities(race, lane_wins, lane_starts))
         combo = official[key]
+        expo_probs = retrospective_exhibition_probabilities(race, lane_wins, lane_starts, exhibitions.get(key, []))
+        if expo_probs is not None:
+            exhibition_eligible += 1
+            expo_picks = select(expo_probs)
+            exhibition_hits += combo in expo_picks["main"] + expo_picks["upset"]
         motor_main_hits += combo in motor_picks["main"]
         motor_upset_hits += combo in motor_picks["upset"]
         st_main_hits += combo in st_picks["main"]
@@ -109,6 +131,10 @@ def evaluate(rows, cards, fraction=0.8):
             "main_picks": 6, "upset_picks": 4,
             "main_hits": main_hits, "upset_hits": upset_hits,
             "total_hits": main_hits + upset_hits,
+            "retrospective_exhibition_races": exhibition_eligible,
+            "retrospective_exhibition_hits": exhibition_hits,
+            "retrospective_exhibition_hit_rate": round(exhibition_hits/exhibition_eligible, 6) if exhibition_eligible else None,
+            "retrospective_exhibition_warning": "Exploratory result-card exhibition times; historical pre-deadline snapshot availability NOT verified; not a live prediction accuracy claim.",
             "historical_st_motor_10_hits": motor_main_hits + motor_upset_hits,
             "historical_st_motor_10_hit_rate": round((motor_main_hits+motor_upset_hits)/n, 6),
             "motor_difference_vs_st": round((motor_main_hits+motor_upset_hits-st_main_hits-st_upset_hits)/n, 6),
