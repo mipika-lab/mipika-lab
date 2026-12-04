@@ -68,7 +68,9 @@ def extract(html):
                     if points!=0 or rate!=0: raise ValueError()
                 else:
                     if combined:
-                        gross,penalty,net=[int(cells[mapping["points"]+i]) for i in range(3)]
+                        gross_raw,penalty_raw,net_raw=cells[mapping["points"]:mapping["points"]+3]
+                        gross,net=int(gross_raw),int(net_raw)
+                        penalty=0 if penalty_raw in {"--","-",""} and gross==net else int(penalty_raw)
                         if penalty<0 or gross-penalty!=net: raise ValueError()
                         points=net
                     elif abs(rate-Decimal(points)/starts)>Decimal("0.0101") and penalty_index is not None:
@@ -77,7 +79,7 @@ def extract(html):
                         points-=penalty
                     if abs(rate-Decimal(points)/starts)>Decimal("0.0101"): raise ValueError()
                 rows.append(dict(registration=reg,points=points,starts=starts,published_rate=str(rate)))
-            except (ValueError,IndexError,InvalidOperation):
+            except (ValueError,IndexError,InvalidOperation,TypeError):
                 rejected+=1
                 if len(samples)<4: samples.append([c[:45] for c in cells[:12]])
         if mapping is not None:
