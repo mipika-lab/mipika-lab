@@ -128,7 +128,7 @@ def data_rating(stats, recent, adjusted, rows):
 def motor_summary(rows, since, as_of, prior_courses=None):
     if since is None:
         records=sorted((e for e in rows if as_of-dt.timedelta(days=365) <= dt.date.fromisoformat(e["_date"]) < as_of),key=lambda e:(e["_date"],e["_race"]),reverse=True)
-        history=[dict(date=e["_date"],race=e["_race"],registration=str(e["registration"]),name=e.get("name"),course=e.get("course"),finish=e.get("finish"),finish_status=e.get("finish_status"),st=e.get("st"),start_status=e.get("start_status"),exhibition_time=e.get("exhibition_time"),exhibition_rank=e.get("_exhibition_rank")) for e in records]
+        history=[dict(date=e["_date"],race=e["_race"],registration=str(e["registration"]),meeting_title=e.get("_meeting_title"),meeting_day=e.get("_meeting_day"),name=e.get("name"),course=e.get("course"),finish=e.get("finish"),finish_status=e.get("finish_status"),st=e.get("st"),start_status=e.get("start_status"),exhibition_time=e.get("exhibition_time"),exhibition_rank=e.get("_exhibition_rank")) for e in records]
         return {"status":"exchange_date_unverified","unverified_usage_history":history,"unverified_history_scope":"same_venue_number_last_365_days"}
     rows=[e for e in rows if since <= dt.date.fromisoformat(e["_date"]) < as_of]
     recent=[e for e in rows if dt.date.fromisoformat(e["_date"]) >= as_of-dt.timedelta(days=30)]
@@ -140,7 +140,7 @@ def motor_summary(rows, since, as_of, prior_courses=None):
         return out
     ordered=sorted(rows,key=lambda e:(e["_date"],e["_race"]),reverse=True)
     history=[dict(date=e["_date"],race=e["_race"],registration=str(e["registration"]),
-                  name=e.get("name"),lane=e.get("lane"),course=e.get("course"),
+                  meeting_title=e.get("_meeting_title"),meeting_day=e.get("_meeting_day"),name=e.get("name"),lane=e.get("lane"),course=e.get("course"),
                   finish=e.get("finish"),finish_status=e.get("finish_status"),
                   st=e.get("st"),start_status=e.get("start_status"),
                   exhibition_time=e.get("exhibition_time"),exhibition_rank=e.get("_exhibition_rank"))
@@ -311,7 +311,7 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
         saved=saved_exhibition_ranks(day,d,exhibition_root) if in_cycle else {}
         normal=[x for x in d["entries"] if x.get("start_status")=="normal" and type(x.get("st")) in (int,float) and math.isfinite(x["st"]) and x["st"]>=0]
         for entry in d["entries"]:
-            e=dict(entry, _date=day.isoformat(), _venue=d["venue"], _race=d["race"], _winner_course=winner.get("course"), _winner_method=d.get("winning_method") if winner else None)
+            e=dict(entry, _date=day.isoformat(), _venue=d["venue"], _race=d["race"], _meeting_title=d.get("meeting_title"), _meeting_day=d.get("meeting_day"), _winner_course=winner.get("course"), _winner_method=d.get("winning_method") if winner else None)
             e["_st_rank"]=1+sum(x["st"]<e["st"] for x in normal) if entry in normal else None
             reg=str(e["registration"])
             if in_window: overall[reg].append(e)
