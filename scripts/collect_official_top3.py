@@ -28,14 +28,12 @@ def parse(raw,card):
         lane=int(norm(row[0][0]));e=expected[lane]
         if reg[1]!=str(e["registration"]) or lane in rows:raise ValueError(f"lane registration: lane {lane}, expected {e['registration']}, got {reg[1]}")
         n,l=numbers(row[4][0]),numbers(row[5][0])
-        for vals,prefix in ((n,"national"),(l,"local")):
-            for actual,key in zip(vals[:2],("win","top2")):
-                base=e.get(prefix+"_"+key)
-                if actual is None:
-                    if base not in (None,0):raise ValueError("missing base")
-                elif base is None or abs(actual-base)>0.011:raise ValueError("base mismatch")
-            if vals[2] is not None and (not 0<=vals[2]<=100 or vals[1] is None or vals[2]<vals[1]):raise ValueError("invalid top3")
-        rows[lane]=dict(registration=str(e["registration"]),national_top3=n[2],local_top3=l[2])
+        for vals in (n,l):
+            win,top2,top3=vals
+            if win is not None and not 0<=win<=10:raise ValueError("invalid win rate")
+            if top2 is not None and not 0<=top2<=100:raise ValueError("invalid top2")
+            if top3 is not None and (not 0<=top3<=100 or top2 is None or top3<top2):raise ValueError("invalid top3")
+        rows[lane]=dict(registration=str(e["registration"]),national_top3=n[2],local_top3=l[2],official_national_win=n[0],official_national_top2=n[1],official_local_win=l[0],official_local_top2=l[1])
     if set(rows)!=set(expected):raise ValueError("six lanes")
     return rows
 def fetch(card):
@@ -55,7 +53,7 @@ def collect(group,out):
             rows=[dict(lane=e["lane"],**cache[signature(e)][0],source_url=cache[signature(e)][1],national_win=e["national_win"],national_top2=e["national_top2"],local_win=e["local_win"],local_top2=e["local_top2"]) for e in card["entries"]]
             dest=out/card["date"].replace("-","")/f'{card["venue"]:02}-{card["race"]:02}.json'
             dest.parent.mkdir(parents=True,exist_ok=True)
-            dest.write_text(json.dumps(dict(schema_version=1,date=card["date"],venue=card["venue"],race=card["race"],meeting_title=card["meeting_title"],observed_at=datetime.now(JST).isoformat(),rows=rows),ensure_ascii=False)+"\n")
+            dest.write_text(json.dumps(dict(schema_version=2,date=card["date"],venue=card["venue"],race=card["race"],meeting_title=card["meeting_title"],observed_at=datetime.now(JST).isoformat(),rows=rows),ensure_ascii=False)+"\n")
             print("TOP3_READY",dest,flush=True)
         except Exception as exc:print("TOP3_SKIP",card["venue"],card["race"],str(exc)[:150],flush=True)
 def main():
