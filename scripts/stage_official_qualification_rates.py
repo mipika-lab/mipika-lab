@@ -40,7 +40,9 @@ def stage(day,folder,output,now):
             title_verified=norm(title) in page
             dates=re.findall(r"(?:更新日|更新日時|データ更新|集計日|現在日)[:：]?(\d{4})[年/.-](\d{1,2})[月/.-](\d{1,2})日?",page)
             source_dates={date(*map(int,t)).isoformat() for t in dates}
-            if source_dates and source_dates!={day}:raise ValueError("conflicting source date")
+            if source_dates and source_dates!={day}:
+                print("RATE_DATE_CONFLICT",v,"expected",day,"found",sorted(source_dates))
+                raise ValueError("conflicting source date")
             if not title_verified and a["identity_check"]!="exact_roster":raise ValueError("meeting identity")
             verified=title_verified and source_dates=={day}
             table=parsed[key]["candidates"][0]
