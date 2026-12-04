@@ -15,6 +15,11 @@ def run(program_path,snapshot_path,results_root,cycles_path,output_root,now):
     if now.astimezone(JST).date()!=day:raise ValueError("Only today's live races allowed")
     deadline=dt.datetime.combine(day,dt.time.fromisoformat(program["deadline"]),JST)
     if not now<deadline:raise ValueError("Race deadline passed")
+    observed=dt.datetime.fromisoformat(snapshot["observed_at"])
+    if observed.tzinfo is None or observed>now or observed.astimezone(JST).date()!=day:
+        raise ValueError("Snapshot observation is future-dated or outside target day")
+    if snapshot.get("source")!="official_pre_race":
+        raise ValueError("Unverified exhibition source")
     cards=[c for c in load_cards(results_root) if c["date"]<program["date"]]
     cycles=json.loads(cycles_path.read_text()) if cycles_path.exists() else {}
     rows=features(program,cards,cycles)
