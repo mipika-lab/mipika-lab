@@ -59,7 +59,7 @@ def equipment(cells, columns, published):
     return dict(parts_replaced=None if parts is None else "" if parts in empty else parts,
                 new_propeller=None if prop is None else True if re.sub(r"\s+", "", prop) in ("新", "新ペラ", "新品") else False if prop in empty else None)
 
-def parse(html, program, allow_partial=False):
+def parse(html, program, allow_partial=False, equipment_only=False):
     soup=BeautifulSoup(html,"html.parser")
     expected={e["lane"]:e for e in program["entries"]}
     if set(expected)!=set(range(1,7)) or len(program["entries"])!=6:
@@ -84,17 +84,17 @@ def parse(html, program, allow_partial=False):
                 if reg not in regs: raise ValueError("racer mismatch")
                 value=cells[4].get_text(strip=True)
                 if not re.fullmatch(r"[0-9]+\.[0-9]{2}",value) or float(value)<=0:
-                    if not allow_partial:raise ValueError("exhibition unavailable")
+                    if not (allow_partial or equipment_only):raise ValueError("exhibition unavailable")
                     value=None
                 motor=expected[lane].get("motor_number")
                 if type(motor) is not int or motor<=0: raise ValueError("invalid motor")
                 rows.append(dict(lane=lane,registration=reg,motor_number=motor,
-                    exhibition_time=float(value) if value is not None else None,straight_time=None,lap_time=None,turn_time=None,**equipment(cells,columns,value is not None)))
+                    exhibition_time=float(value) if value is not None else None,straight_time=None,lap_time=None,turn_time=None,**equipment(cells,columns,value is not None or equipment_only)))
         if len(rows)==6 and {r["lane"] for r in rows}==set(range(1,7)):
             candidates.append(sorted(rows,key=lambda r:r["lane"]))
     if len(candidates)!=1: raise ValueError("missing or ambiguous exhibition table")
     result=candidates[0]
-    if not any(r["exhibition_time"] is not None for r in result):raise ValueError("exhibition unavailable")
+    if not equipment_only and not any(r["exhibition_time"] is not None for r in result):raise ValueError("exhibition unavailable")
     return result
 
 def parse_start_order(html):
