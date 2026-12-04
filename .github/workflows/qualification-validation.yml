@@ -77,7 +77,7 @@ jobs:
               new=json.loads(p.read_text())
               if target.exists():
                   old=json.loads(target.read_text())
-                  if old["meeting_title"]!=new["meeting_title"] or datetime.fromisoformat(old["observed_at"])>=datetime.fromisoformat(new["observed_at"]):
+                  if old["meeting_title"]!=new["meeting_title"] or (old.get("meeting_verified") and not new.get("meeting_verified")) or datetime.fromisoformat(old["observed_at"])>=datetime.fromisoformat(new["observed_at"]):
                       continue
               shutil.copyfile(p,target)
           PY
