@@ -99,7 +99,8 @@ def parse(html, program, allow_partial=False, equipment_only=False):
             candidates.append(sorted(rows,key=lambda r:r["lane"]))
     if len(candidates)!=1: raise ValueError("missing or ambiguous exhibition table")
     result=candidates[0]
-    if not equipment_only and not any(r["exhibition_time"] is not None for r in result):raise ValueError("exhibition unavailable")
+    if not equipment_only and not any(r["exhibition_time"] is not None for r in result):
+        raise ValueError("exhibition unavailable: all six official exhibition times blank at fetch")
     return result
 
 def parse_start_order(html):
