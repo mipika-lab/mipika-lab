@@ -132,7 +132,7 @@ jobs:
               const detail=await browser.newPage({viewport});
               detail.on('pageerror',e=>failures.push('Race detail: '+e.message));
               const date='2026-12-01';
-              const program={schema_version:1,date,venue:13,race:1,entries:Array.from({length:6},(_,i)=>({lane:i+1,registration:String(5000+i),name:'検証選手'+(i+1),motor_number:i+1}))};
+              const program={schema_version:1,date,venue:13,race:1,entries:Array.from({length:6},(_,i)=>({lane:i+1,registration:i===5?'5264':String(5000+i),name:i===5?'登みひ果':'検証選手'+(i+1),motor_number:i+1}))};
               const summary={starts:10,classified:10,wins:4,win_rate:40,patterns:{attribution:'race_winner_not_direct_attack',winning_methods:{'逃げ':4},unknown_outcomes:0,loss_by_winner_course:{}},recent_finishes:[{date:'2026-11-29',finish:1},{date:'2026-11-28',finish:2},{date:'2026-11-27',finish:3}]};
               const analysis={schema_version:1,date,venue:13,race:1,history_start:'2025-12-01',history_end_exclusive:date,available_result_days:365,course_basis:'actual_result_course',entries:program.entries.map(e=>({...e,courses:Object.fromEntries(Array.from({length:6},(_,i)=>[String(i+1),summary]))}))};
               await detail.route('**/data/programs/20261201/13-01.json',r=>r.fulfill({json:program}));
@@ -147,6 +147,12 @@ jobs:
               assert.equal(await detail.locator('#basicData .racer-name').count(),6);
               assert.equal(await detail.locator('#basicData [aria-label="女子選手"]').count(),2);
               assert.equal(await detail.locator('#basicData [aria-label="女子選手"]').first().textContent(),'❤️');
+              const mipika=detail.locator('#basicData [aria-label="登みひ果・研究所の注目選手"]');
+              assert.equal(await mipika.count(),1);
+              assert.equal(await mipika.textContent(),'💖');
+              assert.equal(await mipika.locator('..').locator('.racer-name').textContent(),'登みひ果');
+              assert.equal(await mipika.locator('..').locator('.racer-name').evaluate(e=>getComputedStyle(e).color),'rgb(185, 29, 101)');
+              assert.equal(await mipika.locator('..').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 240, 246)');
               assert.equal(await detail.locator('#extendedBoats th').count(),7);
               await detail.locator('#detailJump').click();
               assert.ok(await detail.locator('#extendedSection').evaluate(e=>e.open));
