@@ -106,6 +106,7 @@ def evaluate(rows, cards, fraction=0.8):
     st_main_hits = st_upset_hits = 0
     motor_main_hits = motor_upset_hits = 0
     lane_only_hits = 0
+    exhibition_st_eligible = exhibition_st_hits = 0
     exhibition_eligible = exhibition_hits = 0
     lane_only_picks = select(probability_scores([dict(lane=i, prior_starts=0, prior_wins=0, prior_same_lane_starts=0, prior_same_lane_wins=0) for i in range(1, 7)], lane_wins, lane_starts))
     for key, race in test:
@@ -114,6 +115,8 @@ def evaluate(rows, cards, fraction=0.8):
         motor_picks = select(motor_adjusted_probabilities(race, lane_wins, lane_starts))
         combo = official[key]
         expo_probs = retrospective_exhibition_probabilities(race, lane_wins, lane_starts, exhibitions.get(key, []))
+        # Exhibition ST cannot be inferred from race-result ST. It is evaluated
+        # only when a separately verified pre-deadline snapshot is supplied.
         if expo_probs is not None:
             exhibition_eligible += 1
             expo_picks = select(expo_probs)
@@ -131,6 +134,8 @@ def evaluate(rows, cards, fraction=0.8):
             "main_picks": 6, "upset_picks": 4,
             "main_hits": main_hits, "upset_hits": upset_hits,
             "total_hits": main_hits + upset_hits,
+            "verified_exhibition_st_races": exhibition_st_eligible,
+            "verified_exhibition_st_hits": exhibition_st_hits,
             "retrospective_exhibition_races": exhibition_eligible,
             "retrospective_exhibition_hits": exhibition_hits,
             "retrospective_exhibition_hit_rate": round(exhibition_hits/exhibition_eligible, 6) if exhibition_eligible else None,
@@ -147,7 +152,7 @@ def evaluate(rows, cards, fraction=0.8):
             "main_hit_rate": round(main_hits/n, 6),
             "upset_hit_rate": round(upset_hits/n, 6),
             "total_hit_rate": round((main_hits+upset_hits)/n, 6),
-            "note": "Historical ST and venue motor number history only (prior completed days); motor exchange reset not yet applied; no target-race exhibition/ST. Historical baseline only; upset means probability ranks 7-10, not odds-based longshots. No future results used as features."}
+            "note": "Historical ST and venue motor number history only (prior completed days); reviewed motor exchange dates applied; target-race ST excluded. Historical baseline only; upset means probability ranks 7-10, not odds-based longshots. No future results used as features."}
 
 
 def main():
