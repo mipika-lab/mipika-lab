@@ -81,6 +81,33 @@ function racerMemo(td,e){
  el("racerMemoSave").onclick=()=>save(false);el("racerMemoDelete").onclick=()=>{if(confirm("この選手のメモを削除しますか？"))save(true);};el("racerMemoClose").onclick=()=>dialog.close();dialog.showModal();
  };td.append(b);
 }
+function openCourseDetail(entry){
+ if(!analysisData||!entry)return;
+ const x=analysisData.entries.find(z=>String(z.registration)===String(entry.registration)&&z.lane===entry.lane);if(!x)return;
+ let selected=entry.expected_course||chosen.indexOf(entry.lane)+1,scope="courses";
+ let dialog=el("courseDetailDialog");
+ if(!dialog){dialog=document.createElement("dialog");dialog.id="courseDetailDialog";dialog.style.cssText="width:min(94vw,600px);max-height:85dvh;overflow:auto;border:1px solid #d8cbbb;border-radius:12px;padding:12px;color:#594536;background:#fff";document.body.append(dialog);}
+ const render=()=>{
+ dialog.replaceChildren();
+ const title=document.createElement("h2");title.textContent=entry.lane+"号艇 "+entry.name+"｜コース別詳細";title.style.fontSize="18px";dialog.append(title);
+ const close=document.createElement("button");close.textContent="閉じる";close.onclick=()=>dialog.close();dialog.append(close);
+ const controls=document.createElement("div");controls.style.cssText="display:flex;gap:4px;margin:12px 0;flex-wrap:wrap";
+ for(const c of frame){const b=document.createElement("button");b.textContent=c+"コース";b.style.cssText="flex:1;min-width:42px;padding:10px 3px;border:2px solid "+(selected===c?"#594536":"#ddd")+";background:"+colors[c-1]+";color:"+(c===1||c===5?"#222":"white")+";font-size:12px;border-radius:4px";b.setAttribute("aria-pressed",String(selected===c));b.onclick=()=>{selected=c;render();};controls.append(b);}dialog.append(controls);
+ const select=document.createElement("select");select.setAttribute("aria-label","集計区分");select.style.cssText="width:100%;padding:8px;margin-bottom:8px";
+ for(const [key,label] of [["courses","全国・直近1年"],["courses_6m","全国・直近6ヶ月"],["local_courses","当地・直近1年"],["local_courses_5y","当地・直近5年"],["calendar_women_courses","女子戦・公式照合済"],["mixed_courses","男女混合レース"],["women_courses","女子のみのレース"],["observed_mixed_meeting_courses","男女混合開催"]]){const o=document.createElement("option");o.value=key;o.textContent=label;select.append(o);}select.value=scope;select.onchange=()=>{scope=select.value;render();};dialog.append(select);
+ const z=x[scope]?.[String(selected)],pat=z?.patterns;
+ const pct=(v)=>typeof v==="number"&&Number.isFinite(v)?v.toFixed(2)+"%":"—";
+ const rate=(n,d)=>Number.isInteger(n)&&Number.isInteger(d)&&d>0?pct(100*n/d):"—";
+ const table=(heading,headers,rows)=>{const h=document.createElement("h3");h.textContent=heading;h.style.fontSize="16px";dialog.append(h);const t=document.createElement("table");t.style.cssText="width:100%;border-collapse:collapse;font-size:12px";for(const [i,vals] of [headers,...rows].entries()){const tr=document.createElement("tr");for(const v of vals){const cell=document.createElement(i===0?"th":"td");cell.textContent=String(v??"—");cell.style.cssText="padding:6px 3px;border:1px solid #ddcfc0;text-align:center"+(i===0?";background:#594536;color:white":"");tr.append(cell);}t.append(tr);}dialog.append(t);};
+ table(selected+"コース進入時の自艇成績",["項目","成績"],[["出走数",z?.starts],["正常着順数",z?.classified],["平均ST",typeof z?.average_st==="number"?z.average_st.toFixed(2):"—"],["1着率",pct(z?.win_rate)],["2連率",pct(z?.top2)],["3連率",pct(z?.top3)],["決まり手（回数）",Object.entries(pat?.winning_methods||{}).map(([m,n])=>m+n).join("・")||"—"]]);
+ const known=pat?.attribution==="race_winner_not_direct_attack"&&pat.unknown_outcomes===0&&z?.classified>0;
+ table("他コースの勝利・被弾分析",["勝者コース","回数","被弾率","決まり手"],frame.filter(c=>c!==selected).map(c=>{const m=pat?.loss_by_winner_course?.[String(c)]||{},n=Object.values(m).reduce((a,b)=>a+b,0);return [c+"コース",known?n:"—",known?rate(n,z.classified):"—",known?(Object.entries(m).map(([k,v])=>k+v).join("・")||"—"):"—"];}));
+ const other=z?.other_course_finishes;
+ table("同じレースの他艇成績",["コース","集計数","1着率","2連率","3連率"],frame.filter(c=>c!==selected).map(c=>{const a=other?.[String(c)];return [c+"コース",a?.classified,rate(a?.wins,a?.classified),rate(a?.top2,a?.classified),rate(a?.top3,a?.classified)];}));
+ const note=document.createElement("p");note.style.fontSize="12px";note.textContent="被弾率は正常着順数を分母とする他コースの勝利率。直接攻撃の判定ではありません。—は未集計・判定不能。詳細の切替は出走表の想定進入に影響しません。";dialog.append(note);
+ };
+ render();if(!dialog.open)dialog.showModal();
+}
 function drawStartSummaries(entries){
  const root=el("startSummaries"), previous=Array.from(root.querySelectorAll("details"),d=>d.open);
  root.replaceChildren();
@@ -98,6 +125,7 @@ function drawStartSummaries(entries){
  for(const [name,key] of rows){const row=document.createElement("tr");const th=document.createElement("th");th.scope="row";th.textContent=name;row.append(th);
  for(const lane of frame){const td=document.createElement("td"),e=entries.find(e=>e.lane===lane),v=e?.[key];
  td.textContent=typeof v==="number"&&Number.isFinite(v)?key.endsWith("_rank")?v.toFixed(1):key.endsWith("_samples")?String(v):/(?:_win_rate|_escape_rate|_top2|_top3)$/.test(key)?v.toFixed(2)+"%":v.toFixed(2):typeof v==="string"?v:"—";
+ if(key==="course_win_rate"&&e&&analysisData){const b=document.createElement("button");b.type="button";b.textContent=td.textContent;b.style.cssText="border:0;background:transparent;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;padding:3px 0;cursor:pointer";b.setAttribute("aria-label",e.name+"のコース別詳細");b.onclick=()=>openCourseDetail(e);td.replaceChildren(b);}
  if(key.endsWith("_st")&&key!=="average_st"&&key!=="series_average_st"){const rank=document.createElement("small"),v=e?.[key+"_rank"];rank.className="course-rank";rank.textContent=typeof v==="number"&&Number.isFinite(v)?v.toFixed(1):"—";td.append(rank);}
  if(key==="series_average_st"&&typeof v==="number"){const small=document.createElement("small");small.textContent=e.series_st_scope==="before_target_race"?"前Rまで":e.series_st_scope==="through_previous_day"?"前日まで":e.series_st_scope==="through_confirmed_prefix"?"確認済前Rまで":"時点未確認";if(Number.isInteger(e.series_st_samples))small.textContent+="・"+e.series_st_samples+"走";td.append(small);}
  row.append(td);}
