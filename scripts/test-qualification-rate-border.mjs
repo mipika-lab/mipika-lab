@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {rateBorder} from "./qualification-rate-border.mjs";
+const feed={date:"2026-12-04",venue:11,meeting_title:"test",meeting_verified:true,roster_identity:"exact_roster",rows:[{registration:1001,points:16,starts:2,excluded:false},{registration:1002,points:12,starts:2,excluded:false},{registration:1003,points:10,starts:2,excluded:false},{registration:1004,points:0,starts:0,excluded:false}]};
+const rules={date:feed.date,venue:feed.venue,meeting_title:feed.meeting_title,official_verified:true,eligibility_verified:true,phase:"qualification_active",slots:2,eligible_registrations:[1001,1002,1003,1004]};
+assert.equal(rateBorder(feed,rules).border_rate,6);
+assert.equal(rateBorder(feed,{...rules,slots:3}).border_rate,5);
+assert.equal(rateBorder(feed,{...rules,slots:4}),null);
+assert.equal(rateBorder({...feed,meeting_verified:false},rules),null);
+assert.equal(rateBorder(feed,{...rules,meeting_title:"other"}),null);
+assert.equal(rateBorder(feed,{...rules,eligibility_verified:false}),null);
+assert.equal(rateBorder(feed,{...rules,eligible_registrations:[1001,1002,9999]}),null);
+console.log("meeting cutoff tests passed");
