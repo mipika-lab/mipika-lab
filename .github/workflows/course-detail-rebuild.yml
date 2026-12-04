@@ -1,0 +1,39 @@
+name: Course detail cached rebuild
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/rebuild_course_detail.py','.github/workflows/course-detail-rebuild.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: course-detail-rebuild
+  cancel-in-progress: false
+jobs:
+  rebuild:
+    if: vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache/restore@v4
+        with:
+          path: .local/k-archives
+          key: results-${{ github.run_id }}
+          restore-keys: results-
+      - run: python scripts/test_other_course_finishes.py
+      - run: python -u scripts/rebuild_course_detail.py
+      - name: Publish
+        run: |
+          git config user.name "mipika-lab automation"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/analysis/
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Recalculate validated one-year course detail data"
+          git pull --rebase origin main
+          git push origin HEAD:main
