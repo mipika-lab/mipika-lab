@@ -16,6 +16,18 @@ class ExhibitionTest(unittest.TestCase):
             self.assertEqual(row["registration"],str(5000+i))
             self.assertEqual(row["motor_number"],20+i)
             self.assertAlmostEqual(row["exhibition_time"],6.8+i/100)
+    def test_equipment(self):
+        html=self.html.replace("<th>ボートレーサー</th><th>展示タイム</th>", "<th>枠</th><th>写真</th><th>ボートレーサー</th><th>体重</th><th>展示タイム</th><th>チルト</th><th>プロペラ</th><th>部品交換</th>")
+        for i in range(1,7):
+            html=html.replace(f"<td>6.8{i}</td><td></td></tr>", f"<td>6.8{i}</td><td></td><td>{'新' if i==1 else ''}</td><td>{'ピストン×２' if i==1 else ''}</td></tr>")
+        rows=parse(html,self.program)
+        self.assertTrue(rows[0]["new_propeller"])
+        self.assertEqual(rows[0]["parts_replaced"],"ピストン×2")
+        self.assertFalse(rows[1]["new_propeller"])
+        self.assertEqual(rows[1]["parts_replaced"],"")
+        self.assertIsNone(parse(self.html,self.program)[0]["parts_replaced"])
+        self.assertIsNone(parse(html.replace("6.81","—"),self.program,allow_partial=True)[0]["new_propeller"])
+
     def test_mismatch_rejected(self):
         with self.assertRaises(ValueError):
             parse(self.html.replace("toban=5001","toban=9999"),self.program)
