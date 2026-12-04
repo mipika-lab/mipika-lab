@@ -1,0 +1,46 @@
+name: Qualification validation
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/qualification-validation.yml'
+      - 'scripts/qualification-venue-sources.json'
+      - 'scripts/probe_qualification_sources.py'
+      - 'scripts/parse_qualification_candidates.py'
+      - 'scripts/qualification-race-table.mjs'
+      - 'scripts/test-qualification-race-table.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: qualification-validation
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check source registry and parser syntax
+        run: |
+          python -m py_compile scripts/probe_qualification_sources.py scripts/parse_qualification_candidates.py scripts/build_venue_qualification_feed.py
+          python -c 'import json; assert sorted(x["venue"] for x in json.load(open("scripts/qualification-venue-sources.json")))==list(range(1,25))'
+      - name: Check finish conditions
+        run: |
+          if test -f scripts/test-qualification-race-table.mjs; then node scripts/test-qualification-race-table.mjs; fi
+      - name: Probe today's active venues
+        if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+        run: |
+          day=$(TZ=Asia/Tokyo date +%F)
+          python scripts/probe_qualification_sources.py "$day" --programs data/programs
+          python scripts/parse_qualification_candidates.py ".local/qualification-probes/${day//-/}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qualification-source-diagnostics
+          path: .local/qualification-probes/
+          retention-days: 3
+          if-no-files-found: ignore
