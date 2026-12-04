@@ -7,7 +7,7 @@ function validTables(t){return Array.isArray(t)&&t.length<=4&&t.every(a=>Array.i
 function finishCondition(d,r,tables,b){
  if(d.qualification_final_day!==true||!validTables(tables)||tables.length===0||b.border_rate<0||b.border_rate>99)return null;
  const rivals=d.rows.filter(x=>!x.excluded&&x.registration!==r.registration);
- const verified=d.remaining_schedule_verified===true&&d.tie_rules_verified===true&&rivals.every(x=>validTables(d.remaining_score_tables?.[String(x.registration)]));
+ const verified=d.remaining_schedule_verified===true&&d.tie_rules_verified===true&&rivals.every(x=>validTables(d.remaining_score_tables?.[String(x.registration)])&&x.starts+d.remaining_score_tables[String(x.registration)].length>0);
  function safe(total){
   if(!verified)return false;
   const p=r.points+total,n=r.starts+tables.length;
@@ -36,20 +36,21 @@ function finishCondition(d,r,tables,b){
 export function raceStandings(d,{date,venue,entries,now=Date.now()}){
  const stamp=Date.parse(d?.observed_at),midnight=Date.parse(date+"T00:00:00+09:00");
  if(d?.schema_version!==1||d.date!==date||d.venue!==venue||d.source!=="official_standings"||d.complete!==true||d.rules_verified!==true||!d.meeting_id||!Number.isFinite(stamp)||!Number.isFinite(midnight)||stamp<midnight||now>=midnight+86400000||stamp>now||now-stamp>300000)throw Error("unverified standings");
- const b=provisionalBorder(d.rows,d.slots);
- if(!b)throw Error("border unavailable");
- const eligible=d.rows.filter(r=>!r.excluded);
- return {border:b.border_rate,tie:b.cutoff_tie,slots:b.slots,observed_at:d.observed_at,rows:entries.map(e=>{
+ if(!Array.isArray(d.rows)||d.rows.some(r=>!r||typeof r.excluded!=="boolean"||!Number.isInteger(r.registration)||r.registration<1000||r.registration>9999||(!r.excluded&&(!Number.isSafeInteger(r.points)||!Number.isInteger(r.starts)||r.starts<0||r.starts>30||Math.abs(r.points)>1000||(r.starts===0&&r.points!==0))))||new Set(d.rows.map(r=>r.registration)).size!==d.rows.length)throw Error("invalid standings");
+ const eligible=d.rows.filter(r=>!r.excluded&&r.starts>0);
+ const b=provisionalBorder(d.rows.filter(r=>r.excluded||r.starts>0),d.slots);
+ return {border:b?.border_rate??null,tie:b?.cutoff_tie??false,slots:d.slots,observed_at:d.observed_at,rows:entries.map(e=>{
  const r=d.rows.find(x=>String(x.registration)===String(e.registration));
  if(!r)return {lane:e.lane};
  if(r.excluded)return {lane:e.lane,excluded:true};
+ if(r.starts===0)return {lane:e.lane,rate:null,rank:null,starts:0,need:null,condition:null};
  const rank=1+eligible.filter(x=>x.points*r.starts>r.points*x.starts).length;
  const tables=d.remaining_score_tables?.[String(r.registration)]??(r.registration===5264?d.favorite_score_tables:null);
  let need=null;
- if(Array.isArray(tables)&&tables.length<=4&&b.border_rate>=0&&b.border_rate<=99){
+ if(b&&Array.isArray(tables)&&tables.length<=4&&b.border_rate>=0&&b.border_rate<=99){
  try{need=qualification({points:r.points,starts:r.starts,remaining:tables.length,threshold:b.border_rate.toFixed(2),scoreTables:tables,exactBorder:{points:b.border_points,starts:b.border_starts}}).required_points;}catch{}
  }
- let condition=null;try{condition=finishCondition(d,r,tables,b);}catch{}
- return {lane:e.lane,rate:r.points/r.starts,rank,need,condition};
+ let condition=null;try{condition=b?finishCondition(d,r,tables,b):null;}catch{}
+ return {lane:e.lane,rate:r.points/r.starts,starts:r.starts,rank,need,condition};
  })};
 }
