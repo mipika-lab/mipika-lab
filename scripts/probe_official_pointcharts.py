@@ -53,7 +53,16 @@ def main():
         rotation={slot%6*2+1,slot%6*2+2}
         return [primary]+[c for c in group if c["race"] in rotation and c["race"]!=primary["race"]]
     selected=[c for group in by_venue.values() for c in select(group)]
-    with ThreadPoolExecutor(max_workers=4) as pool:rows=list(pool.map(lambda c:capture(c,root),selected))
-    (root/"report.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2)+"\n")
-    for row in rows:print("POINTCHART",json.dumps(row,ensure_ascii=False))
+    # Persist each completed request so a slow venue cannot erase other captures.
+    from concurrent.futures import as_completed
+    rows=[]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futures=[pool.submit(capture,c,root) for c in selected]
+        for future in as_completed(futures):
+            row=future.result()
+            rows.append(row)
+            tmp=root/"report.tmp"
+            tmp.write_text(json.dumps(rows,ensure_ascii=False,indent=2)+"\n")
+            tmp.replace(root/"report.json")
+            print("POINTCHART",json.dumps(row,ensure_ascii=False),flush=True)
 if __name__=="__main__":main()
