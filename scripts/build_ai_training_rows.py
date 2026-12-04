@@ -37,11 +37,14 @@ def build_rows(cards, min_history=0, window_days=365):
                 same_lane = [h for h in prior if h["lane"] == e["lane"]]
                 if len(prior) < min_history:
                     continue
+                prior_st = [h["st"] for h in prior if h.get("st") is not None and 0 <= h["st"] <= 1]
                 yield {
                     "date": card["date"], "venue": card["venue"], "race": card["race"],
                     "lane": e["lane"], "registration": reg,
                     "prior_starts": len(prior),
                     "prior_wins": sum(h["finish"] == 1 for h in prior),
+                    "prior_st_samples": len(prior_st),
+                    "prior_average_st": round(sum(prior_st) / len(prior_st), 5) if prior_st else None,
                     "prior_top3": sum(h["finish"] in (1, 2, 3) for h in prior),
                     "prior_same_venue_starts": len(same_venue),
                     "prior_same_venue_wins": sum(h["finish"] == 1 for h in same_venue),
@@ -55,6 +58,7 @@ def build_rows(cards, min_history=0, window_days=365):
                 history[str(e["registration"])].append({
                     "date": day, "venue": card["venue"],
                     "lane": e["lane"], "finish": e.get("finish"),
+                    "st": e.get("st") if e.get("start_status") == "normal" else None,
                 })
 
 
