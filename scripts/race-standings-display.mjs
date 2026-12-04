@@ -11,7 +11,7 @@ function rateOnly(d,c){
  if(r.excluded===true)return {lane:e.lane,excluded:true};
  if(!Number.isInteger(r.starts)||r.starts<0||r.starts>30||!Number.isFinite(r.points)||(r.starts===0&&r.points!==0))return {lane:e.lane};
  return {lane:e.lane,starts:r.starts,rate:r.starts?r.points/r.starts:null};
- }),observed_at:d.observed_at,verified:d.meeting_verified===true};
+ }),observed_at:d.observed_at,verified:d.meeting_verified===true,sourceDate:d.source_data_date??null,finalSnapshot:d.qualification_final_snapshot===true};
 }
 const el=id=>document.getElementById(id);
 function pointchart(d,c){
@@ -84,7 +84,7 @@ async function refresh(){
  let border=null;
  try{const rr=await fetch("./data/qualification-rules/"+c.date.replaceAll("-","")+"/"+String(c.venue).padStart(2,"0")+".json",{cache:"no-store"});if(rr.ok)border=rateBorder(feed,await rr.json());}catch{}
  if(id!==serial)return;
- render(result.rows);el("raceStandingsStatus").textContent=(result.verified?"公式得点率（取得時点）":"参考得点率（開催情報未確認・暫定）")+(border?"｜暫定ボーダー "+border.border_rate.toFixed(2)+"｜通過 "+border.slots+"人"+(border.cutoff_tie?"｜同率あり":""):"｜予選条件未確認")+"｜取得 "+result.observed_at;
+ render(result.rows);el("raceStandingsStatus").textContent=(result.finalSnapshot&&result.sourceDate?"予選最終日終了時点の参考得点率（"+result.sourceDate+"集計）":result.verified?"公式得点率（取得時点）":"参考得点率（開催情報未確認・暫定）")+(border?"｜暫定ボーダー "+border.border_rate.toFixed(2)+"｜通過 "+border.slots+"人"+(border.cutoff_tie?"｜同率あり":""):"｜予選条件未確認")+"｜取得 "+result.observed_at;
  }catch{const chart=await chartPromise;if(id===serial){render(chart?.rows??[],chart);el("raceStandingsStatus").textContent=chart?"公式早見表（取得時点）｜ボーダー未確認":"公式得点・予選条件 未取得／未確認";}}
  }
 }
