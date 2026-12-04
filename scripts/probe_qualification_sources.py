@@ -58,7 +58,18 @@ def main():
     a = p.parse_args()
     day = dt.date.fromisoformat(a.date)
     folder = a.programs / day.strftime("%Y%m%d")
-    active = {int(f.stem.split("-")[0]) for f in folder.glob("[0-9][0-9]-[0-9][0-9].json")}
+    active = set()
+    days = {}
+    for f in folder.glob("[0-9][0-9]-[0-9][0-9].json"):
+        venue = int(f.stem.split("-")[0])
+        active.add(venue)
+        try:
+            program = json.loads(f.read_text())
+            if program.get("date") == a.date and program.get("venue") == venue:
+                days.setdefault(venue, set()).add(program.get("meeting_day"))
+        except (ValueError, OSError):
+            pass
+    first_day = {v for v in active if days.get(v) == {1}}
     sources = json.loads((ROOT / "qualification-venue-sources.json").read_text())
     if sorted(s["venue"] for s in sources) != list(range(1,25)):
         raise ValueError("source registry incomplete")
@@ -68,6 +79,9 @@ def main():
     # program date. Captures remain diagnostic until date and meeting match.
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         rows = list(pool.map(lambda s: probe(s, output), [s for s in sources if s["venue"] in active]))
+    for row in rows:
+        row["meeting_day"] = next(iter(days[row["venue"]])) if len(days.get(row["venue"], set())) == 1 else None
+        row["expected_unpublished"] = row["venue"] in first_day or row["status"] == "not_published"
     report = {"target_date": a.date, "capture_date": dt.datetime.now(JST).date().isoformat(), "rows": rows}
     (output / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n")
     for row in rows:
