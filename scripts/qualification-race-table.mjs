@@ -1,5 +1,38 @@
 import {provisionalBorder} from "./qualification-standings.mjs";
 import {qualification} from "./qualification.mjs";
+// Conservative bounds: ties count against the racer, and each rival may
+// independently achieve its maximum. This can overstate risk, never certify
+// a safe position based merely on the current provisional cutoff.
+function validTables(t){return Array.isArray(t)&&t.length<=4&&t.every(a=>Array.isArray(a)&&a.length===6&&a.every(x=>Number.isInteger(x)&&x>=0&&x<=99)&&a.every((x,i)=>i===0||a[i-1]>=x));}
+function finishCondition(d,r,tables,b){
+ if(d.qualification_final_day!==true||!validTables(tables)||tables.length===0||b.border_rate<0||b.border_rate>99)return null;
+ const rivals=d.rows.filter(x=>!x.excluded&&x.registration!==r.registration);
+ const verified=d.remaining_schedule_verified===true&&d.tie_rules_verified===true&&rivals.every(x=>validTables(d.remaining_score_tables?.[String(x.registration)]));
+ function safe(total){
+  if(!verified)return false;
+  const p=r.points+total,n=r.starts+tables.length;
+  return rivals.filter(x=>{const t=d.remaining_score_tables[String(x.registration)];return (x.points+t.reduce((a,v)=>a+Math.max(...v),0))*n>=p*(x.starts+t.length);}).length<d.slots;
+ }
+ const q=qualification({points:r.points,starts:r.starts,remaining:tables.length,threshold:b.border_rate.toFixed(2),scoreTables:tables,exactBorder:{points:b.border_points,starts:b.border_starts}});
+ if(tables.length===1){
+  const secure=tables[0].map((p,i)=>safe(p)?i+1:0).filter(Boolean);
+  if(secure.length){const f=Math.max(...secure);return f===6?"6着OK":f===1?"1着条件":f+"着以上";}
+  const possible=q.combinations.map(x=>x.finishes[0]);
+  if(!possible.length)return "到達不可（想定）";
+  const f=Math.max(...possible);return (f===6?"6着OK":f===1?"1着条件":f+"着以上")+"（想定）";
+ }
+ if(tables.length===2){
+  const parts=[];
+  for(let i=0;i<6;i++){
+   const secured=tables[1].map((p,j)=>safe(tables[0][i]+p)?j+1:0).filter(Boolean);
+   const possible=q.combinations.filter(x=>x.finishes[0]===i+1).map(x=>x.finishes[1]);
+   const f=Math.max(0,...(secured.length?secured:possible));
+   if(f)parts.push((i+1)+"着→"+f+"着以内"+(secured.length?"":"（想定）"));
+  }
+  return parts.length?parts.join("／"):"到達不可（想定）";
+ }
+ return "残り"+tables.length+"走・必要"+q.required_points+"点（想定）";
+}
 export function raceStandings(d,{date,venue,entries,now=Date.now()}){
  const stamp=Date.parse(d?.observed_at),midnight=Date.parse(date+"T00:00:00+09:00");
  if(d?.schema_version!==1||d.date!==date||d.venue!==venue||d.source!=="official_standings"||d.complete!==true||d.rules_verified!==true||!d.meeting_id||!Number.isFinite(stamp)||!Number.isFinite(midnight)||stamp<midnight||now>=midnight+86400000||stamp>now||now-stamp>300000)throw Error("unverified standings");
@@ -16,6 +49,7 @@ export function raceStandings(d,{date,venue,entries,now=Date.now()}){
  if(Array.isArray(tables)&&tables.length<=4&&b.border_rate>=0&&b.border_rate<=99){
  try{need=qualification({points:r.points,starts:r.starts,remaining:tables.length,threshold:b.border_rate.toFixed(2),scoreTables:tables,exactBorder:{points:b.border_points,starts:b.border_starts}}).required_points;}catch{}
  }
- return {lane:e.lane,rate:r.points/r.starts,rank,need};
+ let condition=null;try{condition=finishCondition(d,r,tables,b);}catch{}
+ return {lane:e.lane,rate:r.points/r.starts,rank,need,condition};
  })};
 }
