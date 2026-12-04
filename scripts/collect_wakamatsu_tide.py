@@ -32,19 +32,32 @@ def parse_cover(text,day):
     text=unicodedata.normalize('NFKC',text)
     d=date.fromisoformat(day)
     if not re.search(r"(?<!\d)"+str(d.month)+r"\s*月\s*"+str(d.day)+r"\s*日",text): return None
-    if not re.search(r"令\s*和\s*"+str(d.year-2018)+r"(?!\d)\s*年",text): return None
+    year=str(d.year-2018)
+    if not re.search(r"(?:令\s*和\s*"+year+r"(?!\d)\s*年|(?m:^\s*"+year+r"\s*\n\s*令\s*和\s*\n\s*年))",text): return None
     if not re.search(r"若松\s*コード\s*20",text): return None
-    types=re.findall(r"大潮|中潮|小潮|長潮|若潮",text)
+    types=re.findall(r"大\s*潮|中\s*潮|小\s*潮|長\s*潮|若\s*潮",text)
     if len(types)!=1:return None
-    extrema=[]
+    times={}
+    paired_text=re.sub(r"(?m)^\s*満\s*潮[ \t]*\n\s*干\s*潮[ \t]*\n\s*\d{1,2}\s*時\s*\d{2}\s*分[ \t]*\n\s*\d{1,2}\s*時\s*\d{2}\s*分","",text)
     for label,kind in (("満潮","high"),("干潮","low")):
-        matches=re.findall(r"\s*".join(label)+r"\s*(\d{1,2})\s*時\s*(\d{2})\s*分",text)
-        if len(matches)!=1:return None
-        h,m=map(int,matches[0])
+        matches=re.findall(r"\s*".join(label)+r"\s*(\d{1,2})\s*時\s*(\d{2})\s*分",paired_text)
+        if len(matches)>1:return None
+        if matches:times[kind]=matches[0]
+    # Poppler plain text may emit the two labels first, then both times.
+    pair=re.findall(r"(?m)^\s*満\s*潮[ \t]*\n\s*干\s*潮[ \t]*\n\s*(\d{1,2})\s*時\s*(\d{2})\s*分[ \t]*\n\s*(\d{1,2})\s*時\s*(\d{2})\s*分",text)
+    if len(pair)>1:return None
+    if pair:
+        for kind,value in zip(("high","low"),(pair[0][:2],pair[0][2:])):
+            if kind in times and times[kind]!=value:return None
+            times[kind]=value
+    if set(times)!={"high","low"}:return None
+    extrema=[]
+    for kind in ("high","low"):
+        h,m=map(int,times[kind])
         if h>23 or m>59:return None
         extrema.append(dict(kind=kind,at=f"{day}T{h:02d}:{m:02d}:00+09:00",height_cm=None))
     if extrema[0]["at"]==extrema[1]["at"]:return None
-    return dict(date=day,venue=20,tide_type=types[0],extrema=extrema)
+    return dict(date=day,venue=20,tide_type=re.sub(r"\s+","",types[0]),extrema=extrema)
 
 def parse_bbox(xml,day):
     from xml.etree import ElementTree as ET
