@@ -1,0 +1,88 @@
+"""Leakage-safe baseline trifecta backtest: rank all 120 orders from pre-race winner scores.
+
+Main: six highest probability orders. Upset: next four distinct orders.
+This is a probability-only baseline; it does not model odds or payouts.
+"""
+import argparse
+import collections
+import itertools
+import json
+from pathlib import Path
+from backtest_ai_winner import probability_scores
+from build_ai_training_rows import load_cards
+
+
+def select(probs):
+    ranked = []
+    for order in itertools.permutations(range(6), 3):
+        remaining = 1.0
+        probability = 1.0
+        for lane_index in order:
+            probability *= probs[lane_index] / remaining
+            remaining -= probs[lane_index]
+        ranked.append(("-".join(str(x + 1) for x in order), probability))
+    ranked.sort(key=lambda item: (-item[1], item[0]))
+    return {"main": [x[0] for x in ranked[:6]], "upset": [x[0] for x in ranked[6:10]]}
+
+
+def evaluate(rows, cards, fraction=0.8):
+    by_race = collections.defaultdict(list)
+    for row in rows:
+        by_race[(row["date"], int(row["venue"]), int(row["race"]))].append(row)
+    official = {}
+    for card in cards:
+        key = (card.get("date"), int(card.get("venue", 0)), int(card.get("race", 0)))
+        combo = (card.get("trifecta") or {}).get("combination")
+        if isinstance(combo, str) and len(combo.split("-")) == 3:
+            official[key] = combo
+    valid = [(key, sorted(race, key=lambda x: x["lane"]))
+             for key, race in sorted(by_race.items())
+             if len(race) == 6 and sorted(x["lane"] for x in race) == list(range(1, 7))
+             and sum(x["won"] for x in race) == 1 and key in official]
+    dates = sorted({key[0] for key, _ in valid})
+    if len(dates) < 2:
+        raise ValueError("Need at least two eligible dates")
+    boundary = max(1, min(len(dates) - 1, int(len(dates) * fraction)))
+    cutoff = dates[boundary]
+    train = [race for key, race in valid if key[0] < cutoff]
+    test = [(key, race) for key, race in valid if key[0] >= cutoff]
+    lane_wins = collections.Counter()
+    lane_starts = collections.Counter()
+    for race in train:
+        for row in race:
+            lane = row["lane"]
+            lane_starts[lane] += 1
+            lane_wins[lane] += row["won"]
+    main_hits = upset_hits = 0
+    for key, race in test:
+        picks = select(probability_scores(race, lane_wins, lane_starts))
+        combo = official[key]
+        main_hits += combo in picks["main"]
+        upset_hits += combo in picks["upset"]
+    n = len(test)
+    return {"model": "plackett_luce_trifecta_baseline_v1",
+            "cutoff_test_date": cutoff, "training_races": len(train), "test_races": n,
+            "main_picks": 6, "upset_picks": 4,
+            "main_hits": main_hits, "upset_hits": upset_hits,
+            "total_hits": main_hits + upset_hits,
+            "main_hit_rate": round(main_hits/n, 6),
+            "upset_hit_rate": round(upset_hits/n, 6),
+            "total_hit_rate": round((main_hits+upset_hits)/n, 6),
+            "note": "Historical baseline only; upset means probability ranks 7-10, not odds-based longshots. No future results used as features."}
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--input", type=Path, default=Path(".local/ai-training.jsonl"))
+    p.add_argument("--results", type=Path, default=Path(".local/results"))
+    p.add_argument("--output", type=Path, default=Path(".local/ai-trifecta-backtest.json"))
+    a = p.parse_args()
+    rows = [json.loads(line) for line in a.input.read_text(encoding="utf-8").splitlines() if line.strip()]
+    report = evaluate(rows, load_cards(a.results))
+    a.output.parent.mkdir(parents=True, exist_ok=True)
+    a.output.write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
