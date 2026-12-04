@@ -21,9 +21,12 @@ def parse(raw,card):
         return [None if x in ("-","--","—") else float(x) for x in parts]
     for row in tables[0]:
         if len(row)<8 or not re.fullmatch(r"[1-6]",norm(row[0][0])):continue
+        # Series-history subrows may start with a course number 1–6, too.
+        # Only the main racer row contains the registration / grade cell.
+        reg=re.match(r"^(\d{4})/(?:A[12]|B[12])",norm(row[2][0]))
+        if not reg:continue
         lane=int(norm(row[0][0]));e=expected[lane]
-        reg=re.match(r"(\d{4})/",norm(row[2][0]))
-        if not reg or reg[1]!=str(e["registration"]) or lane in rows:raise ValueError("lane registration")
+        if reg[1]!=str(e["registration"]) or lane in rows:raise ValueError(f"lane registration: lane {lane}, expected {e['registration']}, got {reg[1]}")
         n,l=numbers(row[4][0]),numbers(row[5][0])
         for vals,prefix in ((n,"national"),(l,"local")):
             for actual,key in zip(vals[:2],("win","top2")):
