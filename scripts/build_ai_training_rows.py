@@ -27,6 +27,7 @@ def build_rows(cards, min_history=0, window_days=365):
         if eligible(card):
             by_day[dt.date.fromisoformat(card["date"])].append(card)
     history = collections.defaultdict(list)
+    motor_history = collections.defaultdict(list)
     for day in sorted(by_day):
         current = sorted(by_day[day], key=lambda c: (int(c["venue"]), int(c["race"])))
         for card in current:
@@ -37,6 +38,8 @@ def build_rows(cards, min_history=0, window_days=365):
                 same_lane = [h for h in prior if h["lane"] == e["lane"]]
                 if len(prior) < min_history:
                     continue
+                motor_key = (int(card["venue"]), str(e.get("motor_number")))
+                motor_prior = [h for h in motor_history[motor_key] if 0 < (day - h["date"]).days <= window_days]
                 prior_st = [h["st"] for h in prior if h.get("st") is not None and 0 <= h["st"] <= 1]
                 yield {
                     "date": card["date"], "venue": card["venue"], "race": card["race"],
@@ -44,6 +47,9 @@ def build_rows(cards, min_history=0, window_days=365):
                     "prior_starts": len(prior),
                     "prior_wins": sum(h["finish"] == 1 for h in prior),
                     "prior_st_samples": len(prior_st),
+                    "prior_motor_starts": len(motor_prior),
+                    "prior_motor_wins": sum(h["finish"] == 1 for h in motor_prior),
+                    "prior_motor_top3": sum(h["finish"] in (1, 2, 3) for h in motor_prior),
                     "prior_average_st": round(sum(prior_st) / len(prior_st), 5) if prior_st else None,
                     "prior_top3": sum(h["finish"] in (1, 2, 3) for h in prior),
                     "prior_same_venue_starts": len(same_venue),
@@ -55,6 +61,7 @@ def build_rows(cards, min_history=0, window_days=365):
         # Advance only after every race of the day has been processed.
         for card in current:
             for e in card["entries"]:
+                motor_history[(int(card["venue"]), str(e.get("motor_number")))].append({"date": day, "finish": e.get("finish")})
                 history[str(e["registration"])].append({
                     "date": day, "venue": card["venue"],
                     "lane": e["lane"], "finish": e.get("finish"),
