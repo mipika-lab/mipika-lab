@@ -64,7 +64,8 @@ def main():
     for f in a.program_directory.glob("??-??.json"):
         d=json.loads(f.read_text(encoding="utf-8"))
         programs[(d["venue"],d["race"])]=d
-    targets=plan(json.loads(a.deadlines.read_text(encoding="utf-8")),programs,now)
+    # Exhibition often remains unpublished 15 minutes before cutoff; target the later window.
+    targets=plan(json.loads(a.deadlines.read_text(encoding="utf-8")),programs,now,window_minutes=8)
     todo=pending(targets,a.output,now,programs)
     print(json.dumps({"mode":"execute" if a.execute else "dry_run","eligible":len(targets),"skipped":len(targets)-len(todo),"pending":todo},ensure_ascii=False,indent=2))
     if not a.execute: return
@@ -73,7 +74,7 @@ def main():
         current=dt.datetime.now(JST)
         # Re-read deadlines before each request; fail closed on stale data.
         latest=json.loads(a.deadlines.read_text(encoding="utf-8"))
-        try: eligible=plan(latest,programs,current)
+        try: eligible=plan(latest,programs,current,window_minutes=8)
         except ValueError: break
         if t not in eligible or not pending([t],a.output,current,programs): continue
         program_path=a.program_directory/f'{t["venue"]:02}-{t["race"]:02}.json'
