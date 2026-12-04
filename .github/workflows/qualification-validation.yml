@@ -22,17 +22,24 @@ on:
   schedule:
     - cron: '7,22,37,52 0-14,22-23 * * *'
   workflow_dispatch:
+  workflow_run:
+    workflows: [Daily program build]
+    types: [completed]
+    branches: [main]
 permissions:
   contents: write
 concurrency:
   group: qualification-validation
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   validate:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
