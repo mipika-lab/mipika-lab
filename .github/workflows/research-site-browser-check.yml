@@ -186,7 +186,7 @@ jobs:
               assert.equal(await motor.locator('.motor-group .motor-result').count(),4);
               await motor.locator('.motor-group summary').first().click();
               assert.equal(await motor.locator('.motor-group[open] tbody tr').count(),3);
-              assert.match(await motor.locator('.motor-group[open] tbody').textContent(),/新ペラ.*ピストン×2/);
+              assert.doesNotMatch(await motor.locator('.motor-group[open] tbody').textContent(),/新ペラ|ピストン×2|交換情報未取得/);
               assert.ok(await motor.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Motor history horizontal overflow');
               await motor.close();
               const board=await browser.newPage({viewport});
