@@ -23,9 +23,12 @@ jobs:
           python -m unittest discover -s scripts -p 'test_create_ai_prediction.py' -v
       - name: Collect fresh official deadlines
         run: python scripts/fetch_live_deadlines.py "$(TZ=Asia/Tokyo date +%F)" --allow-download
+      - name: Adapt fresh live deadline schema for verified planning
+        run: |
+          python scripts/prepare_live_ai_deadlines.py
       - name: Collect eligible official exhibition snapshots
         run: |
-          python scripts/batch_exhibition.py .local/live-deadlines.json "data/programs/$(TZ=Asia/Tokyo date +%Y%m%d)" --execute --allow-download
+          python scripts/batch_exhibition.py .local/ai-deadlines.json "data/programs/$(TZ=Asia/Tokyo date +%Y%m%d)" --execute --allow-download
       - name: Build AI predictions and public-only feed
         run: python scripts/run_ai_public_pipeline.py
       - name: Save pilot outputs without public deployment
