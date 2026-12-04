@@ -10,7 +10,8 @@ on:
     branches: [main]
     paths: ['.github/workflows/race-conditions.yml']
   schedule:
-    - cron: '2-57/5 0-14,22-23 * * *' # stagger away from the busiest minute of each hour
+    - cron: '0 23,4,9 * * *' # JST 08:00, 13:00, 18:00
+    - cron: '7-57/10 0-13,23 * * *' # JST 08:07–22:57 recovery checks
   workflow_run:
     workflows: ['Daily program build']
     types: [completed]
@@ -69,7 +70,7 @@ jobs:
           now=dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
           skip=False
           if os.environ["EVENT_NAME"] in ("schedule","workflow_run"):
-              if not 7<=now.hour<24: skip=True
+              if not 8<=now.hour<23: skip=True
               try:
                   d=json.loads(Path(f"data/exhibition-coverage/{now:%Y%m%d}.json").read_text())
                   age=(now-dt.datetime.fromisoformat(d["observed_at"])).total_seconds()
@@ -100,7 +101,8 @@ jobs:
       - name: Collect and publish each cycle
         if: steps.freshness.outputs.skip != 'true'
         env:
-          CONTINUOUS_MINUTES: ${{ github.event_name == 'schedule' && '300' || github.event_name == 'workflow_run' && '60' || inputs.continuous_minutes || '0' }}
+          CONTINUOUS_MINUTES: ${{ inputs.continuous_minutes || '0' }}
+          TRIGGER_EVENT: ${{ github.event_name }}
           RACE_PRIORITY_CHECKPOINT: '1'
           PUBLICATION_APPROVED: ${{ vars.OFFICIAL_DATA_PUBLICATION_APPROVED }}
           PUSH_READY: ${{ steps.push_setup.outputs.ready }}
@@ -116,7 +118,21 @@ jobs:
           set -euo pipefail
           minutes="$CONTINUOUS_MINUTES"
           [[ "$minutes" =~ ^[0-9]+$ ]] && (( minutes <= 330 )) || { echo "Invalid duration"; exit 1; }
-          end=$((SECONDS + minutes * 60))
+          if [[ "$TRIGGER_EVENT" == schedule || "$TRIGGER_EVENT" == workflow_run ]]; then
+            now=$(TZ=Asia/Tokyo date +%s)
+            hour=$(TZ=Asia/Tokyo date +%H)
+            case $((10#$hour)) in
+              8|9|10|11|12) boundary=13;;
+              13|14|15|16|17) boundary=18;;
+              18|19|20|21|22) boundary=23;;
+              *) exit 0;;
+            esac
+            target=$(TZ=Asia/Tokyo date -d "today $boundary:00" +%s)
+            end=$((SECONDS + target - now))
+            minutes=300
+          else
+            end=$((SECONDS + minutes * 60))
+          fi
           session_day=$(TZ=Asia/Tokyo date +%F)
           git config user.name "mipika-lab automation"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -180,7 +196,7 @@ jobs:
             fi
             if (( minutes == 0 || SECONDS >= end )); then break; fi
             hour=$(TZ=Asia/Tokyo date +%H)
-            if [[ "$(TZ=Asia/Tokyo date +%F)" != "$session_day" ]] || (( 10#$hour < 7 )); then break; fi
+            if [[ "$(TZ=Asia/Tokyo date +%F)" != "$session_day" ]] || (( 10#$hour < 8 || 10#$hour >= 23 )); then break; fi
             delay=$((cycle + 300 - SECONDS))
             remaining=$((end - SECONDS))
             if (( delay > remaining )); then delay=$remaining; fi
