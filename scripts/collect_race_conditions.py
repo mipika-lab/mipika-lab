@@ -2,6 +2,8 @@
 import datetime as dt
 import json
 import time
+import os
+import subprocess
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from urllib.request import Request,urlopen
@@ -77,7 +79,7 @@ def save_partial(day,v,n,url,observed,entries,source):
     tmp.replace(dest)
     print("Partial exhibition saved",v,n,count,flush=True)
 
-def collect(row,day):
+def collect(row,day,include_original=True):
     if row["status"]=="cancelled":return row
     v,n=row["venue"],row["race"]
     url=f'https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd={day.replace("-","")}&jcd={v:02d}&rno={n}'
@@ -111,7 +113,7 @@ def collect(row,day):
                         if previous.get("original_exhibition_candidate") and valid_cached_entries(previous,p):
                             out["original_exhibition_candidate"]=previous["original_exhibition_candidate"]
                     except (OSError,ValueError,KeyError,TypeError):pass
-                if v in (12,13,18) and not lap_complete(out.get("original_exhibition_candidate",{})):
+                if include_original and v in (12,13,18) and not lap_complete(out.get("original_exhibition_candidate",{})):
                     try:
                         from collect_original_exhibition_preview_v2 import collect as collect_original
                         candidate=collect_original(day,n,v)
@@ -225,6 +227,10 @@ def recover_and_report(day,d,rows,limit=8):
     missed=[r for r in rows if exhibition_status(r,day,now)=='missed']
     missed.sort(key=lambda r:r['deadline'],reverse=True)
     with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(lambda r:recover_missed(r,day),[r for r in missed if not Path(f"data/exhibition-recovered/{key}/{r['venue']:02}-{r['race']:02}.json").exists()][:limit]))
+    return report_coverage(day,d,rows)
+
+def report_coverage(day,d,rows):
+    key=day.replace('-','')
     now=dt.datetime.now(JST)
     coverage={}
     for k in range(1,25):
@@ -240,6 +246,11 @@ def recover_and_report(day,d,rows,limit=8):
     report.write_text(json.dumps(dict(schema_version=1,date=day,observed_at=now.isoformat(),venues=coverage),ensure_ascii=False,indent=2)+"\n")
     print("Exhibition coverage",json.dumps(coverage),flush=True)
     return coverage
+
+def priority_checkpoint(day,d,rows):
+    report_coverage(day,d,rows)
+    if os.environ.get('RACE_PRIORITY_CHECKPOINT')=='1':
+        subprocess.run(['bash','scripts/publish-race-priority.sh',day],check=True)
 
 def main():
     day=dt.datetime.now(JST).date().isoformat()
@@ -261,13 +272,20 @@ def main():
     start=time.monotonic()
     for round_no in range(4):
         now=dt.datetime.now(JST)
-        targets=select_targets(rows,day,now,weather=True)
+        targets=select_targets(rows,day,now,weather=False)
+        targets=[r for r in targets if exhibition_status(r,day,now)!='complete']
         print("Exhibition targets",round_no,len(targets),[(r["venue"],r["race"],r["deadline"]) for r in targets],flush=True)
-        with ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(lambda r:collect(r,day),targets))
+        with ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(lambda r:collect(r,day,include_original=False),targets))
+        priority_checkpoint(day,d,rows)
         if not targets and not any(r["status"]!="cancelled" and dt.datetime.fromisoformat(day+"T"+r["deadline"]+":00+09:00")>now for r in rows):break
         if round_no<3:
             remaining=start+(round_no+1)*60-time.monotonic()
             if remaining>0:time.sleep(remaining)
+    # Only after live exhibition snapshots have been published: weather and extra venue measurements.
+    now=dt.datetime.now(JST)
+    targets=select_targets(rows,day,now,weather=True)
+    with ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(lambda r:collect(r,day),targets))
+    priority_checkpoint(day,d,rows)
     now=dt.datetime.now(JST)
     latest={}
     missing_early=[]
