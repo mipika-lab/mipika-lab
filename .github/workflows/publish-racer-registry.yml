@@ -1,0 +1,44 @@
+name: Publish racer registration lookup
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-racer-registry.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '23 19 1 * *'
+permissions:
+  contents: write
+concurrency:
+  group: racer-registry-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install lhafile
+      - run: python scripts/fetch_racer_registry_v2.py
+      - name: Validate and publish female registration flags
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path('racer-registry-v2.json').read_text())
+          assert len(d)>1000 and d.get('5264')=='female'
+          assert all(len(k)==4 and k.isascii() and k.isdigit() and v in ('male','female') for k,v in d.items())
+          female={k:v for k,v in d.items() if v=='female'}
+          assert len(female)>100
+          Path('data/racer-registry-v2.json').write_text(json.dumps(female,sort_keys=True,ensure_ascii=False)+'\n')
+          PY
+          git config user.name "mipika-lab automation"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/racer-registry-v2.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish verified female racer registration flags"
+          git pull --rebase origin main
+          git push origin HEAD:main
