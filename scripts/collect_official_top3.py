@@ -1,0 +1,65 @@
+"""Supplement daily archive with official national/local top-three rates."""
+import argparse,json,re,unicodedata
+from pathlib import Path
+from datetime import datetime,timezone,timedelta
+from concurrent.futures import ThreadPoolExecutor
+from urllib.request import Request,urlopen
+from urllib.parse import urlencode
+from stage_official_pointcharts import Tables,norm
+JST=timezone(timedelta(hours=9))
+def signature(e):
+    return (str(e["registration"]),*(e.get(k) for k in ("national_win","national_top2","local_win","local_top2")))
+def parse(raw,card):
+    p=Tables();p.feed(raw.decode("utf-8"))
+    if not card.get("meeting_title") or norm(card["meeting_title"]) not in norm("".join(p.parts)):raise ValueError("meeting title")
+    tables=[t for t in p.tables if t and all(x in norm("".join(c[0] for row in t[:3] for c in row)) for x in ("全国","当地","3連率","登録番号"))]
+    if len(tables)!=1:raise ValueError("table identity")
+    expected={e["lane"]:e for e in card["entries"]};rows={}
+    def numbers(cell):
+        parts=unicodedata.normalize("NFKC",cell).split()
+        if len(parts)!=3:raise ValueError("stat count")
+        return [None if x in ("-","--","—") else float(x) for x in parts]
+    for row in tables[0]:
+        if len(row)<8 or not re.fullmatch(r"[1-6]",norm(row[0][0])):continue
+        lane=int(norm(row[0][0]));e=expected[lane]
+        reg=re.match(r"(\d{4})/",norm(row[2][0]))
+        if not reg or reg[1]!=str(e["registration"]) or lane in rows:raise ValueError("lane registration")
+        n,l=numbers(row[4][0]),numbers(row[5][0])
+        for vals,prefix in ((n,"national"),(l,"local")):
+            for actual,key in zip(vals[:2],("win","top2")):
+                base=e.get(prefix+"_"+key)
+                if actual is None:
+                    if base not in (None,0):raise ValueError("missing base")
+                elif base is None or abs(actual-base)>0.011:raise ValueError("base mismatch")
+            if vals[2] is not None and (not 0<=vals[2]<=100 or vals[1] is None or vals[2]<vals[1]):raise ValueError("invalid top3")
+        rows[lane]=dict(registration=str(e["registration"]),national_top3=n[2],local_top3=l[2])
+    if set(rows)!=set(expected):raise ValueError("six lanes")
+    return rows
+def fetch(card):
+    url="https://www.boatrace.jp/owpc/pc/race/racelist?"+urlencode(dict(hd=card["date"].replace("-",""),jcd=f'{card["venue"]:02}',rno=card["race"]))
+    with urlopen(Request(url,headers={"User-Agent":"Mozilla/5.0 (MipikaLab research)"}),timeout=12) as res:
+        if res.geturl()!=url:raise ValueError("redirect")
+        raw=res.read(1500001)
+    if len(raw)>1500000:raise ValueError("response size")
+    return parse(raw,card),url
+def collect(group,out):
+    cache={}
+    for card in group:
+        try:
+            if not all(signature(e) in cache for e in card["entries"]):
+                rows,url=fetch(card)
+                for e in card["entries"]:cache[signature(e)]=(rows[e["lane"]],url)
+            rows=[dict(lane=e["lane"],**cache[signature(e)][0],source_url=cache[signature(e)][1],national_win=e["national_win"],national_top2=e["national_top2"],local_win=e["local_win"],local_top2=e["local_top2"]) for e in card["entries"]]
+            dest=out/card["date"].replace("-","")/f'{card["venue"]:02}-{card["race"]:02}.json'
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            dest.write_text(json.dumps(dict(schema_version=1,date=card["date"],venue=card["venue"],race=card["race"],meeting_title=card["meeting_title"],observed_at=datetime.now(JST).isoformat(),rows=rows),ensure_ascii=False)+"\n")
+            print("TOP3_READY",dest,flush=True)
+        except Exception as exc:print("TOP3_SKIP",card["venue"],card["race"],str(exc)[:150],flush=True)
+def main():
+    p=argparse.ArgumentParser();p.add_argument("day");p.add_argument("--programs",type=Path,default=Path("data/programs"));p.add_argument("--output",type=Path,default=Path(".local/top3"));a=p.parse_args()
+    groups={}
+    for f in sorted((a.programs/a.day.replace("-","")).glob("??-??.json")):
+        c=json.loads(f.read_text())
+        if c["date"]==a.day and 1<=c["venue"]<=24:groups.setdefault(c["venue"],[]).append(c)
+    with ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(lambda group:collect(group,a.output),groups.values()))
+if __name__=="__main__":main()
