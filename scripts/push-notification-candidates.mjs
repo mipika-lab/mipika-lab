@@ -11,12 +11,19 @@ export function notificationCandidates({programs,deadlines,exhibitions,preferenc
  for(const x of exhibitions){
   let e;try{e=entryEvent(x);}catch{continue;}
   const observed=Date.parse(x.observed_at);
-  if(!e||e.date!==date||!Number.isFinite(observed)||observed>now||observed<Date.parse(date+"T00:00:00+09:00")||!e.tags.includes("3_kado")||!preferences.types?.includes("3_kado")||!preferences.venues?.includes(e.venue))continue;
+  if(!e||e.date!==date||!Number.isFinite(observed)||observed>now||observed<Date.parse(date+"T00:00:00+09:00")||!preferences.venues?.includes(e.venue))continue;
   const v=deadlines.venues?.[String(e.venue)],t=v?.races?.[String(e.race)];
   if(v?.status!=="parsed"||v.cancellation_check_error||!Array.isArray(v.cancelled_races)||v.cancelled_races.includes(e.race)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(t||""))continue;
-  const end=Date.parse(date+"T"+t+":00+09:00"),key=e.key+":3_kado";
-  if(!(end>now&&observed<end)||deliveredKeys.has(key)||out.some(o=>o.key===key))continue;
-  out.push({key,expires_at:end,title:"展示3カド通知",body:names[e.venue-1]+" "+e.race+"R｜展示 "+e.order.slice(0,e.slow_count).join("")+"／"+e.order.slice(e.slow_count).join("")+"｜締切予定 "+t,url:"race-detail.html?"+new URLSearchParams({date,venue:String(e.venue),race:String(e.race)})});
+  const end=Date.parse(date+"T"+t+":00+09:00");
+  if(!(end>now&&observed<end)||e.slow_count===null)continue;
+  const labels={"entry_change":"進入変更","2_kado":"2カド","3_kado":"3カド","5_kado":"5カド","6_kado":"6カド"};
+  const tags=["entry_change",...e.tags.filter(t=>Object.hasOwn(labels,t))];
+  for(const tag of tags){
+   if(!preferences.types?.includes(tag))continue;
+   const key=[date,e.venue,e.race,tag].join(":");
+   if(deliveredKeys.has(key)||deliveredKeys.has(e.key+":"+tag)||out.some(o=>o.key===key))continue;
+   out.push({key,expires_at:end,title:"展示"+labels[tag]+"通知",body:names[e.venue-1]+" "+e.race+"R｜展示 "+e.order.slice(0,e.slow_count).join("")+"／"+e.order.slice(e.slow_count).join("")+"｜締切予定 "+t,url:"race-detail.html?"+new URLSearchParams({date,venue:String(e.venue),race:String(e.race)})});
+  }
  }
  return out;
 }
