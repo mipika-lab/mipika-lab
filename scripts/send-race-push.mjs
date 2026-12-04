@@ -23,7 +23,7 @@ async function main(){
  if(!VAPID_PUBLIC_KEY||!VAPID_PRIVATE_KEY||!VAPID_SUBJECT||!PUSH_SUBSCRIPTION_JSON){console.log("Push transport not configured; skipped");return;}
  const webpush=(await import("web-push")).default;
  const subscription=JSON.parse(PUSH_SUBSCRIPTION_JSON);
- const preferences=JSON.parse(PUSH_PREFERENCES_JSON||'{"minutes":[10],"types":["3_kado"],"venues":[]}');
+ const preferences=JSON.parse(PUSH_PREFERENCES_JSON||'{"minutes":[],"types":[],"venues":[]}');
  const date=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
  const path=process.env.PUSH_STATE_FILE;
  if(!path)throw Error("state path required");
