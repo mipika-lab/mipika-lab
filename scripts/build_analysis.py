@@ -215,6 +215,37 @@ def reviewed_race(index,day,r):
     row=index.get((day,r["venue"],r["race"]))
     return row if row and row[0]==calendar_title(r.get("meeting_title")) else None
 
+def saved_equipment(day,race,root):
+    """Read equipment independently of timing availability, with six-lane identity checks."""
+    if root is None:return {}
+    v,n=race["venue"],race["race"]
+    key=day.strftime("%Y%m%d")
+    name=f"{v:02}-{n:02}.json"
+    expected={e["lane"]:e for e in race["entries"]}
+    if len(race["entries"])!=6 or set(expected)!=set(range(1,7)):return {}
+    snapshots=[]
+    for folder in (root,root.parent/"exhibition-partial",root.parent/"exhibition-recovered",root.parent/"exhibition-equipment"):
+        try:
+            d=json.loads((folder/key/name).read_text(encoding="utf-8"))
+            if (d.get("schema_version"),d.get("date"),d.get("venue"),d.get("race"))!=(1,day.isoformat(),v,n):continue
+            if d.get("source") not in ("official_pre_race","official_post_deadline"):continue
+            stamp=dt.datetime.fromisoformat(d["observed_at"])
+            if stamp.utcoffset() is None or stamp.astimezone(dt.timezone(dt.timedelta(hours=9))).date()!=day:continue
+            rows=d["entries"]
+            if len(rows)!=6 or {e["lane"] for e in rows}!=set(expected):continue
+            if any(str(e["registration"])!=str(expected[e["lane"]]["registration"]) or e["motor_number"]!=expected[e["lane"]].get("motor_number") for e in rows):continue
+            snapshots.append((stamp,rows))
+        except (OSError,ValueError,KeyError,TypeError,AttributeError):continue
+    result={}
+    for _,rows in sorted(snapshots,key=lambda x:x[0]):
+        for e in rows:
+            lane=e["lane"]
+            parts=e.get("parts_replaced")
+            prop=e.get("new_propeller")
+            if isinstance(parts,str):result.setdefault(lane,{})["parts_replaced"]=parts
+            if type(prop) is bool:result.setdefault(lane,{})["new_propeller"]=prop
+    return result
+
 def saved_exhibition_ranks(day,race,root):
     """Use saved pre-race measurements only after matching all six result identities."""
     if root is None:return {}
@@ -316,6 +347,9 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
         winner=winners[0] if len(winners)==1 else {}
         exhibition=[x["exhibition_time"] for x in d["entries"] if type(x.get("exhibition_time")) in (int,float) and math.isfinite(x["exhibition_time"]) and x["exhibition_time"]>0]
         saved=saved_exhibition_ranks(day,d,exhibition_root) if in_cycle else {}
+        if in_cycle:
+            equipment=saved_equipment(day,d,exhibition_root)
+            if equipment:saved["equipment"]=equipment
         normal=[x for x in d["entries"] if x.get("start_status")=="normal" and type(x.get("st")) in (int,float) and math.isfinite(x["st"]) and x["st"]>=0]
         for entry in d["entries"]:
             e=dict(entry, _date=day.isoformat(), _venue=d["venue"], _race=d["race"], _meeting_title=d.get("meeting_title"), _meeting_day=d.get("meeting_day"), _winner_course=winner.get("course"), _winner_method=d.get("winning_method") if winner else None)
