@@ -1,0 +1,41 @@
+name: Push device test
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: push-device-test
+  cancel-in-progress: false
+jobs:
+  send:
+    if: vars.RACE_PUSH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts web-push@3.6.7
+      - name: Send one test notification to registered device
+        env:
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+          PUSH_SUBSCRIPTION_JSON: ${{ secrets.PUSH_SUBSCRIPTION_JSON }}
+        run: |
+          node --input-type=module <<'JS'
+          import webpush from 'web-push';
+          const required=['VAPID_PUBLIC_KEY','VAPID_PRIVATE_KEY','VAPID_SUBJECT','PUSH_SUBSCRIPTION_JSON'];
+          const missing=required.filter(k=>!process.env[k]);
+          if(missing.length){console.error('Missing settings: '+missing.join(', '));process.exit(1);}
+          try {
+            const subscription=JSON.parse(process.env.PUSH_SUBSCRIPTION_JSON);
+            if(new URL(subscription.endpoint).hostname!=='web.push.apple.com')throw Error('Unexpected endpoint host');
+            webpush.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);
+            const response=await webpush.sendNotification(subscription,JSON.stringify({title:'みぴか研究所｜自動PUSHテスト',body:'サーバーからの通知接続テストです。',url:'entry-alert-settings.html',tag:'mipika-device-test'}),{TTL:300,topic:'mipika-device-test',urgency:'high'});
+            console.log('Push service accepted test: HTTP '+response.statusCode);
+          } catch(e) {
+            console.error('Push test failed. HTTP '+(Number.isInteger(e.statusCode)?e.statusCode:'unavailable')+'; check subscription and VAPID settings.');
+            process.exit(1);
+          }
+          JS
