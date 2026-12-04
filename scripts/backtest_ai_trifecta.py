@@ -6,6 +6,7 @@ This is a probability-only baseline; it does not model odds or payouts.
 import argparse
 import collections
 import itertools
+import math
 import json
 from pathlib import Path
 from backtest_ai_winner import probability_scores
@@ -23,6 +24,21 @@ def select(probs):
         ranked.append(("-".join(str(x + 1) for x in order), probability))
     ranked.sort(key=lambda item: (-item[1], item[0]))
     return {"main": [x[0] for x in ranked[:6]], "upset": [x[0] for x in ranked[6:10]]}
+
+
+def st_adjusted_probabilities(race, lane_wins, lane_starts):
+    base = probability_scores(race, lane_wins, lane_starts)
+    weights = []
+    for p, row in zip(base, race):
+        n = row.get('prior_st_samples', 0)
+        avg = row.get('prior_average_st')
+        if not n or avg is None or not 0 <= avg <= 1:
+            weights.append(p)
+            continue
+        shrink = n / (n + 15)
+        weights.append(p * math.exp(3 * shrink * (0.16 - avg)))
+    total = sum(weights)
+    return [w / total for w in weights]
 
 
 def evaluate(rows, cards, fraction=0.8):
@@ -54,11 +70,15 @@ def evaluate(rows, cards, fraction=0.8):
             lane_starts[lane] += 1
             lane_wins[lane] += row["won"]
     main_hits = upset_hits = 0
+    st_main_hits = st_upset_hits = 0
     lane_only_hits = 0
     lane_only_picks = select(probability_scores([dict(lane=i, prior_starts=0, prior_wins=0, prior_same_lane_starts=0, prior_same_lane_wins=0) for i in range(1, 7)], lane_wins, lane_starts))
     for key, race in test:
         picks = select(probability_scores(race, lane_wins, lane_starts))
+        st_picks = select(st_adjusted_probabilities(race, lane_wins, lane_starts))
         combo = official[key]
+        st_main_hits += combo in st_picks["main"]
+        st_upset_hits += combo in st_picks["upset"]
         main_hits += combo in picks["main"]
         upset_hits += combo in picks["upset"]
         lane_only_hits += combo in lane_only_picks["main"] + lane_only_picks["upset"]
@@ -68,13 +88,16 @@ def evaluate(rows, cards, fraction=0.8):
             "main_picks": 6, "upset_picks": 4,
             "main_hits": main_hits, "upset_hits": upset_hits,
             "total_hits": main_hits + upset_hits,
+            "historical_st_10_hits": st_main_hits + st_upset_hits,
+            "historical_st_10_hit_rate": round((st_main_hits+st_upset_hits)/n, 6),
+            "historical_st_difference": round((st_main_hits+st_upset_hits-main_hits-upset_hits)/n, 6),
             "lane_only_10_hits": lane_only_hits,
             "lane_only_10_hit_rate": round(lane_only_hits/n, 6),
             "difference_vs_lane_only": round((main_hits+upset_hits-lane_only_hits)/n, 6),
             "main_hit_rate": round(main_hits/n, 6),
             "upset_hit_rate": round(upset_hits/n, 6),
             "total_hit_rate": round((main_hits+upset_hits)/n, 6),
-            "note": "Historical baseline only; upset means probability ranks 7-10, not odds-based longshots. No future results used as features."}
+            "note": "Historical ST only (prior completed days); no target-race exhibition/ST. Historical baseline only; upset means probability ranks 7-10, not odds-based longshots. No future results used as features."}
 
 
 def main():
