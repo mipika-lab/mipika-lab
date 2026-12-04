@@ -1,6 +1,13 @@
 name: AI pre-deadline predictions (manual pilot)
 on:
   workflow_dispatch:
+  schedule:
+    # Every five minutes during 10:00-23:59 JST; UTC hours 01-14.
+    # GitHub schedules are best-effort and may be delayed.
+    - cron: '*/5 1-14 * * *'
+concurrency:
+  group: ai-prediction-pilot
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
@@ -35,8 +42,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ai-prediction-manual-pilot
-          path: |
-            .local/ai-predictions/
-            data/ai-predictions/
+          name: ai-prediction-pilot-${{ github.run_id }}
+          retention-days: 1
+          path: data/ai-predictions/
           if-no-files-found: warn
