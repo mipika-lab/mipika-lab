@@ -6,8 +6,11 @@ on:
         description: 'Manual continuous collection minutes (0 = one cycle, max 330)'
         type: number
         default: 0
+  push:
+    branches: [main]
+    paths: ['.github/workflows/race-conditions.yml']
   schedule:
-    - cron: '2-57/5 0-13,22-23 * * *' # stagger away from the busiest minute of each hour
+    - cron: '2-57/5 0-14,22-23 * * *' # stagger away from the busiest minute of each hour
   workflow_run:
     workflows: ['Daily program build']
     types: [completed]
@@ -20,7 +23,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   test:
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,7 +46,7 @@ jobs:
       - run: python scripts/test_measurement_ratings.py
       - run: python scripts/test_fetch_motor_cycles.py
   collect:
-    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success')) && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || github.event.workflow_run.head_branch == 'main') && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -66,11 +69,11 @@ jobs:
           now=dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
           skip=False
           if os.environ["EVENT_NAME"] in ("schedule","workflow_run"):
-              if not 7<=now.hour<23: skip=True
+              if not 7<=now.hour<24: skip=True
               try:
                   d=json.loads(Path(f"data/exhibition-coverage/{now:%Y%m%d}.json").read_text())
                   age=(now-dt.datetime.fromisoformat(d["observed_at"])).total_seconds()
-                  skip=skip or (d.get("date")==now.date().isoformat() and 0<=age<240)
+                  print("Previous coverage age seconds:", age) # Do not skip a new continuous session solely because the previous session was fresh.
               except (OSError,ValueError,KeyError,TypeError):
                   pass
           print("Fresh scheduled snapshot:",skip)
@@ -97,7 +100,7 @@ jobs:
       - name: Collect and publish each cycle
         if: steps.freshness.outputs.skip != 'true'
         env:
-          CONTINUOUS_MINUTES: ${{ inputs.continuous_minutes || '0' }}
+          CONTINUOUS_MINUTES: ${{ github.event_name == 'schedule' && '300' || github.event_name == 'workflow_run' && '60' || inputs.continuous_minutes || '0' }}
           RACE_PRIORITY_CHECKPOINT: '1'
           PUBLICATION_APPROVED: ${{ vars.OFFICIAL_DATA_PUBLICATION_APPROVED }}
           PUSH_READY: ${{ steps.push_setup.outputs.ready }}
@@ -114,6 +117,7 @@ jobs:
           minutes="$CONTINUOUS_MINUTES"
           [[ "$minutes" =~ ^[0-9]+$ ]] && (( minutes <= 330 )) || { echo "Invalid duration"; exit 1; }
           end=$((SECONDS + minutes * 60))
+          session_day=$(TZ=Asia/Tokyo date +%F)
           git config user.name "mipika-lab automation"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           while true; do
@@ -149,8 +153,17 @@ jobs:
                 done
                 if ! git diff --cached --quiet; then
                   git commit -m "Update race weather and reference tide"
-                  git pull --rebase origin main
-                  git push origin HEAD:main
+                  published=false
+                  for attempt in 1 2 3 4 5; do
+                    if ! git pull --rebase origin main; then
+                      git rebase --abort || true
+                      echo "::error::Conflicting race data; refusing unsafe overwrite"
+                      exit 1
+                    fi
+                    if git push origin HEAD:main; then published=true; break; fi
+                    sleep "$((attempt * 2))"
+                  done
+                  if [ "$published" != true ]; then echo "::error::Publication retries exhausted"; exit 1; fi
                 fi
                 if [ "$PUSH_READY" = true ] && [ "$PUSH_HISTORY_OK" = success ]; then
                   if ! node scripts/send-race-push.mjs; then
@@ -167,12 +180,12 @@ jobs:
             fi
             if (( minutes == 0 || SECONDS >= end )); then break; fi
             hour=$(TZ=Asia/Tokyo date +%H)
-            if (( 10#$hour >= 23 || 10#$hour < 7 )); then break; fi
+            if [[ "$(TZ=Asia/Tokyo date +%F)" != "$session_day" ]] || (( 10#$hour < 7 )); then break; fi
             delay=$((cycle + 300 - SECONDS))
             remaining=$((end - SECONDS))
             if (( delay > remaining )); then delay=$remaining; fi
             if (( delay > 0 )); then sleep "$delay"; fi
-            if (( SECONDS >= end )); then break; fi
+            if (( SECONDS >= end )) || [[ "$(TZ=Asia/Tokyo date +%F)" != "$session_day" ]]; then break; fi
           done
       - name: Save notification history
         if: always() && steps.push_setup.outputs.ready == 'true' && steps.push_history.outcome == 'success'
