@@ -1,0 +1,46 @@
+"""One-shot live prediction from saved official pre-deadline exhibition data."""
+import argparse
+import collections
+import datetime as dt
+import json
+from pathlib import Path
+from build_ai_training_rows import load_cards,eligible
+from build_live_ai_features import features
+from create_ai_prediction import generate,JST
+
+def run(program_path,snapshot_path,results_root,cycles_path,output_root,now):
+    program=json.loads(program_path.read_text())
+    snapshot=json.loads(snapshot_path.read_text())
+    day=dt.date.fromisoformat(program["date"])
+    if now.astimezone(JST).date()!=day:raise ValueError("Only today's live races allowed")
+    deadline=dt.datetime.combine(day,dt.time.fromisoformat(program["deadline"]),JST)
+    if not now<deadline:raise ValueError("Race deadline passed")
+    cards=[c for c in load_cards(results_root) if c["date"]<program["date"]]
+    cycles=json.loads(cycles_path.read_text()) if cycles_path.exists() else {}
+    rows=features(program,cards,cycles)
+    starts=collections.Counter()
+    wins=collections.Counter()
+    for card in cards:
+        if not eligible(card):continue
+        for e in card["entries"]:
+            starts[e["lane"]]+=1
+            wins[e["lane"]]+=int(e["finish"]==1)
+    result=generate(program,snapshot,rows,wins,starts,deadline)
+    dest=output_root/day.strftime("%Y%m%d")/f'{program["venue"]:02}-{program["race"]:02}.json'
+    dest.parent.mkdir(parents=True,exist_ok=True)
+    with dest.open("x",encoding="utf-8") as out:
+        json.dump(result,out,ensure_ascii=False,indent=2)
+        out.write("\n")
+    return dest
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--program",type=Path,required=True)
+    p.add_argument("--snapshot",type=Path,required=True)
+    p.add_argument("--results",type=Path,default=Path(".local/results"))
+    p.add_argument("--cycles",type=Path,default=Path("config/motor-cycles-reviewed-20261202.json"))
+    p.add_argument("--output",type=Path,default=Path(".local/ai-predictions"))
+    a=p.parse_args()
+    print(run(a.program,a.snapshot,a.results,a.cycles,a.output,dt.datetime.now(JST)))
+
+if __name__=="__main__":main()
