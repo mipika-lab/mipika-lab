@@ -32,13 +32,13 @@ def parse_cover(text,day):
     text=unicodedata.normalize('NFKC',text)
     d=date.fromisoformat(day)
     if not re.search(r"(?<!\d)"+str(d.month)+r"\s*月\s*"+str(d.day)+r"\s*日",text): return None
-    if not re.search(r"令\s*和\s*"+str(d.year-2018)+r"\s*年",text): return None
+    if not re.search(r"令\s*和\s*"+str(d.year-2018)+r"(?!\d)\s*年",text): return None
     if not re.search(r"若松\s*コード\s*20",text): return None
     types=re.findall(r"大潮|中潮|小潮|長潮|若潮",text)
     if len(types)!=1:return None
     extrema=[]
     for label,kind in (("満潮","high"),("干潮","low")):
-        matches=re.findall(label+r"\s*(\d{1,2})\s*時\s*(\d{2})\s*分",text)
+        matches=re.findall(r"\s*".join(label)+r"\s*(\d{1,2})\s*時\s*(\d{2})\s*分",text)
         if len(matches)!=1:return None
         h,m=map(int,matches[0])
         if h>23 or m>59:return None
