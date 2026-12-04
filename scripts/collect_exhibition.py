@@ -6,6 +6,7 @@ import argparse
 import datetime as dt
 import json
 import re
+import unicodedata
 from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.parse import urlencode, urlparse, parse_qs
@@ -25,6 +26,39 @@ def verify_race_identity(html, program):
         if len(matches)!=1 or any(matches[0].get(k)!=[v] for k,v in expected.items()):
             raise ValueError("race identity mismatch: "+endpoint)
 
+def equipment_columns(table):
+    # Accept only explicit, unambiguous official column labels.
+    for tr in table.select("thead tr"):
+        columns = []
+        for th in tr.find_all("th", recursive=False):
+            label = re.sub(r"\s+", "", th.get_text("", strip=True))
+            try:
+                span = int(th.get("colspan", 1))
+            except ValueError:
+                return {}
+            if not 1 <= span <= 20:
+                return {}
+            columns.extend([label] * span)
+        if len(columns) >= 8 and columns[4] == "展示タイム":
+            return {key: columns.index(label) for key, label in
+                    (("parts", "部品交換"), ("propeller", "プロペラ"))
+                    if columns.count(label) == 1}
+    return {}
+
+def equipment(cells, columns, published):
+    if not published or not columns:
+        return dict(parts_replaced=None, new_propeller=None)
+    def read(key):
+        i = columns.get(key)
+        if i is None or i >= len(cells):
+            return None
+        return unicodedata.normalize("NFKC", cells[i].get_text(" ", strip=True))
+    parts = read("parts")
+    prop = read("propeller")
+    empty = ("", "-", "—", "－", "なし")
+    return dict(parts_replaced=None if parts is None else "" if parts in empty else parts,
+                new_propeller=None if prop is None else True if re.sub(r"\s+", "", prop) in ("新", "新ペラ", "新品") else False if prop in empty else None)
+
 def parse(html, program, allow_partial=False):
     soup=BeautifulSoup(html,"html.parser")
     expected={e["lane"]:e for e in program["entries"]}
@@ -35,6 +69,7 @@ def parse(html, program, allow_partial=False):
         header="".join(t.get_text("",strip=True) for t in table.find_all("th"))
         if "展示タイム" not in header or "ボートレーサー" not in header:
             continue
+        columns=equipment_columns(table)
         rows=[]
         for body in table.find_all("tbody",recursive=False):
             for tr in body.find_all("tr",recursive=False):
@@ -54,7 +89,7 @@ def parse(html, program, allow_partial=False):
                 motor=expected[lane].get("motor_number")
                 if type(motor) is not int or motor<=0: raise ValueError("invalid motor")
                 rows.append(dict(lane=lane,registration=reg,motor_number=motor,
-                    exhibition_time=float(value) if value is not None else None,straight_time=None,lap_time=None,turn_time=None))
+                    exhibition_time=float(value) if value is not None else None,straight_time=None,lap_time=None,turn_time=None,**equipment(cells,columns,value is not None)))
         if len(rows)==6 and {r["lane"] for r in rows}==set(range(1,7)):
             candidates.append(sorted(rows,key=lambda r:r["lane"]))
     if len(candidates)!=1: raise ValueError("missing or ambiguous exhibition table")
