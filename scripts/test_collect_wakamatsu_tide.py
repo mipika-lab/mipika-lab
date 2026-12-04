@@ -7,6 +7,16 @@ class Test(unittest.TestCase):
         p=parse_cover(COVER,DAY)
         self.assertEqual(p["tide_type"],"小潮")
         self.assertEqual([e["at"] for e in p["extrema"]],[DAY+"T16:52:00+09:00",DAY+"T23:08:00+09:00"])
+    def test_december4_cover_variants(self):
+        day="2026-12-04"
+        base="12 月 4 日\n電話投票 若松コード 20＃\n若潮\n"
+        expected={"high":day+"T18:47:00+09:00","low":day+"T12:28:00+09:00"}
+        for era in ("令 和 8\n年 度","8\n\n令 和\n年 度"):
+            for tide in ("満 潮 18時47分\n干 潮 12時28分","満潮\n干潮\n18時47分\n12時28分"):
+                p=parse_cover(base+era+"\n"+tide,day)
+                self.assertIsNotNone(p)
+                self.assertEqual({e["kind"]:e["at"] for e in p["extrema"]},expected)
+                self.assertIsNone(parse_cover(base+era+"\n"+tide,"2027-12-04"))
     def test_fullwidth(self):
         self.assertIsNotNone(parse_cover(COVER.replace("16時52分","１６時５２分").replace("20＃","２０＃"),DAY))
     def test_reject(self):
