@@ -16,7 +16,7 @@ def probability_scores(race, lane_wins, lane_starts):
     for row in sorted(race, key=lambda r: r["lane"]):
         lane = int(row["lane"])
         # Shrink each lane's empirical win rate to a uniform prior.
-        lane_rate = (lane_wins[lane] + 10 / 6) / (lane_starts[lane] + 10)
+        lane_rate = (lane_wins.get(lane, 0) + 10 / 6) / (lane_starts.get(lane, 0) + 10)
         starts = row["prior_starts"]
         own_rate = (row["prior_wins"] + 5 * lane_rate) / (starts + 5)
         same_starts = row["prior_same_lane_starts"]
