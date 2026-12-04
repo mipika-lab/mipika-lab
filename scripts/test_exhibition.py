@@ -1,5 +1,6 @@
 """Offline integration fixture: synthetic HTML, not a captured official page."""
 import unittest
+import re
 from collect_exhibition import parse, parse_start_order, verify_race_identity
 
 class ExhibitionTest(unittest.TestCase):
@@ -27,6 +28,11 @@ class ExhibitionTest(unittest.TestCase):
         self.assertEqual(rows[1]["parts_replaced"],"")
         self.assertIsNone(parse(self.html,self.program)[0]["parts_replaced"])
         self.assertIsNone(parse(html.replace("6.81","—"),self.program,allow_partial=True)[0]["new_propeller"])
+        early=re.sub(r"6\.8[1-6]","—",html)
+        rows=parse(early,self.program,equipment_only=True)
+        self.assertTrue(all(x["exhibition_time"] is None for x in rows))
+        self.assertEqual(rows[0]["parts_replaced"],"ピストン×2")
+        self.assertTrue(rows[0]["new_propeller"])
 
     def test_mismatch_rejected(self):
         with self.assertRaises(ValueError):
