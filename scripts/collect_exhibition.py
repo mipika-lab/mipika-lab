@@ -158,6 +158,15 @@ def main():
     now=dt.datetime.now(JST)
     if now>=deadline: raise ValueError("deadline passed")
     verify_race_identity(html,d)
+    # Persist equipment separately even while all exhibition times are unavailable.
+    equipment_rows=parse(html,d,equipment_only=True)
+    equipment_dest=a.output.parent/"exhibition-equipment"/day.strftime("%Y%m%d")/f"{v:02}-{r:02}.json"
+    equipment_dest.parent.mkdir(parents=True,exist_ok=True)
+    equipment_data=dict(schema_version=1,date=d["date"],venue=v,race=r,source="official_pre_race",source_url=url,observed_at=now.isoformat(),entries=[{k:e[k] for k in ("lane","registration","motor_number","parts_replaced","new_propeller")} for e in equipment_rows])
+    if any(e["parts_replaced"] is not None or e["new_propeller"] is not None for e in equipment_data["entries"]):
+        tmp=equipment_dest.with_suffix(".tmp")
+        tmp.write_text(json.dumps(equipment_data,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+        tmp.replace(equipment_dest)
     entries=parse(html,d)
     original=None
     if v in (12,13,18):
