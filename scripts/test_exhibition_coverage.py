@@ -87,4 +87,16 @@ class CoverageTest(unittest.TestCase):
         self.assertEqual(rows[2]["water_weather"]["collected_at"],weather["collected_at"])
         self.assertNotIn("water_weather",rows[3])
         self.assertNotIn("water_weather",rows[4])
+    def test_priority_checkpoint_reports_before_publish(self):
+        from unittest.mock import Mock
+        calls=Mock()
+        with patch.object(c,"report_coverage",calls.report), patch.object(c.subprocess,"run",calls.publish), patch.dict(os.environ,{"RACE_PRIORITY_CHECKPOINT":"1"}):
+            c.priority_checkpoint(DAY,{},[])
+        self.assertEqual([x[0] for x in calls.mock_calls],["report","publish"])
+        calls.publish.assert_called_once_with(["bash","scripts/publish-race-priority.sh",DAY],check=True)
+    def test_priority_checkpoint_without_workflow_does_not_publish(self):
+        with patch.object(c,"report_coverage") as report, patch.object(c.subprocess,"run") as publish, patch.dict(os.environ,{"RACE_PRIORITY_CHECKPOINT":"0"}):
+            c.priority_checkpoint(DAY,{},[])
+        report.assert_called_once()
+        publish.assert_not_called()
 if __name__=="__main__":unittest.main()
