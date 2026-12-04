@@ -197,6 +197,11 @@ jobs:
         continue-on-error: true
         timeout-minutes: 3
         run: python scripts/probe_qualification_sources.py "$TARGET_ISO"
+      - name: Extract qualification candidate tables
+        if: steps.program.outputs.ready == 'true'
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python scripts/parse_qualification_candidates.py ".local/qualification-probes/$TARGET_DATE"
       - name: Store qualification source diagnostics
         if: steps.program.outputs.ready == 'true'
         continue-on-error: true
