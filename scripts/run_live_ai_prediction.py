@@ -8,12 +8,19 @@ from build_ai_training_rows import load_cards,eligible
 from build_live_ai_features import features
 from create_ai_prediction import generate,JST
 
-def run(program_path,snapshot_path,results_root,cycles_path,output_root,now):
+def run(program_path,snapshot_path,results_root,cycles_path,output_root,now,verified_deadline=None):
     program=json.loads(program_path.read_text())
     snapshot=json.loads(snapshot_path.read_text())
     day=dt.date.fromisoformat(program["date"])
     if now.astimezone(JST).date()!=day:raise ValueError("Only today's live races allowed")
-    deadline=dt.datetime.combine(day,dt.time.fromisoformat(program["deadline"]),JST)
+    if verified_deadline is not None:
+        if not isinstance(verified_deadline,str): raise ValueError("Verified deadline must be HH:MM")
+        if program.get("deadline") is not None and program["deadline"]!=verified_deadline:
+            raise ValueError("Program and verified deadline disagree")
+        deadline_text=verified_deadline
+    else:
+        deadline_text=program["deadline"]
+    deadline=dt.datetime.combine(day,dt.time.fromisoformat(deadline_text),JST)
     if not now<deadline:raise ValueError("Race deadline passed")
     observed=dt.datetime.fromisoformat(snapshot["observed_at"])
     if observed.tzinfo is None or observed>now or observed.astimezone(JST).date()!=day:
