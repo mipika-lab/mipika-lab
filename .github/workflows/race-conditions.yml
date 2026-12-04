@@ -87,23 +87,6 @@ jobs:
               echo "skip=true" >> "$GITHUB_OUTPUT"
             fi
           fi
-      - name: Prepare optional push transport
-        if: vars.RACE_PUSH_ENABLED == 'true' && steps.freshness.outputs.skip != 'true'
-        id: push_setup
-        continue-on-error: true
-        run: |
-          npm install --no-save --ignore-scripts web-push@3.6.7
-          mkdir -p "$RUNNER_TEMP/race-push"
-          echo "ready=true" >> "$GITHUB_OUTPUT"
-      - name: Restore notification history
-        if: steps.push_setup.outputs.ready == 'true'
-        id: push_history
-        uses: actions/cache/restore@v4
-        continue-on-error: true
-        with:
-          path: ${{ runner.temp }}/race-push
-          key: race-push-state-v1-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: race-push-state-v1-
       - name: Collect and publish each cycle
         if: steps.freshness.outputs.skip != 'true'
         env:
@@ -111,14 +94,6 @@ jobs:
           TRIGGER_EVENT: ${{ github.event_name }}
           RACE_PRIORITY_CHECKPOINT: '1'
           PUBLICATION_APPROVED: ${{ vars.OFFICIAL_DATA_PUBLICATION_APPROVED }}
-          PUSH_READY: ${{ steps.push_setup.outputs.ready }}
-          PUSH_HISTORY_OK: ${{ steps.push_history.outcome }}
-          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
-          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
-          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
-          PUSH_SUBSCRIPTION_JSON: ${{ secrets.PUSH_SUBSCRIPTION_JSON }}
-          PUSH_PREFERENCES_JSON: ${{ secrets.PUSH_PREFERENCES_JSON }}
-          PUSH_STATE_FILE: ${{ runner.temp }}/race-push/delivered.json
         shell: bash
         run: |
           set -euo pipefail
@@ -187,11 +162,6 @@ jobs:
                   done
                   if [ "$published" != true ]; then echo "::error::Publication retries exhausted"; exit 1; fi
                 fi
-                if [ "$PUSH_READY" = true ] && [ "$PUSH_HISTORY_OK" = success ]; then
-                  if ! node scripts/send-race-push.mjs; then
-                    echo "::warning::Optional push delivery failed; collection continues"
-                  fi
-                fi
               else
                 echo "::warning::Publication disabled; stopping after one cycle"
                 break
@@ -215,10 +185,3 @@ jobs:
             if (( delay > 0 )); then sleep "$delay"; fi
             if (( SECONDS >= end )) || [[ "$(TZ=Asia/Tokyo date +%F)" != "$session_day" ]]; then break; fi
           done
-      - name: Save notification history
-        if: always() && steps.push_setup.outputs.ready == 'true' && steps.push_history.outcome == 'success'
-        uses: actions/cache/save@v4
-        continue-on-error: true
-        with:
-          path: ${{ runner.temp }}/race-push
-          key: race-push-state-v1-${{ github.run_id }}-${{ github.run_attempt }}
