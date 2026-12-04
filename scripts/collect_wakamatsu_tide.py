@@ -106,22 +106,17 @@ def fetch_wakamatsu(day):
     raw=read_url(url,15000000)
     if not raw.startswith(b"%PDF-"):return None
     print("Wakamatsu PDF SHA256",hashlib.sha256(raw).hexdigest(),flush=True)
-    # Poppler versions can reorder adjacent columns. Extract each cover
-    # region independently using PDF coordinates, then combine only the
-    # header/date and tide table (never the previous day's result page).
-    for mode in (["-layout"],[],["-raw"]):
-        out=subprocess.run(["pdftotext","-f","1","-l","1",*mode,"-","-"],input=raw,capture_output=True,check=True,timeout=20)
-        text=unicodedata.normalize("NFKC",out.stdout.decode("utf-8"))
-        result=parse_cover(text,day)
-        print("Wakamatsu cover parsed",mode,bool(result),flush=True)
-        if result:return dict(result,source_url=url)
-        d=date.fromisoformat(day)
-        print("Wakamatsu checks",{"date":bool(re.search(r"(?<!\d)"+str(d.month)+r"\s*月\s*"+str(d.day)+r"\s*日",text)),"year":bool(re.search(r"令\s*和\s*"+str(d.year-2018)+r"\s*年",text)),"venue":bool(re.search(r"若松\s*コード\s*20",text)),"types":re.findall(r"大潮|中潮|小潮|長潮|若潮",text),"high":re.findall(r"満潮\s*(\d{1,2})\s*時\s*(\d{2})\s*分",text),"low":re.findall(r"干潮\s*(\d{1,2})\s*時\s*(\d{2})\s*分",text)},flush=True)
-    try:
-        out=subprocess.run(["pdftotext","-f","1","-l","1","-bbox","-","-"],input=raw,capture_output=True,check=True,timeout=20)
-        result=parse_bbox(out.stdout,day)
-        print("Wakamatsu coordinate extraction",bool(result),flush=True)
-        if result:return dict(result,source_url=url)
-    except (ValueError,KeyError,subprocess.SubprocessError) as e:
-        print("Wakamatsu coordinate extraction failed",type(e).__name__,flush=True)
+    candidates=[]
+    from xml.etree.ElementTree import ParseError
+    for mode in (["-layout"],[],["-raw"],["-bbox"]):
+        try:
+            out=subprocess.run(["pdftotext","-f","1","-l","1",*mode,"-","-"],input=raw,capture_output=True,check=True,timeout=20)
+            result=parse_bbox(out.stdout,day) if mode==["-bbox"] else parse_cover(out.stdout.decode("utf-8"),day)
+            print("Wakamatsu cover parsed",mode,bool(result),flush=True)
+            if result:candidates.append(result)
+        except (ValueError,KeyError,ParseError,subprocess.SubprocessError) as e:
+            print("Wakamatsu extraction failed",mode,type(e).__name__,flush=True)
+    if candidates and all(p==candidates[0] for p in candidates):
+        return dict(candidates[0],source_url=url)
+    if candidates:print("Wakamatsu conflicting tide candidates; rejected",flush=True)
     return None
