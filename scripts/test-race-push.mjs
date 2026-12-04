@@ -14,6 +14,18 @@ for(let venue=1;venue<=24;venue++){
  assert.match(a[0].key,/:deadline:5$/);
  assert.equal(a[0].superseded_keys.length,2);
  assert.equal(a[1].title,"展示3カド通知");
+ const both=notificationCandidates({...inputs,preferences:{...preferences,minutes:[],types:["entry_change","3_kado"]}});
+ assert.equal(both.length,2);
+ assert.notEqual(both[0].key,both[1].key);
+ assert.equal(both[0].title,"展示進入変更通知");
+ assert.equal(notificationCandidates({...inputs,preferences:{...preferences,minutes:[],types:["entry_change"]},exhibitions:[{...x,slow_count:3}]}).length,0);
+ assert.equal(notificationCandidates({...inputs,preferences:{...preferences,minutes:[],types:["entry_change"]},exhibitions:[{...x,slow_count:3,order:[1,3,2,4,5,6]}]}).length,1);
+ for(const slow of [1,2,4,5]){
+  const tag=(slow+1)+"_kado";
+  const selected=notificationCandidates({...inputs,preferences:{...preferences,minutes:[],types:["entry_change",tag]},exhibitions:[{...x,slow_count:slow}]});
+  assert.equal(selected.length,2);
+  assert.equal(notificationCandidates({...inputs,preferences:{...preferences,minutes:[],types:["entry_change",tag]},exhibitions:[{...x,slow_count:slow,order:[1,3,2,4,5,6]}],deliveredKeys:new Set(selected.map(c=>c.key))}).length,0);
+ }
  assert.equal(notificationCandidates({...inputs,deliveredKeys:new Set(a.map(c=>c.key))}).length,0);
  assert.equal(notificationCandidates({...inputs,deadlines:{...deadlines,collected_at:date+"T09:54:00+09:00"}}).length,0);
  assert.equal(notificationCandidates({...inputs,deadlines:{...deadlines,venues:{[venue]:{...v,cancelled_races:[1]}}}}).length,0);
