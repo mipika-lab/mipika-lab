@@ -2,7 +2,7 @@ name: Research site browser checks
 on:
   push:
     branches: [main, live-odds-browser-probe]
-    paths: ['**.html', '**.js', 'motor-history-groups.mjs', 'scripts/test-motor-history-groups.mjs', 'data/**', 'gallery/**', 'scripts/test-exhibition-rating.mjs', 'scripts/collect_race_conditions.py', 'scripts/test_exhibition_coverage.py', 'scripts/collect_exhibition.py', 'scripts/test_exhibition.py', 'scripts/*push*.mjs', 'scripts/mipika-race-alerts.mjs', 'scripts/entry-alerts.mjs', 'manifest.webmanifest', '.github/workflows/research-site-browser-check.yml']
+    paths: ['**.html', '**.js', 'motor-history-groups.mjs', 'scripts/test-motor-history-groups.mjs', 'data/**', 'gallery/**', 'scripts/test-exhibition-rating.mjs', 'scripts/collect_race_conditions.py', 'scripts/test_exhibition_coverage.py', 'scripts/collect_exhibition.py', 'scripts/test_exhibition.py', 'scripts/build_analysis.py', 'scripts/test_saved_exhibition_ranks.py', 'scripts/*push*.mjs', 'scripts/mipika-race-alerts.mjs', 'scripts/entry-alerts.mjs', 'manifest.webmanifest', '.github/workflows/research-site-browser-check.yml']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -20,6 +20,7 @@ jobs:
       - run: pip install beautifulsoup4==4.13.4
       - run: python -m py_compile scripts/collect_race_conditions.py
       - run: python scripts/test_exhibition.py
+      - run: python scripts/test_saved_exhibition_ranks.py
       - run: python scripts/test_exhibition_coverage.py
       - run: node scripts/test-exhibition-rating.mjs
       - run: node scripts/test-race-push.mjs
