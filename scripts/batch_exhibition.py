@@ -56,6 +56,7 @@ def main():
     p.add_argument("--output",type=Path,default=Path(".local/exhibition"))
     p.add_argument("--execute",action="store_true")
     p.add_argument("--allow-download",action="store_true")
+    p.add_argument("--allow-unavailable",action="store_true",help="Do not fail pilot on unavailable exhibition; never fabricate data")
     a=p.parse_args()
     if a.execute and not a.allow_download: p.error("Confirm source permission before execution")
     now=dt.datetime.now(JST)
@@ -82,7 +83,9 @@ def main():
             failed+=int(result.returncode!=0)
         except subprocess.TimeoutExpired: failed+=1
         time.sleep(5)
-    if failed: raise SystemExit(1)
+    if failed:
+        print(json.dumps({"unavailable_or_failed":failed,"policy":"no invented snapshots"},ensure_ascii=False),flush=True)
+        if not a.allow_unavailable: raise SystemExit(1)
 
 if __name__=="__main__":
     main()
