@@ -1,0 +1,39 @@
+name: AI pre-deadline predictions (manual pilot)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pilot:
+    if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install reviewed exhibition parser dependencies
+        run: python -m pip install beautifulsoup4
+      - name: Verify AI pipeline tests
+        run: |
+          python -m unittest discover -s scripts -p 'test_run_ai_public_pipeline.py' -v
+          python -m unittest discover -s scripts -p 'test_create_ai_prediction.py' -v
+      - name: Collect fresh official deadlines
+        run: python scripts/fetch_live_deadlines.py "$(TZ=Asia/Tokyo date +%F)" --allow-download
+      - name: Collect eligible official exhibition snapshots
+        run: |
+          python scripts/batch_exhibition.py .local/live-deadlines.json "data/programs/$(TZ=Asia/Tokyo date +%Y%m%d)" --execute --allow-download
+      - name: Build AI predictions and public-only feed
+        run: python scripts/run_ai_public_pipeline.py
+      - name: Save pilot outputs without public deployment
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-prediction-manual-pilot
+          path: |
+            .local/ai-predictions/
+            data/ai-predictions/
+          if-no-files-found: warn
