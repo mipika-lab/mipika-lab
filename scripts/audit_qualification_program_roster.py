@@ -25,7 +25,7 @@ def audit(programs, candidates, day):
         ids={r["registration"] for r in rows}
         missing=g["registrations"]-ids
         extra=ids-g["registrations"]
-        out.append(dict(venue=v,meeting_titles=sorted(g["titles"]),meeting_days=sorted(g["days"]),program_races=len(g["races"]),program_racers=len(g["registrations"]),candidate_racers=len(ids),missing_from_standings=sorted(missing),extra_in_standings=sorted(extra),candidate_rejections=tables[0]["rejected"] if len(tables)==1 else None,identity_check="matched_current_program" if len(g["titles"])==1 and "" not in g["titles"] and len(g["days"])==1 and g["days"]!={"None"} and g["races"]==set(range(1,13)) and rows and len(rows)==len(ids) and not missing and tables[0]["rejected"]==0 else "review_required",publication_ready=False))
+        out.append(dict(venue=v,meeting_titles=sorted(g["titles"]),meeting_days=sorted(g["days"]),program_races=len(g["races"]),program_racers=len(g["registrations"]),candidate_racers=len(ids),missing_from_standings=sorted(missing),extra_in_standings=sorted(extra),candidate_rejections=tables[0]["rejected"] if len(tables)==1 else None,identity_check=("exact_roster" if not extra else "current_roster_covered") if len(g["titles"])==1 and "" not in g["titles"] and len(g["days"])==1 and g["days"]!={"None"} and g["races"]==set(range(1,13)) and rows and len(rows)==len(ids) and not missing and tables[0]["rejected"]==0 else "review_required",publication_ready=False))
     return out
 
 def main():
