@@ -20,6 +20,7 @@ jobs:
       - run: pip install beautifulsoup4==4.13.4
       - run: python -m py_compile scripts/collect_race_conditions.py
       - run: python scripts/test_exhibition.py
+      - run: python scripts/test_other_course_finishes.py
       - run: python scripts/test_saved_exhibition_ranks.py
       - run: python scripts/test_exhibition_coverage.py
       - run: node scripts/test-exhibition-rating.mjs
@@ -156,6 +157,14 @@ jobs:
               assert.equal(await mipika.locator('..').locator('.racer-name').evaluate(e=>getComputedStyle(e).color),'rgb(185, 29, 101)');
               assert.equal(await mipika.locator('..').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 240, 246)');
               assert.equal(await detail.locator('#extendedBoats th').count(),7);
+              const courseButton=detail.locator('#startSummaries button').first();
+              await courseButton.click();
+              const dialog=detail.locator('#courseDetailDialog[open]');
+              await dialog.waitFor();
+              await dialog.getByRole('button',{name:'6コース',exact:true}).click();
+              assert.match(await dialog.innerText(),/6コース進入時の自艇成績/);
+              assert.match(await dialog.innerText(),/被弾分析/);
+              await dialog.getByRole('button',{name:'閉じる',exact:true}).click();
               await detail.locator('#detailJump').click();
               assert.ok(await detail.locator('#extendedSection').evaluate(e=>e.open));
               assert.equal(await detail.locator('#data .finish-first').count(),6);
