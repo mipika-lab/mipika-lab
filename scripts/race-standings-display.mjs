@@ -14,23 +14,48 @@ function rateOnly(d,c){
  }),observed_at:d.observed_at,verified:d.meeting_verified===true};
 }
 const el=id=>document.getElementById(id);
-function render(rows=[]){
+function pointchart(d,c){
+ if(d?.schema_version!==1||d.source!=="official_pointchart"||d.date!==c.date||d.venue!==c.venue||d.race!==c.race||d.meeting_title!==c.meetingTitle||!Array.isArray(d.rows)||d.rows.length!==6||!Number.isInteger(d.through_race)||d.through_race<0||d.through_race>12)throw Error("chart identity");
+ const at=Date.parse(d.observed_at);
+ if(!Number.isFinite(at)||at>Date.now()||new Date(at+9*3600000).toISOString().slice(0,10)!==c.date)throw Error("chart date");
+ const rows=c.entries.map(e=>{
+ const r=d.rows.find(x=>x.lane===e.lane&&String(x.registration)===String(e.registration));
+ if(!r||!Array.isArray(r.finish_rates)||r.finish_rates.length!==6||r.finish_rates.some(x=>x!==null&&!Number.isFinite(x))||r.rate!==null&&!Number.isFinite(r.rate)||r.rank!==null&&(!Number.isInteger(r.rank)||r.rank<1)||r.need!==null&&!Number.isInteger(r.need))throw Error("chart rows");
+ return {lane:e.lane,rate:r.rate,rank:r.rank,need:r.need,finish_rates:r.finish_rates};
+ });
+ return {rows,through:d.through_race,observed_at:d.observed_at};
+}
+async function loadChart(c){
+ if(!Number.isInteger(c.race))return null;
+ try{
+ const res=await fetch("./data/pointcharts/"+c.date.replaceAll("-","")+"/"+String(c.venue).padStart(2,"0")+"-"+String(c.race).padStart(2,"0")+".json",{cache:"no-store"});
+ if(!res.ok)return null;
+ return pointchart(await res.json(),c);
+ }catch{return null;}
+}
+function render(rows=[],chart=null){
  const c=context;
  const roster=rosterState;
 
  const body=el("raceStandingsRows");body.replaceChildren();
- for(const [label,key] of [["選手変動","roster"],["今節得点率","rate"],["消化走数","starts"],["暫定順位","rank"],["必要得点","need"],...(rows.some(x=>x.condition)?[["勝負駆け条件","condition"]]:[])]){
+ for(const [label,key] of [["選手変動","roster"],["今節得点率","rate"],["消化走数","starts"],["暫定順位","rank"],["必要得点","need"],...(rows.some(x=>x.condition)?[["勝負駆け条件","condition"]]:[]),...(chart?[["公式必要得点","chartNeed"],...Array.from({length:6},(_,i)=>[String(i+1)+"着時得点率","finish"+i])]:[])]){
  const tr=document.createElement("tr"),th=document.createElement("th");th.scope="row";th.textContent=label;tr.append(th);
  for(let lane=1;lane<=6;lane++){const td=document.createElement("td"),r=rows.find(x=>x.lane===lane),v=r?.[key];if(key==="roster"){
  const entry=c?.entries.find(x=>x.lane===lane),reg=Number(entry?.registration);
  td.textContent=roster?.confirmed_additions?.includes(reg)?"追加":roster?.newly_seen?.includes(reg)?"途中参加（未確認）":"—";
+ }else if(key==="chartNeed"||key.startsWith("finish")){
+ const cr=chart?.rows.find(x=>x.lane===lane),cv=key==="chartNeed"?cr?.need:cr?.finish_rates[Number(key.slice(6))];
+ td.textContent=cv==null?"—":key==="chartNeed"?cv+"点":cv.toFixed(2);
  }else td.textContent=r?.excluded?"賞典除外":v==null?"—":key==="rate"?v.toFixed(2):key==="condition"?v:v+(key==="rank"?"位":key==="starts"?"走":"点");tr.append(td);}
  body.append(tr);
  }
+ const status=el("raceStandingsStatus");
+ if(chart){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.textContent="公式早見表："+chart.through+"R終了時点｜取得 "+chart.observed_at;tr.append(td);body.append(tr);}
 }
 async function refresh(){
  if(!context)return;
  const id=++serial,c=context;
+ const chartPromise=loadChart(c);
  try{
  const res=await fetch("./data/meeting-roster/"+c.date.replaceAll("-","")+"/changes.json",{cache:"no-store"});
  if(!res.ok)throw Error("missing roster");
@@ -48,7 +73,8 @@ async function refresh(){
  if(!res.ok)throw Error("missing");
  const result=raceStandings(await res.json(),c);
  if(id!==serial)return;
- render(result.rows);el("raceStandingsStatus").textContent="暫定ボーダー "+(result.border==null?"未算出":result.border.toFixed(2))+"｜通過 "+result.slots+"人"+(result.tie?"｜同率あり":"")+"｜取得 "+result.observed_at;
+ const chart=await chartPromise;if(id!==serial)return;
+ render(result.rows,chart);el("raceStandingsStatus").textContent="暫定ボーダー "+(result.border==null?"未算出":result.border.toFixed(2))+"｜通過 "+result.slots+"人"+(result.tie?"｜同率あり":"")+"｜取得 "+result.observed_at;
  }catch{
  if(id!==serial)return;
  try{
@@ -59,7 +85,7 @@ async function refresh(){
  try{const rr=await fetch("./data/qualification-rules/"+c.date.replaceAll("-","")+"/"+String(c.venue).padStart(2,"0")+".json",{cache:"no-store"});if(rr.ok)border=rateBorder(feed,await rr.json());}catch{}
  if(id!==serial)return;
  render(result.rows);el("raceStandingsStatus").textContent=(result.verified?"公式得点率（取得時点）":"参考得点率（開催情報未確認・暫定）")+(border?"｜暫定ボーダー "+border.border_rate.toFixed(2)+"｜通過 "+border.slots+"人"+(border.cutoff_tie?"｜同率あり":""):"｜予選条件未確認")+"｜取得 "+result.observed_at;
- }catch{if(id===serial){render();el("raceStandingsStatus").textContent="公式得点・予選条件 未取得／未確認";}}
+ }catch{const chart=await chartPromise;if(id===serial){render(chart?.rows??[],chart);el("raceStandingsStatus").textContent=chart?"公式早見表（取得時点）｜ボーダー未確認":"公式得点・予選条件 未取得／未確認";}}
  }
 }
 render();
