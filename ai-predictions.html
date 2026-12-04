@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI予想 | みぴか研究所</title>
+<style>body{font-family:system-ui,sans-serif;background:#f7f2eb;color:#574134;max-width:760px;margin:auto;padding:18px}a{color:#8155aa}.panel{background:white;border:1px solid #e6d7c8;border-radius:14px;padding:16px;margin:12px 0}h1{font-size:23px}h2{font-size:18px}.picks{line-height:1.9;word-break:break-word}small{color:#786c63}</style></head>
+<body><a href="./">← みぴか研究所</a><h1>AI予想</h1><p>AIによる3連単の本線6点＋押さえ4点。締切前に記録された予想のみ掲載します。予想は参考情報として楽しんでな！</p><label>開催日 <input id="date" type="date"></label><div id="races" aria-live="polite"></div>
+<script>
+const date=document.getElementById('date'),races=document.getElementById('races');
+const jst=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'});
+date.value=jst.format(new Date());
+async function load(){
+const day=date.value.replaceAll('-','');races.textContent='読み込み中…';
+if(!/^\d{8}$/.test(day)){races.textContent='日付を選択してな。';return}
+try{const res=await fetch('./data/ai-predictions/'+day+'.json',{cache:'no-store'});if(!res.ok)throw Error('not_found');const data=await res.json();
+if(data.source!=='verified_pre_deadline_predictions_only'||data.date!==date.value||!Array.isArray(data.predictions))throw Error('invalid');
+races.replaceChildren();if(!data.predictions.length){races.textContent='この日の公開済み予想はまだありません。';return}
+for(const x of data.predictions){const panel=document.createElement('article');panel.className='panel';const h=document.createElement('h2');h.textContent=x.venue+'場 '+x.race+'R';panel.append(h);
+for(const [label,values] of [['本線6点',x.main],['押さえ4点',x.upset]]){const p=document.createElement('p');p.className='picks';p.textContent=label+'：'+(Array.isArray(values)?values.join(' / '):'未確認');panel.append(p)}
+const small=document.createElement('small');small.textContent='予想記録：'+x.observed_at;panel.append(small);races.append(panel)}
+}catch(e){races.textContent='この日の公開済み予想データはありません。'}
+}date.addEventListener('change',load);load();
+</script></body></html>
