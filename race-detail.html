@@ -145,9 +145,19 @@ function drawExhibition(entries=[],data=null){
 async function refreshExhibition(){
  if(!valid||ratingEntries.length!==6)return;
  const request=++exhibitionRequest;
+ let equipmentData=null;
  const base=ratingEntries.map(e=>({...e,measured_exhibition:null,ai_rating:e.ai_rating?{...e.ai_rating,post_overall:null,post_score_100:null,current_exhibition_rank:null,post_weight_coverage:null}:null}));
  try{
  const suffix=date.replaceAll("-","")+"/"+String(venue).padStart(2,"0")+"-"+String(race).padStart(2,"0")+".json";
+ try{
+ const response=await fetch("./data/exhibition-equipment/"+suffix,{cache:"no-store"});
+ if(response.ok){
+ const q=await response.json(),v=snapshot?.venues?.[String(venue)],stamp=Date.parse(q.observed_at),limit=Date.parse(date+"T"+v?.races?.[String(race)]+":00+09:00");
+ if(q.schema_version===1&&q.date===date&&q.venue===venue&&q.race===race&&q.source==="official_pre_race"&&snapshot?.date===date&&v?.status==="parsed"&&!v.cancellation_check_error&&!v.cancelled_races?.includes(race)&&Number.isFinite(limit)&&stamp>=Date.parse(date+"T00:00:00+09:00")&&stamp<=Date.now()&&stamp<limit&&Array.isArray(q.entries)&&q.entries.length===6&&base.every(e=>q.entries.filter(x=>x.lane===e.lane&&String(x.registration)===String(e.registration)&&x.motor_number===e.motor_number).length===1)){
+ equipmentData={...q,entries:q.entries.map(e=>({...e,exhibition_time:null}))};
+ }
+ }
+ }catch{}
  let res=await fetch("./data/exhibition/"+suffix,{cache:"no-store"});
  if(!res.ok)res=await fetch("./data/exhibition-recovered/"+suffix,{cache:"no-store"});
  let partial=false;if(!res.ok){partial=true;res=await fetch("./data/exhibition-partial/"+suffix,{cache:"no-store"});}
@@ -156,6 +166,7 @@ async function refreshExhibition(){
  const v=snapshot?.venues?.[String(venue)];
  if(d.schema_version!==1||d.date!==date||d.venue!==venue||d.race!==race||!["official_pre_race","official_post_deadline"].includes(d.source)||!Number.isFinite(observed)||!Number.isFinite(deadlineAt)||observed>Date.now()||(d.source==="official_pre_race"?observed>=deadlineAt:observed<deadlineAt)||observed<Date.parse(date+"T00:00:00+09:00")||snapshot?.date!==date||v?.status!=="parsed"||v.cancellation_check_error||v.cancelled_races?.includes(race)||!Array.isArray(d.entries)||d.entries.length!==6||new Set(d.entries.map(e=>e.lane)).size!==6)throw Error("invalid exhibition");
  const matched=base.map(e=>{const x=d.entries.find(z=>z.lane===e.lane&&String(z.registration)===String(e.registration)&&z.motor_number===e.motor_number);if(!x)throw Error("entry mismatch");if(partial&&x.exhibition_time===null)return null;if(typeof x.exhibition_time!=="number"||!Number.isFinite(x.exhibition_time)||x.exhibition_time<=0)throw Error("entry mismatch");return x.exhibition_time;});
+ if(equipmentData&&Date.parse(equipmentData.observed_at)>=observed){for(const e of d.entries){const q=equipmentData.entries.find(x=>x.lane===e.lane);if(typeof q?.parts_replaced==="string")e.parts_replaced=q.parts_replaced;if(typeof q?.new_propeller==="boolean")e.new_propeller=q.new_propeller;}}
  if(partial){if(!matched.some(t=>t===null)||!matched.some(t=>t!==null))throw Error("invalid partial");if(request!==exhibitionRequest)return;drawAIRating(base);drawExhibition(base,{...d,entry:null});el("aiRatingStatus").textContent+="｜展示一部取得（評価未使用） "+d.observed_at;return;}
  if(d.source==="official_post_deadline"){if(request!==exhibitionRequest)return;drawAIRating(base);drawExhibition(base,d);el("aiRatingStatus").textContent+="｜締切後回収（予想評価には未使用） "+d.observed_at;return;}
  const original=d.original_exhibition_candidate;
@@ -182,7 +193,7 @@ async function refreshExhibition(){
  drawAIRating(base);
  drawExhibition(base,d);
  el("aiRatingStatus").textContent+="｜展示取得 "+d.observed_at;
- }catch{if(request===exhibitionRequest){drawAIRating(base);drawExhibition(base);}}
+ }catch{if(request===exhibitionRequest){drawAIRating(base);drawExhibition(base,equipmentData);}}
 }
 async function attachAnalysis(entries){
  const res=await fetch("./data/analysis/"+date.replaceAll("-","")+"/"+String(venue).padStart(2,"0")+"-"+String(race).padStart(2,"0")+".json",{cache:"no-store"});
