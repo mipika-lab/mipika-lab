@@ -39,7 +39,7 @@ def extract(html):
     p=Tables(); p.feed(html)
     candidates=[]
     for table in p.tables:
-        mapping=None; rows=[]; rejected=0; samples=[]; previous=[]
+        mapping=None; rows=[]; rejected=0; samples=[]; combined=False; penalty_index=None
         for cells in table:
             found={k:[i for i,c in enumerate(cells) if c in names] for k,names in ALIASES.items()}
             if not found["registration"]:
@@ -47,16 +47,35 @@ def extract(html):
             if not found["points"]:
                 found["points"]=[i for i,c in enumerate(cells) if c=="得減点"]
             if all(len(v)==1 for v in found.values()):
-                mapping={k:v[0] for k,v in found.items()}; continue
+                mapping={k:v[0] for k,v in found.items()}
+                combined=cells[mapping["points"]]=="得減点"
+                penalty_index=cells.index("減点") if "減点" in cells else None
+                continue
             if mapping is None or not cells: continue
+            if all(re.fullmatch(r"\d+日目|得点|減点|計|得点計|(?:初日|\d+日目)+",c) for c in cells): continue
             try:
                 v={k:cells[i] for k,i in mapping.items()}
                 regs=re.findall(r"(?<!\d)\d{4}(?!\d)",v["registration"])
-                if len(regs)!=1 or not re.fullmatch(r"-?\d+",v["points"]) or not re.fullmatch(r"\d+",v["starts"]): raise ValueError()
+                if len(regs)!=1 or not re.fullmatch(r"\d+",v["starts"]): raise ValueError()
+                if v["rate"] in {"賞除","賞典除外","帰郷"} or "賞典除外" in cells:
+                    rows.append(dict(registration=int(regs[0]),points=None,starts=int(v["starts"]),published_rate=None,excluded_candidate=True)); continue
+                if not re.fullmatch(r"-?\d+",v["points"]): raise ValueError()
                 v["registration"]=regs[0]
                 reg,points,starts=int(v["registration"]),int(v["points"]),int(v["starts"])
                 rate=Decimal(v["rate"])
-                if not 1<=starts<=30 or not rate.is_finite() or abs(rate-Decimal(points)/starts)>Decimal("0.0101"): raise ValueError()
+                if not 0<=starts<=30 or not rate.is_finite(): raise ValueError()
+                if starts==0:
+                    if points!=0 or rate!=0: raise ValueError()
+                else:
+                    if combined:
+                        gross,penalty,net=[int(cells[mapping["points"]+i]) for i in range(3)]
+                        if penalty<0 or gross-penalty!=net: raise ValueError()
+                        points=net
+                    elif abs(rate-Decimal(points)/starts)>Decimal("0.0101") and penalty_index is not None:
+                        penalty=int(cells[penalty_index])
+                        if penalty<0: raise ValueError()
+                        points-=penalty
+                    if abs(rate-Decimal(points)/starts)>Decimal("0.0101"): raise ValueError()
                 rows.append(dict(registration=reg,points=points,starts=starts,published_rate=str(rate)))
             except (ValueError,IndexError,InvalidOperation):
                 rejected+=1
