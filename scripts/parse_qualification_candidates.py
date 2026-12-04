@@ -39,28 +39,36 @@ def extract(html):
     p=Tables(); p.feed(html)
     candidates=[]
     for table in p.tables:
-        mapping=None; rows=[]; rejected=0
+        mapping=None; rows=[]; rejected=0; samples=[]; previous=[]
         for cells in table:
             found={k:[i for i,c in enumerate(cells) if c in names] for k,names in ALIASES.items()}
+            if not found["registration"]:
+                found["registration"]=[i for i,c in enumerate(cells) if "登録番号" in c and "選手名" in c]
+            if not found["points"]:
+                found["points"]=[i for i,c in enumerate(cells) if c=="得減点"]
             if all(len(v)==1 for v in found.values()):
                 mapping={k:v[0] for k,v in found.items()}; continue
             if mapping is None or not cells: continue
             try:
                 v={k:cells[i] for k,i in mapping.items()}
-                if not re.fullmatch(r"\d{4}",v["registration"]) or not re.fullmatch(r"-?\d+",v["points"]) or not re.fullmatch(r"\d+",v["starts"]): raise ValueError()
+                regs=re.findall(r"(?<!\d)\d{4}(?!\d)",v["registration"])
+                if len(regs)!=1 or not re.fullmatch(r"-?\d+",v["points"]) or not re.fullmatch(r"\d+",v["starts"]): raise ValueError()
+                v["registration"]=regs[0]
                 reg,points,starts=int(v["registration"]),int(v["points"]),int(v["starts"])
                 rate=Decimal(v["rate"])
                 if not 1<=starts<=30 or not rate.is_finite() or abs(rate-Decimal(points)/starts)>Decimal("0.0101"): raise ValueError()
                 rows.append(dict(registration=reg,points=points,starts=starts,published_rate=str(rate)))
-            except (ValueError,IndexError,InvalidOperation): rejected+=1
-        if rows:
-            candidates.append(dict(rows=rows,rejected=rejected,duplicate_ids=len({r["registration"] for r in rows})!=len(rows)))
+            except (ValueError,IndexError,InvalidOperation):
+                rejected+=1
+                if len(samples)<4: samples.append([c[:45] for c in cells[:12]])
+        if mapping is not None:
+            candidates.append(dict(rows=rows,rejected=rejected,rejected_samples=samples,duplicate_ids=len({r["registration"] for r in rows})!=len(rows)))
     headers=[]
     for table in p.tables:
         for cells in table:
             if any("得点率" in c or "登録番号" in c or c=="登番" for c in cells):
                 headers.append([c[:60] for c in cells[:25]])
-    return {"status":"candidate" if len(candidates)==1 else "ambiguous" if candidates else "no_matching_table","candidates":candidates,"header_diagnostics":headers[:12],"complete":False,"rules_verified":False}
+    return {"status":"candidate" if len(candidates)==1 and candidates[0]["rows"] else "ambiguous" if candidates else "no_matching_table","candidates":candidates,"header_diagnostics":headers[:12],"complete":False,"rules_verified":False}
 
 def main():
     p=argparse.ArgumentParser(); p.add_argument("folder",type=Path); a=p.parse_args()
@@ -78,4 +86,5 @@ def main():
     for v,r in report.items():
         print(v,r["status"],"counts",[(len(c["rows"]),c["rejected"],c["duplicate_ids"]) for c in r.get("candidates",[])])
         print("HEADERS",v,json.dumps(r.get("header_diagnostics",[]),ensure_ascii=False))
+        print("REJECTED",v,json.dumps([c.get("rejected_samples",[]) for c in r.get("candidates",[])],ensure_ascii=False))
 if __name__=="__main__": main()
