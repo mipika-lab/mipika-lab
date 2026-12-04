@@ -50,13 +50,36 @@ jobs:
           programs=list((Path('data/programs')/day).glob('??-??.json'))
           snapshots=list((Path('.local/exhibition')/day).glob('??-??.json'))
           feed=Path('data/ai-predictions')/(day+'.json')
+          deadlines_file=Path('.local/ai-deadlines.json')
+          verified_venues=0
+          remaining_races=0
+          if deadlines_file.is_file():
+              deadlines=json.loads(deadlines_file.read_text(encoding='utf-8'))
+              now=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
+              for venue in deadlines.get('venues',{}).values():
+                  if venue.get('status')!='parsed' or venue.get('cancellation_check_error'):
+                      continue
+                  verified_venues+=1
+                  for race,deadline in venue.get('races',{}).items():
+                      if int(race) in venue.get('cancelled_races',[]):
+                          continue
+                      try:
+                          t=datetime.time.fromisoformat(deadline)
+                          due=datetime.datetime.combine(now.date(),t,now.tzinfo)
+                          if 0<(due-now).total_seconds()<=900:
+                              remaining_races+=1
+                      except (TypeError,ValueError):
+                          continue
           predictions=[]
           if feed.is_file():
               data=json.loads(feed.read_text(encoding='utf-8'))
               predictions=data.get('predictions',[])
           lines=['## AI prediction pilot — '+day, '',
                  '| Check | Count |', '|---|---:|',
+                 '| Trigger | ${{ github.event_name }} |',
                  '| Available race programs | '+str(len(programs))+' |',
+                 '| Venues with verified deadline data | '+str(verified_venues)+' |',
+                 '| Races within 15-minute deadline window (before program filtering) | '+str(remaining_races)+' |',
                  '| Verified exhibition snapshots | '+str(len(snapshots))+' |',
                  '| Public prediction entries (artifact only) | '+str(len(predictions))+' |',
                  '', 'This pilot does not deploy predictions to the website.']
