@@ -136,6 +136,7 @@ jobs:
               const summary={starts:10,classified:10,wins:4,win_rate:40,patterns:{attribution:'race_winner_not_direct_attack',winning_methods:{'逃げ':4},unknown_outcomes:0,loss_by_winner_course:{}},recent_finishes:[{date:'2026-11-29',finish:1},{date:'2026-11-28',finish:2},{date:'2026-11-27',finish:3}]};
               const analysis={schema_version:1,date,venue:13,race:1,history_start:'2025-12-01',history_end_exclusive:date,available_result_days:365,course_basis:'actual_result_course',entries:program.entries.map(e=>({...e,courses:Object.fromEntries(Array.from({length:6},(_,i)=>[String(i+1),summary]))}))};
               await detail.route('**/data/programs/20261201/13-01.json',r=>r.fulfill({json:program}));
+              await detail.route('**/data/racer-registry-v2.json',r=>r.fulfill({json:{5000:'female',5001:'male',5002:'female'}}));
               await detail.route('**/data/analysis/20261201/13-01.json',r=>r.fulfill({json:analysis}));
               await detail.route('**/data/deadlines/20261201.json',r=>r.fulfill({json:{date,collected_at:date+'T09:00:00+09:00',venues:{13:{status:'parsed',races:{1:'11:00'},cancelled_races:[]}}}}));
               await detail.route('**/data/exhibition/20261201/13-01.json',r=>r.fulfill({status:404}));
@@ -144,6 +145,8 @@ jobs:
               await detail.goto('http://localhost:8765/race-detail.html?date=2026-12-01&venue=13&race=1');
               await detail.waitForFunction(()=>document.querySelector('#data .finish-first'));
               assert.equal(await detail.locator('#basicData .racer-name').count(),6);
+              assert.equal(await detail.locator('#basicData [aria-label="女子選手"]').count(),2);
+              assert.equal(await detail.locator('#basicData [aria-label="女子選手"]').first().textContent(),'❤️');
               assert.equal(await detail.locator('#extendedBoats th').count(),7);
               await detail.locator('#detailJump').click();
               assert.ok(await detail.locator('#extendedSection').evaluate(e=>e.open));
