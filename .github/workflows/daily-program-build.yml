@@ -192,6 +192,20 @@ jobs:
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Update validated race data $TARGET_DATE"
           git push origin HEAD:main
+      - name: Check qualification sources for active venues
+        if: steps.program.outputs.ready == 'true'
+        continue-on-error: true
+        timeout-minutes: 3
+        run: python scripts/probe_qualification_sources.py "$TARGET_ISO"
+      - name: Store qualification source diagnostics
+        if: steps.program.outputs.ready == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: qualification-source-diagnostics
+          path: .local/qualification-probes/
+          retention-days: 3
+          if-no-files-found: ignore
       - name: Store validated build for review
         if: steps.program.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
