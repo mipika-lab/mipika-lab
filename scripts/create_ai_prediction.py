@@ -14,7 +14,7 @@ from backtest_ai_trifecta import motor_adjusted_probabilities, select
 JST = dt.timezone(dt.timedelta(hours=9))
 
 def exhibition_st(raw):
-    if not isinstance(raw, str) or not re.fullmatch(r"\\.?[0-9]{2}", raw):
+    if not isinstance(raw, str) or not re.fullmatch(r"\.?[0-9]{2}", raw):
         return None
     value = float(raw if raw.startswith(".") else "0." + raw)
     return value if 0 <= value <= 0.99 else None
