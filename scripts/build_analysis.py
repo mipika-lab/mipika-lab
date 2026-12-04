@@ -128,7 +128,7 @@ def data_rating(stats, recent, adjusted, rows):
 def motor_summary(rows, since, as_of, prior_courses=None):
     if since is None:
         records=sorted((e for e in rows if as_of-dt.timedelta(days=365) <= dt.date.fromisoformat(e["_date"]) < as_of),key=lambda e:(e["_date"],e["_race"]),reverse=True)
-        history=[dict(date=e["_date"],race=e["_race"],registration=str(e["registration"]),meeting_title=e.get("_meeting_title"),meeting_day=e.get("_meeting_day"),name=e.get("name"),course=e.get("course"),finish=e.get("finish"),finish_status=e.get("finish_status"),st=e.get("st"),start_status=e.get("start_status"),exhibition_time=e.get("exhibition_time"),exhibition_rank=e.get("_exhibition_rank")) for e in records]
+        history=[dict(date=e["_date"],race=e["_race"],registration=str(e["registration"]),meeting_title=e.get("_meeting_title"),meeting_day=e.get("_meeting_day"),name=e.get("name"),course=e.get("course"),finish=e.get("finish"),finish_status=e.get("finish_status"),st=e.get("st"),start_status=e.get("start_status"),exhibition_time=e.get("exhibition_time"),exhibition_rank=e.get("_exhibition_rank"),parts_replaced=e.get("parts_replaced"),new_propeller=e.get("new_propeller")) for e in records]
         return {"status":"exchange_date_unverified","unverified_usage_history":history,"unverified_history_scope":"same_venue_number_last_365_days"}
     rows=[e for e in rows if since <= dt.date.fromisoformat(e["_date"]) < as_of]
     recent=[e for e in rows if dt.date.fromisoformat(e["_date"]) >= as_of-dt.timedelta(days=30)]
@@ -231,6 +231,13 @@ def saved_exhibition_ranks(day,race,root):
             x=entries[e["lane"]]
             if str(x["registration"])!=str(e["registration"]) or x["motor_number"]!=e.get("motor_number"):return {}
         out={}
+        equipment={}
+        for lane, row in entries.items():
+            parts=row.get("parts_replaced")
+            prop=row.get("new_propeller")
+            if isinstance(parts,str) or type(prop) is bool:
+                equipment[lane]=dict(parts_replaced=parts if isinstance(parts,str) else None,new_propeller=prop if type(prop) is bool else None)
+        if equipment:out["equipment"]=equipment
         original=d.get("original_exhibition_candidate") or {}
         original_rows={}
         keydate=day.strftime("%Y%m%d")
@@ -312,6 +319,7 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
         normal=[x for x in d["entries"] if x.get("start_status")=="normal" and type(x.get("st")) in (int,float) and math.isfinite(x["st"]) and x["st"]>=0]
         for entry in d["entries"]:
             e=dict(entry, _date=day.isoformat(), _venue=d["venue"], _race=d["race"], _meeting_title=d.get("meeting_title"), _meeting_day=d.get("meeting_day"), _winner_course=winner.get("course"), _winner_method=d.get("winning_method") if winner else None)
+            e.update(saved.get("equipment",{}).get(e["lane"],{}))
             e["_st_rank"]=1+sum(x["st"]<e["st"] for x in normal) if entry in normal else None
             reg=str(e["registration"])
             if in_window: overall[reg].append(e)
