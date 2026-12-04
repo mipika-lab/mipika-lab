@@ -22,7 +22,10 @@ def stage(day,folder,output,now):
     for a in audit:
         v=a["venue"]; key=f"{v:02}"
         try:
-            if a["identity_check"] not in ("exact_roster","current_roster_covered"):raise ValueError("roster")
+            # A partial roster may supply individual rates, but never a cutoff.
+            if len(a["meeting_titles"])!=1 or not a["meeting_titles"][0] or len(a["meeting_days"])!=1 or a["program_races"]!=12 or a["candidate_rejections"]!=0 or not a["candidate_racers"]:raise ValueError("roster")
+            tables=parsed.get(key,{}).get("candidates",[])
+            if len(tables)!=1 or len({r["registration"] for r in tables[0]["rows"]})!=len(tables[0]["rows"]):raise ValueError("ambiguous roster")
             p=next(x for x in report["rows"] if x["venue"]==v)
             stamp=datetime.fromisoformat(p["observed_at"])
             if not 0<=(now-stamp).total_seconds()<=300:raise ValueError("stale")
@@ -40,7 +43,9 @@ def stage(day,folder,output,now):
             table=parsed[key]["candidates"][0]
             rows=[]
             for r in table["rows"]:
+                if r["registration"] in a["extra_in_standings"]:continue
                 rows.append(dict(registration=r["registration"],points=r["points"],starts=r["starts"],excluded=r.get("excluded_candidate") is True))
+            if not rows:raise ValueError("no matching racers")
             feed=dict(schema_version=1,source="official_rates",date=day,venue=v,meeting_verified=True,meeting_title=title,observed_at=p["observed_at"],source_url=p["final_url"],rows=rows)
             dest=output/day.replace("-","")/(key+".json");dest.parent.mkdir(parents=True,exist_ok=True)
             dest.write_text(json.dumps(feed,ensure_ascii=False,indent=2)+"\n")
