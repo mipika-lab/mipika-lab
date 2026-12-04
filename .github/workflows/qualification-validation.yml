@@ -15,6 +15,7 @@ on:
       - 'scripts/detect_meeting_roster_changes.py'
       - 'scripts/stage_official_qualification_rates.py'
       - 'scripts/probe_official_pointcharts.py'
+      - 'scripts/stage_official_pointcharts.py'
       - 'scripts/race-standings-display.mjs'
       - 'scripts/qualification-rate-border.mjs'
       - 'scripts/test-qualification-rate-border.mjs'
@@ -59,6 +60,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 2
         run: python scripts/probe_official_pointcharts.py "$(TZ=Asia/Tokyo date +%F)"
+      - name: Stage official pointcharts
+        if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+        continue-on-error: true
+        run: python scripts/stage_official_pointcharts.py "$(TZ=Asia/Tokyo date +%F)"
       - name: Detect roster changes independently
         if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
         continue-on-error: true
@@ -70,7 +75,8 @@ jobs:
           day=$(TZ=Asia/Tokyo date +%Y%m%d)
           src=".local/qualification-rates-staged/$day"
           roster=".local/qualification-probes/$day/roster-changes.json"
-          if ! compgen -G "$src/??.json" > /dev/null && [ ! -s "$roster" ]; then
+          charts=".local/pointcharts-staged/$day"
+          if ! compgen -G "$src/??.json" > /dev/null && [ ! -s "$roster" ] && ! compgen -G "$charts/??-??.json" > /dev/null; then
             echo "No verified rates available; retry at next scheduled update"
             exit 0
           fi
@@ -95,11 +101,28 @@ jobs:
             mkdir -p "$RUNNER_TEMP/rates-main/data/meeting-roster/$day"
             cp "$roster" "$RUNNER_TEMP/rates-main/data/meeting-roster/$day/changes.json"
           fi
+          if compgen -G "$charts/??-??.json" > /dev/null; then
+            chartdest="$RUNNER_TEMP/rates-main/data/pointcharts/$day"
+            mkdir -p "$chartdest"
+            python - "$charts" "$chartdest" <<'PY'
+          import sys,json,shutil
+          from pathlib import Path
+          from datetime import datetime
+          for p in Path(sys.argv[1]).glob("??-??.json"):
+              dest=Path(sys.argv[2])/p.name
+              new=json.loads(p.read_text())
+              if dest.exists():
+                  old=json.loads(dest.read_text())
+                  if old["meeting_title"]!=new["meeting_title"] or old["through_race"]>new["through_race"] or datetime.fromisoformat(old["observed_at"])>=datetime.fromisoformat(new["observed_at"]):continue
+              shutil.copyfile(p,dest)
+          PY
+          fi
           cd "$RUNNER_TEMP/rates-main"
           git config user.name "mipika-lab automation"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if compgen -G "data/qualification-rates/$day/??.json" > /dev/null; then git add "data/qualification-rates/$day"; fi
           if [ -f "data/meeting-roster/$day/changes.json" ]; then git add "data/meeting-roster/$day/changes.json"; fi
+          if compgen -G "data/pointcharts/$day/??-??.json" > /dev/null; then git add "data/pointcharts/$day"; fi
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Refresh verified official qualification rates $day"
           git push origin HEAD:main
