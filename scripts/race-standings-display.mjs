@@ -1,4 +1,5 @@
 import {raceStandings} from "./qualification-race-table.mjs";
+import {rateBorder} from "./qualification-rate-border.mjs";
 let context=window.raceProgramContext??null,serial=0,rosterState=null;
 function rateOnly(d,c){
  if(d?.schema_version!==1||d.source!=="official_rates"||d.date!==c.date||d.venue!==c.venue||(d.meeting_verified!==true&&!(d.meeting_verified===false&&(d.source_title_matched===true||d.roster_identity==="exact_roster")))||d.meeting_title!==c.meetingTitle||!Array.isArray(d.rows)||new Set(d.rows.map(r=>r.registration)).size!==d.rows.length)throw Error("unverified rates");
@@ -53,9 +54,11 @@ async function refresh(){
  try{
  const res=await fetch("./data/qualification-rates/"+c.date.replaceAll("-","")+"/"+String(c.venue).padStart(2,"0")+".json",{cache:"no-store"});
  if(!res.ok)throw Error("missing rates");
- const result=rateOnly(await res.json(),c);
+ const feed=await res.json(),result=rateOnly(feed,c);
+ let border=null;
+ try{const rr=await fetch("./data/qualification-rules/"+c.date.replaceAll("-","")+"/"+String(c.venue).padStart(2,"0")+".json",{cache:"no-store"});if(rr.ok)border=rateBorder(feed,await rr.json());}catch{}
  if(id!==serial)return;
- render(result.rows);el("raceStandingsStatus").textContent=(result.verified?"公式得点率（取得時点）":"参考得点率（開催情報未確認・暫定）")+"｜予選条件未確認｜取得 "+result.observed_at;
+ render(result.rows);el("raceStandingsStatus").textContent=(result.verified?"公式得点率（取得時点）":"参考得点率（開催情報未確認・暫定）")+(border?"｜暫定ボーダー "+border.border_rate.toFixed(2)+"｜通過 "+border.slots+"人"+(border.cutoff_tie?"｜同率あり":""):"｜予選条件未確認")+"｜取得 "+result.observed_at;
  }catch{if(id===serial){render();el("raceStandingsStatus").textContent="公式得点・予選条件 未取得／未確認";}}
  }
 }
