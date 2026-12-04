@@ -10,6 +10,38 @@ import argparse
 def norm(s):
     return re.sub(r"\s+", "", unicodedata.normalize("NFKC", s))
 
+class ExpandedTables(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.tables=[]; self.table=None; self.row=None; self.cell=None; self.depth=0; self.span=1; self.carry={}; self.row_index=0
+    def handle_starttag(self, tag, attrs):
+        if tag=="table":
+            self.depth+=1
+            if self.depth==1: self.table=[]; self.carry={}; self.row_index=0
+        if self.depth!=1: return
+        if tag=="tr": self.row=[]; self.row_index+=1
+        if tag in ("td","th") and self.row is not None:
+            self.cell=[]; self.span=max(1,min(24,int(dict(attrs).get("colspan","1") or "1"))); self.rowspan=max(1,min(24,int(dict(attrs).get("rowspan","1") or "1")))
+    def handle_data(self, data):
+        if self.depth==1 and self.cell is not None: self.cell.append(data)
+    def handle_endtag(self, tag):
+        if self.depth==1:
+            if tag in ("td","th") and self.cell is not None:
+                while len(self.row) in self.carry and self.carry[len(self.row)][1]>=self.row_index:
+                    self.row.append(self.carry[len(self.row)][0])
+                value=norm("".join(self.cell))
+                for _ in range(self.span):
+                    if self.rowspan>1: self.carry[len(self.row)]=(value,self.row_index+self.rowspan-1)
+                    self.row.append(value)
+                self.cell=None
+            if tag=="tr" and self.row is not None:
+                while len(self.row) in self.carry and self.carry[len(self.row)][1]>=self.row_index:
+                    self.row.append(self.carry[len(self.row)][0])
+                self.table.append(self.row); self.row=None
+            if tag=="table":
+                self.tables.append(self.table); self.table=None
+        if tag=="table" and self.depth: self.depth-=1
+
 class Tables(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -35,8 +67,8 @@ class Tables(HTMLParser):
 
 ALIASES={"registration":{"登録番号","登録","登番"},"rate":{"得点率"},"points":{"得点","総得点"},"starts":{"出走回数","出走数","走数"}}
 
-def extract(html):
-    p=Tables(); p.feed(html)
+def extract(html, expanded=False):
+    p=ExpandedTables() if expanded else Tables(); p.feed(html)
     candidates=[]
     for table in p.tables:
         mapping=None; rows=[]; rejected=0; samples=[]; combined=False; penalty_index=None
@@ -101,11 +133,17 @@ def main():
             except UnicodeError: pass
         else:
             report[f.stem]={"status":"encoding_error"}; continue
-        try: report[f.stem]=extract(html)
+        try:
+            report[f.stem]=extract(html)
+            if report[f.stem]["status"]!="candidate":
+                alternate=extract(html,expanded=True)
+                if alternate["status"]=="candidate": report[f.stem]=alternate
+                else: report[f.stem]["expanded_header_diagnostics"]=alternate["header_diagnostics"]
         except Exception as e: report[f.stem]={"status":"parse_error","error":str(e)[:200]}
     (a.folder/"parsed-candidates.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n")
     for v,r in report.items():
         print(v,r["status"],"counts",[(len(c["rows"]),c["rejected"],c["duplicate_ids"]) for c in r.get("candidates",[])])
         print("HEADERS",v,json.dumps(r.get("header_diagnostics",[]),ensure_ascii=False))
+        print("EXPANDED_HEADERS",v,json.dumps(r.get("expanded_header_diagnostics",[]),ensure_ascii=False))
         print("REJECTED",v,json.dumps([c.get("rejected_samples",[]) for c in r.get("candidates",[])],ensure_ascii=False))
 if __name__=="__main__": main()
