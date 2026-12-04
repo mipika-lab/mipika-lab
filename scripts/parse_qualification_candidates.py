@@ -135,7 +135,7 @@ def main():
             report[f.stem]={"status":"encoding_error"}; continue
         try:
             report[f.stem]=extract(html)
-            if report[f.stem]["status"]!="candidate":
+            if report[f.stem]["status"]!="candidate" or any(c["rejected"] or c["duplicate_ids"] for c in report[f.stem]["candidates"]):
                 alternate=extract(html,expanded=True)
                 if alternate["status"]=="candidate": report[f.stem]=alternate
                 else: report[f.stem]["expanded_header_diagnostics"]=alternate["header_diagnostics"]
