@@ -17,7 +17,7 @@ class PublishPredictionTests(unittest.TestCase):
             (r/"01-01.json").write_text(json.dumps(dict(date="2026-12-04",venue=1,race=1,trifecta=dict(combination="1-2-3",payout=1230))))
             items=build(base/"pred",base/"results","2026-12-04")["predictions"]
             self.assertEqual(len(items),1)
-            self.assertTrue(items[0]["judgment"]["hit"])
+            self.assertNotIn("judgment",items[0])
             picks["observed_at"]="2026-12-04T13:01:00+09:00"
             (p/"01-01.json").write_text(json.dumps(picks))
             self.assertEqual(build(base/"pred",base/"results","2026-12-04")["predictions"],[])
