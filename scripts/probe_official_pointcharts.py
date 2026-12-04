@@ -37,7 +37,7 @@ def main():
     for f in sorted((a.programs/key).glob("??-??.json")):
         d=json.loads(f.read_text())
         if d.get("date")==a.date and 1<=d["venue"]<=24 and 1<=d["race"]<=12:cards.append(d)
-    # Sample the next scheduled race in every active venue rather than a fixed first race.
+    # Cover every race in rotating batches, prioritizing the next scheduled race.
     now=datetime.now(JST)
     by_venue={}
     for c in cards:by_venue.setdefault(c["venue"],[]).append(c)
@@ -46,8 +46,14 @@ def main():
             try:return datetime.fromisoformat(c["date"]+"T"+c["deadline"]+":00+09:00")
             except (ValueError,KeyError,TypeError):return datetime.min.replace(tzinfo=JST)
         future=[c for c in group if deadline(c)>now]
-        return min(future,key=deadline) if future else max(group,key=lambda c:c["race"])
-    with ThreadPoolExecutor(max_workers=3) as pool:rows=list(pool.map(lambda c:capture(c,root),[select(g) for g in by_venue.values()]))
+        primary=min(future,key=deadline) if future else max(group,key=lambda c:c["race"])
+        # Rotate over every race number on a 15-minute schedule. Each run
+        # requests at most three distinct races per venue.
+        slot=(now.hour*60+now.minute)//15
+        rotation={slot%6*2+1,slot%6*2+2}
+        return [primary]+[c for c in group if c["race"] in rotation and c["race"]!=primary["race"]]
+    selected=[c for group in by_venue.values() for c in select(group)]
+    with ThreadPoolExecutor(max_workers=4) as pool:rows=list(pool.map(lambda c:capture(c,root),selected))
     (root/"report.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2)+"\n")
     for row in rows:print("POINTCHART",json.dumps(row,ensure_ascii=False))
 if __name__=="__main__":main()
