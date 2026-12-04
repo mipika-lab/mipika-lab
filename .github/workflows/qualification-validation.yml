@@ -80,8 +80,10 @@ jobs:
             echo "No verified rates available; retry at next scheduled update"
             exit 0
           fi
+          for attempt in 1 2 3 4 5; do
+          cd "$GITHUB_WORKSPACE"
           git fetch origin main
-          git worktree add --detach "$RUNNER_TEMP/rates-main" origin/main
+          git worktree add --detach "$RUNNER_TEMP/rates-main" FETCH_HEAD
           dest="$RUNNER_TEMP/rates-main/data/qualification-rates/$day"
           mkdir -p "$dest"
           python - "$src" "$dest" <<'PY'
@@ -125,7 +127,14 @@ jobs:
           if compgen -G "data/pointcharts/$day/??-??.json" > /dev/null; then git add "data/pointcharts/$day"; fi
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Refresh verified official qualification rates $day"
-          git push origin HEAD:main
+          if git push origin HEAD:main; then exit 0; fi
+          echo "::warning::Publication conflict; rebuilding from newest main (attempt $attempt)"
+          cd "$GITHUB_WORKSPACE"
+          git worktree remove --force "$RUNNER_TEMP/rates-main"
+          sleep "$attempt"
+          done
+          echo "::error::Publication failed after five attempts; captured data retained in artifact"
+          exit 1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -133,5 +142,7 @@ jobs:
           path: |
             .local/qualification-probes/
             .local/pointcharts/
+            .local/pointcharts-staged/
+            .local/qualification-rates-staged/
           retention-days: 3
           if-no-files-found: ignore
