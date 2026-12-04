@@ -1,7 +1,7 @@
 import {raceStandings} from "./qualification-race-table.mjs";
 let context=window.raceProgramContext??null,serial=0,rosterState=null;
 function rateOnly(d,c){
- if(d?.schema_version!==1||d.source!=="official_rates"||d.date!==c.date||d.venue!==c.venue||d.meeting_verified!==true||d.meeting_title!==c.meetingTitle||!Array.isArray(d.rows)||new Set(d.rows.map(r=>r.registration)).size!==d.rows.length)throw Error("unverified rates");
+ if(d?.schema_version!==1||d.source!=="official_rates"||d.date!==c.date||d.venue!==c.venue||(d.meeting_verified!==true&&!(d.meeting_verified===false&&(d.source_title_matched===true||d.roster_identity==="exact_roster")))||d.meeting_title!==c.meetingTitle||!Array.isArray(d.rows)||new Set(d.rows.map(r=>r.registration)).size!==d.rows.length)throw Error("unverified rates");
  const at=Date.parse(d.observed_at),now=Date.now();
  if(!Number.isFinite(at)||at>now||new Date(at+9*3600000).toISOString().slice(0,10)!==c.date)throw Error("wrong-day rates");
  return {rows:c.entries.map(e=>{
@@ -10,7 +10,7 @@ function rateOnly(d,c){
  if(r.excluded===true)return {lane:e.lane,excluded:true};
  if(!Number.isInteger(r.starts)||r.starts<0||r.starts>30||!Number.isFinite(r.points)||(r.starts===0&&r.points!==0))return {lane:e.lane};
  return {lane:e.lane,starts:r.starts,rate:r.starts?r.points/r.starts:null};
- }),observed_at:d.observed_at};
+ }),observed_at:d.observed_at,verified:d.meeting_verified===true};
 }
 const el=id=>document.getElementById(id);
 function render(rows=[]){
@@ -55,7 +55,7 @@ async function refresh(){
  if(!res.ok)throw Error("missing rates");
  const result=rateOnly(await res.json(),c);
  if(id!==serial)return;
- render(result.rows);el("raceStandingsStatus").textContent="公式得点率（取得時点）｜予選条件未確認｜取得 "+result.observed_at;
+ render(result.rows);el("raceStandingsStatus").textContent=(result.verified?"公式得点率（取得時点）":"参考得点率（開催情報未確認・暫定）")+"｜予選条件未確認｜取得 "+result.observed_at;
  }catch{if(id===serial){render();el("raceStandingsStatus").textContent="公式得点・予選条件 未取得／未確認";}}
  }
 }
