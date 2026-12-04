@@ -26,11 +26,12 @@ def build(prediction_dir, result_dir, day):
         if type(venue)!=int or type(race)!=int or not 1<=venue<=24 or not 1<=race<=12 or path.name!=f"{venue:02}-{race:02}.json":
             continue
         item=dict(date=day,venue=venue,race=race,main=main,upset=upset,observed_at=prediction["observed_at"],
-                  features=prediction.get("features",{}),judgment=dict(status="unconfirmed"))
+                  features=prediction.get("features",{}))
         result_path=result_dir/day.replace("-","")/path.name
         if result_path.is_file():
             result=json.loads(result_path.read_text(encoding="utf-8"))
-            item["judgment"]=judge(prediction,result)
+            # Public feed must never contain hit status, payout or performance data.
+            judge(prediction,result)
         items.append(item)
     return dict(date=day,source="verified_pre_deadline_predictions_only",predictions=items)
 
