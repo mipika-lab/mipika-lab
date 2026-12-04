@@ -53,7 +53,24 @@ def outcome_patterns(rows):
                 known_losses=sum(sum(v.values()) for v in losses.values()), unknown_outcomes=unknown,
                 attribution="race_winner_not_direct_attack")
 
-def summarize(rows):
+def other_course_finishes(rows):
+    counts=defaultdict(lambda: dict(classified=0,wins=0,top2=0,top3=0))
+    for e in rows:
+        if type(e.get("finish")) is not int or not 1<=e["finish"]<=6:
+            continue
+        for course,finish in e.get("_other_finishes",()):
+            if type(course) is not int or not 1<=course<=6 or course==e.get("course"):
+                continue
+            if type(finish) is not int or not 1<=finish<=6:
+                continue
+            a=counts[str(course)]
+            a["classified"]+=1
+            a["wins"]+=int(finish==1)
+            a["top2"]+=int(finish<=2)
+            a["top3"]+=int(finish<=3)
+    return dict(counts)
+
+def summarize(rows, include_other=False):
     # Only classified finishes; missing or disqualified finishes are reported separately.
     finishes=[e["finish"] for e in rows if type(e.get("finish")) is int and 1<=e["finish"]<=6]
     starts=[e["st"] for e in rows if e.get("start_status")=="normal" and type(e.get("st")) in (float,int) and math.isfinite(e["st"]) and e["st"]>=0]
@@ -65,6 +82,7 @@ def summarize(rows):
         wins=sum(x==1 for x in finishes),average_st=round(sum(starts)/len(starts),3) if starts else None,
         average_rank=round(sum(ranks)/len(ranks),2) if ranks else None, rank_samples=len(ranks), win_rate=round(100*sum(x==1 for x in finishes)/n,2) if n else None,
         st_samples=len(starts),denominator="classified_finishes", patterns=outcome_patterns(rows),
+        **({"other_course_finishes":other_course_finishes(rows)} if include_other else {}),
         recent_finishes=[dict(date=e["_date"],venue=e["_venue"],race=e["_race"],finish=e.get("finish"),status=e.get("finish_status")) for e in sorted(rows,key=lambda e:(e["_date"],e["_race"],e["_venue"]),reverse=True)[:10]])
 
 def course_adjusted_performance(rows, prior_courses):
@@ -351,8 +369,9 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
             equipment=saved_equipment(day,d,exhibition_root)
             if equipment:saved["equipment"]=equipment
         normal=[x for x in d["entries"] if x.get("start_status")=="normal" and type(x.get("st")) in (int,float) and math.isfinite(x["st"]) and x["st"]>=0]
+        other_finishes=tuple((x.get("course"),x.get("finish")) for x in d["entries"]) if in_window else ()
         for entry in d["entries"]:
-            e=dict(entry, _date=day.isoformat(), _venue=d["venue"], _race=d["race"], _meeting_title=d.get("meeting_title"), _meeting_day=d.get("meeting_day"), _winner_course=winner.get("course"), _winner_method=d.get("winning_method") if winner else None)
+            e=dict(entry, _other_finishes=other_finishes, _date=day.isoformat(), _venue=d["venue"], _race=d["race"], _meeting_title=d.get("meeting_title"), _meeting_day=d.get("meeting_day"), _winner_course=winner.get("course"), _winner_method=d.get("winning_method") if winner else None)
             e.update(saved.get("equipment",{}).get(e["lane"],{}))
             e["_st_rank"]=1+sum(x["st"]<e["st"] for x in normal) if entry in normal else None
             reg=str(e["registration"])
@@ -419,14 +438,14 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
                 motor_history=motor_cache[motor_key],
                 series_st=series.get(reg),
                 overall=summarize(overall[reg]),
-                courses={str(c):summarize(courses[reg,c]) for c in range(1,7)},
-                local_courses={str(c):summarize(local[reg,d["venue"],c]) for c in range(1,7)},
+                courses={str(c):summarize(courses[reg,c], include_other=True) for c in range(1,7)},
+                local_courses={str(c):summarize(local[reg,d["venue"],c], include_other=True) for c in range(1,7)},
                 escape_courses={str(c):summarize(escape_courses[reg,c]) for c in range(1,7)},
-                women_courses={str(c):summarize(composition_courses['women',reg,c]) for c in range(1,7)} if racer_roster else None,
-                mixed_courses={str(c):summarize(composition_courses['mixed',reg,c]) for c in range(1,7)} if racer_roster else None,
-                observed_mixed_meeting_courses={str(c):summarize(meeting_courses['mixed',reg,c]) for c in range(1,7)} if racer_roster else None,
-                observed_women_meeting_courses={str(c):summarize(meeting_courses['women_observed_day',reg,c]) for c in range(1,7)} if racer_roster else None,
-                calendar_women_courses={str(c):summarize(calendar_women_courses[reg,c]) for c in range(1,7)} if racer_roster else None,
+                women_courses={str(c):summarize(composition_courses['women',reg,c], include_other=True) for c in range(1,7)} if racer_roster else None,
+                mixed_courses={str(c):summarize(composition_courses['mixed',reg,c], include_other=True) for c in range(1,7)} if racer_roster else None,
+                observed_mixed_meeting_courses={str(c):summarize(meeting_courses['mixed',reg,c], include_other=True) for c in range(1,7)} if racer_roster else None,
+                observed_women_meeting_courses={str(c):summarize(meeting_courses['women_observed_day',reg,c], include_other=True) for c in range(1,7)} if racer_roster else None,
+                calendar_women_courses={str(c):summarize(calendar_women_courses[reg,c], include_other=True) for c in range(1,7)} if racer_roster else None,
                 calendar_high_grade_courses={str(c):summarize(calendar_grade_courses[reg,c]) for c in range(1,7)},
                 candidate_high_grade_courses={str(c):summarize(graded_courses[reg,c]) for c in range(1,7)},
                 assumed_course=summarize(courses[reg,lane]),
