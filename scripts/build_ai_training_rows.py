@@ -20,8 +20,9 @@ def eligible(card):
             and sum(e.get("finish") == 1 for e in entries) == 1)
 
 
-def build_rows(cards, min_history=0, window_days=365):
+def build_rows(cards, min_history=0, window_days=365, motor_cycle_starts=None):
     """Process days in order; never let same-day outcomes become features."""
+    motor_cycle_starts = motor_cycle_starts or {}
     by_day = collections.defaultdict(list)
     for card in cards:
         if eligible(card):
@@ -39,7 +40,11 @@ def build_rows(cards, min_history=0, window_days=365):
                 if len(prior) < min_history:
                     continue
                 motor_key = (int(card["venue"]), str(e.get("motor_number")))
-                motor_prior = [h for h in motor_history[motor_key] if 0 < (day - h["date"]).days <= window_days]
+                cycle_start = motor_cycle_starts.get(str(int(card["venue"])))
+                cycle_start = dt.date.fromisoformat(cycle_start) if cycle_start else None
+                motor_prior = [h for h in motor_history[motor_key]
+                               if 0 < (day - h["date"]).days <= window_days
+                               and (cycle_start is None or day < cycle_start or h["date"] >= cycle_start)]
                 prior_st = [h["st"] for h in prior if h.get("st") is not None and 0 <= h["st"] <= 1]
                 yield {
                     "date": card["date"], "venue": card["venue"], "race": card["race"],
@@ -84,13 +89,15 @@ def main():
     p.add_argument("--results", type=Path, default=Path(".local/results"))
     p.add_argument("--output", type=Path, default=Path(".local/ai-training.jsonl"))
     p.add_argument("--min-history", type=int, default=0)
+    p.add_argument("--motor-cycles", type=Path, default=Path("config/motor-cycles-reviewed-20261202.json"))
     a = p.parse_args()
     if a.min_history < 0:
         p.error("--min-history must be nonnegative")
     a.output.parent.mkdir(parents=True, exist_ok=True)
+    motor_cycles = json.loads(a.motor_cycles.read_text(encoding="utf-8")) if a.motor_cycles.is_file() else {}
     count = 0
     with a.output.open("w", encoding="utf-8") as f:
-        for row in build_rows(load_cards(a.results), a.min_history):
+        for row in build_rows(load_cards(a.results), a.min_history, motor_cycle_starts=motor_cycles):
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
             count += 1
     print(f"Training rows: {count}; output: {a.output}")
