@@ -3,7 +3,7 @@ let context=null,serial=0;
 function rateOnly(d,c){
  if(d?.schema_version!==1||d.source!=="official_rates"||d.date!==c.date||d.venue!==c.venue||d.meeting_verified!==true||!Array.isArray(d.rows)||new Set(d.rows.map(r=>r.registration)).size!==d.rows.length)throw Error("unverified rates");
  const at=Date.parse(d.observed_at),now=Date.now();
- if(!Number.isFinite(at)||at>now||now-at>300000)throw Error("stale rates");
+ if(!Number.isFinite(at)||at>now||new Date(at+9*3600000).toISOString().slice(0,10)!==c.date)throw Error("wrong-day rates");
  return {rows:c.entries.map(e=>{
  const r=d.rows.find(x=>String(x.registration)===String(e.registration));
  if(!r)return {lane:e.lane};
@@ -39,7 +39,7 @@ async function refresh(){
  if(!res.ok)throw Error("missing rates");
  const result=rateOnly(await res.json(),c);
  if(id!==serial)return;
- render(result.rows);el("raceStandingsStatus").textContent="公式得点率｜予選条件未確認｜取得 "+result.observed_at;
+ render(result.rows);el("raceStandingsStatus").textContent="公式得点率（取得時点）｜予選条件未確認｜取得 "+result.observed_at;
  }catch{if(id===serial){render();el("raceStandingsStatus").textContent="公式得点・予選条件 未取得／未確認";}}
  }
 }
