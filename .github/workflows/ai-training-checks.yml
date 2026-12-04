@@ -5,6 +5,8 @@ on:
       - 'scripts/build_ai_training_rows.py'
       - 'scripts/test_build_ai_training_rows.py'
       - '.github/workflows/ai-training-checks.yml'
+      - 'scripts/backtest_ai_winner.py'
+      - 'scripts/test_backtest_ai_winner.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,4 +20,6 @@ jobs:
         with:
           python-version: '3.12'
       - name: Check pre-race data boundaries
-        run: python -m unittest discover -s scripts -p 'test_build_ai_training_rows.py' -v
+        run: |
+          python -m unittest discover -s scripts -p 'test_build_ai_training_rows.py' -v
+          python -m unittest discover -s scripts -p 'test_backtest_ai_winner.py' -v
