@@ -40,6 +40,7 @@ jobs:
         run: |
           python scripts/build_ai_training_rows.py
           python scripts/backtest_ai_winner.py
+          python scripts/backtest_ai_trifecta.py
       - name: Upload metrics and training audit
         if: always()
         uses: actions/upload-artifact@v4
@@ -47,6 +48,7 @@ jobs:
           name: ai-first-actual-backtest
           path: |
             .local/ai-backtest.json
+            .local/ai-trifecta-backtest.json
             .local/ai-training.jsonl
             .local/results/collection-*.json
           if-no-files-found: warn
