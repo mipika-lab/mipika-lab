@@ -12,3 +12,14 @@ for(let venue=1;venue<=24;venue++){
  assert.equal(raceStandings(d,ctx).rows[0].rate,10);
 }
 console.log("24 venues: safe, provisional, final-day, stale and rate checks passed");
+
+for(let venue=1;venue<=24;venue++){
+ const d={schema_version:1,date,venue,meeting_id:"first-day",source:"official_standings",complete:true,rules_verified:true,observed_at,slots:2,rows:[{registration:5264,points:10,starts:1,excluded:false},{registration:5000,points:0,starts:0,excluded:false}]};
+ const ctx={date,venue,now,entries:[{lane:1,registration:5264},{lane:2,registration:5000}]};
+ const a=raceStandings(d,ctx);
+ assert.equal(a.border,null);
+ assert.equal(a.rows[0].rate,10);
+ assert.equal(a.rows[1].rate,null);
+ assert.equal(a.rows[1].starts,0);
+}
+console.log("24 venues: first-day zero-start and partial standings checks passed");
