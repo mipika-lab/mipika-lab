@@ -37,19 +37,22 @@ def stage(day,folder,output,now):
             else:raise ValueError("encoding")
             visible=Visible();visible.feed(html);page=norm("".join(visible.parts))
             title=a["meeting_titles"][0]
-            if norm(title) not in page:raise ValueError("meeting title")
+            title_verified=norm(title) in page
             dates=re.findall(r"(?:更新日|更新日時|データ更新|集計日|現在日)[:：]?(\d{4})[年/.-](\d{1,2})[月/.-](\d{1,2})日?",page)
-            if {date(*map(int,t)).isoformat() for t in dates}!={day}:raise ValueError("explicit update date")
+            source_dates={date(*map(int,t)).isoformat() for t in dates}
+            if source_dates and source_dates!={day}:raise ValueError("conflicting source date")
+            if not title_verified and a["identity_check"]!="exact_roster":raise ValueError("meeting identity")
+            verified=title_verified and source_dates=={day}
             table=parsed[key]["candidates"][0]
             rows=[]
             for r in table["rows"]:
                 if r["registration"] in a["extra_in_standings"]:continue
                 rows.append(dict(registration=r["registration"],points=r["points"],starts=r["starts"],excluded=r.get("excluded_candidate") is True))
             if not rows:raise ValueError("no matching racers")
-            feed=dict(schema_version=1,source="official_rates",date=day,venue=v,meeting_verified=True,meeting_title=title,observed_at=p["observed_at"],source_url=p["final_url"],rows=rows)
+            feed=dict(schema_version=1,source="official_rates",date=day,venue=v,meeting_verified=verified,meeting_title=title,source_title_matched=title_verified,source_date_verified=source_dates=={day},roster_identity=a["identity_check"],observed_at=p["observed_at"],source_url=p["final_url"],rows=rows)
             dest=output/day.replace("-","")/(key+".json");dest.parent.mkdir(parents=True,exist_ok=True)
             dest.write_text(json.dumps(feed,ensure_ascii=False,indent=2)+"\n")
-            print("RATE_READY",v,len(rows))
+            print("RATE_READY" if verified else "RATE_PROVISIONAL",v,len(rows))
         except (ValueError,KeyError,StopIteration,TypeError,OSError) as e:print("RATE_SKIP",v,str(e))
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("day");p.add_argument("--probes",type=Path,default=Path(".local/qualification-probes"));p.add_argument("--output",type=Path,default=Path(".local/qualification-rates-staged"));a=p.parse_args()
