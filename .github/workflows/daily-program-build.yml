@@ -57,7 +57,7 @@ jobs:
           python -c 'import datetime as d,os; now=d.datetime.now(d.timezone(d.timedelta(hours=9))); manual=os.environ.get("MANUAL_TARGET",""); tomorrow=(manual=="tomorrow") if manual else (8<=now.hour<=23 and os.environ.get("EVENT_SCHEDULE") in ("15 9 * * *","15 12 * * *","15 14 * * *")); day=now.date()+d.timedelta(days=int(tomorrow)); print("Schedule:",os.environ.get("EVENT_SCHEDULE"),"JST:",now.isoformat(),"target:",day); open(os.environ["GITHUB_ENV"],"a").write("TARGET_ISO="+str(day)+"\nTARGET_DATE="+day.strftime("%Y%m%d")+"\n")'
       - name: Import cached historical and recent completed results
         continue-on-error: true
-        timeout-minutes: 40
+        timeout-minutes: 15
         run: |
           python -u - <<'PY'
           import datetime as d, subprocess
@@ -108,23 +108,6 @@ jobs:
         continue-on-error: true
         if: always()
         run: python scripts/build_result_coverage.py
-      - name: Accumulate official F/L incidents
-        continue-on-error: true
-        timeout-minutes: 5
-        if: vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
-        run: |
-          set -euo pipefail
-          python scripts/accumulate_fl_incidents.py --self-test
-          git fetch origin main
-          git worktree add --detach "$RUNNER_TEMP/fl-incidents" origin/main
-          python scripts/accumulate_fl_incidents.py --ledger "$RUNNER_TEMP/fl-incidents/data/fl-incidents.json"
-          cd "$RUNNER_TEMP/fl-incidents"
-          git config user.name "mipika-lab automation"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/fl-incidents.json
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -m "Accumulate verified F/L result incidents"
-          git push origin HEAD:main
       - name: Report historical archive gaps
         continue-on-error: true
         if: always()
@@ -209,6 +192,23 @@ jobs:
           done
           echo "::error::Publication failed after five attempts"
           exit 1
+      - name: Accumulate official F/L incidents
+        continue-on-error: true
+        timeout-minutes: 5
+        if: vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
+        run: |
+          set -euo pipefail
+          python scripts/accumulate_fl_incidents.py --self-test
+          git fetch origin main
+          git worktree add --detach "$RUNNER_TEMP/fl-incidents" origin/main
+          python scripts/accumulate_fl_incidents.py --ledger "$RUNNER_TEMP/fl-incidents/data/fl-incidents.json"
+          cd "$RUNNER_TEMP/fl-incidents"
+          git config user.name "mipika-lab automation"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/fl-incidents.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Accumulate verified F/L result incidents"
+          git push origin HEAD:main
       - name: Check qualification sources for active venues
         if: steps.program.outputs.ready == 'true'
         continue-on-error: true
