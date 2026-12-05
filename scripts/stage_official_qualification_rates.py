@@ -43,7 +43,7 @@ def stage(day,folder,output,now):
             source_date=next(iter(source_dates)) if len(source_dates)==1 else None
             meeting_day=int(a["meeting_days"][0])
             start=date.fromisoformat(day)-timedelta(days=meeting_day-1)
-            final_snapshot=source_date is not None and start<=date.fromisoformat(source_date)<date.fromisoformat(day) and "予選最終日終了時点" in page
+            final_snapshot=source_date is not None and start<=date.fromisoformat(source_date)<=date.fromisoformat(day) and "予選最終日終了時点" in page
             if source_dates and source_dates!={day} and not final_snapshot:
                 print("RATE_DATE_CONFLICT",v,"expected",day,"found",sorted(source_dates))
                 raise ValueError("conflicting source date")
@@ -56,7 +56,7 @@ def stage(day,folder,output,now):
                 if r["registration"] in a["extra_in_standings"]:continue
                 rows.append(dict(registration=r["registration"],points=r["points"],starts=r["starts"],excluded=r.get("excluded_candidate") is True))
             if not rows:raise ValueError("no matching racers")
-            feed=dict(schema_version=1,source="official_rates",date=day,venue=v,meeting_verified=verified,meeting_title=title,source_title_matched=title_verified,source_date_verified=source_dates=={day},source_data_date=source_date,qualification_final_snapshot=final_snapshot,roster_identity=a["identity_check"],observed_at=p["observed_at"],source_url=p["final_url"],rows=rows)
+            feed=dict(schema_version=1,source="official_rates",date=day,venue=v,meeting_verified=verified,meeting_title=title,meeting_start=start.isoformat(),source_title_matched=title_verified,source_date_verified=source_dates=={day},source_data_date=source_date,qualification_final_snapshot=final_snapshot,roster_identity=a["identity_check"],observed_at=p["observed_at"],source_url=p["final_url"],rows=rows)
             dest=output/day.replace("-","")/(key+".json");dest.parent.mkdir(parents=True,exist_ok=True)
             dest.write_text(json.dumps(feed,ensure_ascii=False,indent=2)+"\n")
             print("RATE_READY" if verified else "RATE_PROVISIONAL",v,len(rows))
