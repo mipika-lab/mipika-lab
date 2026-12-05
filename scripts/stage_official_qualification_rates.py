@@ -3,7 +3,7 @@ import argparse,json,re,unicodedata,hashlib
 from pathlib import Path
 from datetime import datetime,date,timedelta,timezone
 from html.parser import HTMLParser
-from qualification_final_carry import save_final
+from qualification_final_carry import save_final, restore_reviewed
 JST=timezone(timedelta(hours=9))
 class Visible(HTMLParser):
     def __init__(self):
@@ -15,7 +15,7 @@ class Visible(HTMLParser):
     def handle_data(self,data):
         if not self.hidden:self.parts.append(data)
 def norm(s):return re.sub(r"\s+","",unicodedata.normalize("NFKC",s))
-def stage(day,folder,output,now,final_store=None):
+def stage(day,folder,output,now,final_store=None,review_dir=None):
     report=json.loads((folder/"report.json").read_text())
     parsed=json.loads((folder/"parsed-candidates.json").read_text())
     audit=json.loads((folder/"program-roster-audit.json").read_text())
@@ -63,7 +63,25 @@ def stage(day,folder,output,now,final_store=None):
             if final_store is not None and verified and final_snapshot:
                 if save_final(final_store,feed):print("RATE_FINAL_SAVED",v)
             print("RATE_READY" if verified else "RATE_PROVISIONAL",v,len(rows))
-        except (ValueError,KeyError,StopIteration,TypeError,OSError) as e:print("RATE_SKIP",v,str(e))
+        except (ValueError,KeyError,StopIteration,TypeError,OSError) as e:
+            print("RATE_SKIP",v,str(e))
+            if final_store is None or review_dir is None:continue
+            try:
+                if len(a["meeting_titles"])!=1 or len(a["meeting_days"])!=1 or a["program_races"]!=12:continue
+                title=a["meeting_titles"][0]
+                start=(date.fromisoformat(day)-timedelta(days=int(a["meeting_days"][0])-1)).isoformat()
+                for file in sorted(review_dir.glob("*.json")):
+                    rules=json.loads(file.read_text())
+                    feed=restore_reviewed(final_store,rules,day=day,venue=v,title=title,meeting_start=start)
+                    if feed is None:continue
+                    dest=output/day.replace("-","")/(key+".json")
+                    dest.parent.mkdir(parents=True,exist_ok=True)
+                    tmp=dest.with_suffix(".tmp")
+                    tmp.write_text(json.dumps(feed,ensure_ascii=False,indent=2)+"\n")
+                    tmp.replace(dest)
+                    print("RATE_FINAL_RESTORED",v)
+                    break
+            except (ValueError,KeyError,TypeError,OSError) as err:print("RATE_RESTORE_SKIP",v,str(err))
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("day");p.add_argument("--probes",type=Path,default=Path(".local/qualification-probes"));p.add_argument("--output",type=Path,default=Path(".local/qualification-rates-staged"));p.add_argument("--final-store",type=Path,default=Path(".local/qualification-final"));a=p.parse_args()
-    stage(a.day,a.probes/a.day.replace("-",""),a.output,datetime.now(JST),a.final_store)
+    p=argparse.ArgumentParser();p.add_argument("day");p.add_argument("--probes",type=Path,default=Path(".local/qualification-probes"));p.add_argument("--output",type=Path,default=Path(".local/qualification-rates-staged"));p.add_argument("--final-store",type=Path,default=Path(".local/qualification-final"));p.add_argument("--review-dir",type=Path,default=Path("data/qualification-reviewed"));a=p.parse_args()
+    stage(a.day,a.probes/a.day.replace("-",""),a.output,datetime.now(JST),a.final_store,a.review_dir)
