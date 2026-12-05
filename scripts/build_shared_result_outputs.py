@@ -13,6 +13,7 @@ def main():
     p.add_argument("--programs",type=Path,default=Path(".local/programs"))
     p.add_argument("--predictions",type=Path,default=Path("data/ai-predictions"))
     p.add_argument("--output",type=Path,default=Path(".local/shared-result-outputs"))
+    p.add_argument("--public-preview",type=Path,help="Stage only public outputs in a separate preview tree")
     a=p.parse_args()
     key=a.date.replace("-","")
     records=[json.loads(f.read_text()) for f in a.results.glob("*/??-??.json")]
@@ -46,6 +47,13 @@ def main():
         tmp=dest/(name+".tmp")
         tmp.write_text(json.dumps(value,ensure_ascii=False,indent=2))
         tmp.replace(dest/(name+".json"))
+    if a.public_preview:
+        target=a.public_preview/"data"/"shared-result-outputs"/key
+        target.mkdir(parents=True,exist_ok=True)
+        for name,value in (("meeting-start",meetings),("official-results",public)):
+            tmp=target/(name+".tmp")
+            tmp.write_text(json.dumps(value,ensure_ascii=False,indent=2),encoding="utf-8")
+            tmp.replace(target/(name+".json"))
     print("Meeting summaries:",len(meetings),"AI judgments:",len(private))
 
 if __name__=="__main__":
