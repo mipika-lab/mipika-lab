@@ -115,6 +115,8 @@ jobs:
           key=$(TZ=Asia/Tokyo date +%Y%m%d)
           python scripts/probe_qualification_sources.py "$day"
           python scripts/parse_qualification_candidates.py ".local/qualification-probes/$key"
+          python scripts/audit_qualification_program_roster.py "$day"
+          python scripts/stage_official_qualification_rates.py "$day"
           python scripts/stage_venue_qualification_results.py --rules data/qualification-reviewed
       - name: Store validation outputs
         if: always()
@@ -126,6 +128,7 @@ jobs:
             .local/live-results/
             .local/programs/
             .local/analysis/
+            .local/qualification-rates-staged/
             .local/qualification-staged/
             .local/qualification-probes/
             .local/results/collection-*.json
