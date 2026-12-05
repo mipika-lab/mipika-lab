@@ -57,6 +57,20 @@ jobs:
             day=$(TZ=Asia/Tokyo date -d "$offset days ago" +%F)
             python scripts/collect_results.py --start "$day" --end "$day" --venue 0 --quarantine-incomplete --allow-download || echo "Result import unavailable: $day"
           done
+      - name: Validate meeting ST on imported official results
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import json
+          from pathlib import Path
+          from meeting_start_summary import summarize
+          records=[json.loads(p.read_text()) for p in Path(".local/results").glob("*/??-??.json")]
+          assert records, "No official results imported"
+          groups={(r["venue"],r["date"],r["meeting_day"],r["meeting_title"]) for r in records if r.get("meeting_day") and r.get("meeting_title")}
+          assert groups, "No meeting identities"
+          summaries=[summarize(records,*g) for g in sorted(groups)]
+          assert any(summaries), "No valid ST aggregates"
+          print("Official races:",len(records),"Meeting-day groups:",len(groups),"Player aggregates:",sum(map(len,summaries)))
+          PY
       - name: Probe and stage reviewed qualification data
         if: always()
         run: |
