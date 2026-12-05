@@ -62,8 +62,25 @@ class Tests(unittest.TestCase):
 if __name__ == "__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--self-test",action="store_true")
+    parser.add_argument("--live-test",action="store_true")
     args=parser.parse_args()
     if args.self_test:
         unittest.main(argv=[sys.argv[0]])
+    elif args.live_test:
+        import json
+        now=dt.datetime.now(JST)
+        day=now.date().isoformat()
+        commands={
+            "deadlines":[sys.executable,"scripts/collect_deadlines.py","--date",day,"--max-age-seconds","300"],
+            "exhibition":[sys.executable,"scripts/collect_race_conditions.py"],
+            "ai":[sys.executable,"scripts/publish_integrated_ai.py"],
+        }
+        tasks=[t for t in plan(now) if t in commands]
+        if not tasks:
+            print("Outside live collection window")
+            sys.exit(0)
+        results=execute(tasks,commands)
+        print(json.dumps(results))
+        sys.exit(0 if all(results.values()) else 1)
     else:
-        parser.error("Live execution is not enabled in validation build")
+        parser.error("Choose --self-test or --live-test")
