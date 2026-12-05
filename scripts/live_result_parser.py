@@ -40,4 +40,22 @@ def parse(html, program):
         entries[lane].update(course=len(seen),start_raw=raw,start_status=raw[0] if raw[0] in "FL" else "normal",st=None if raw[0] in "FL" else float(raw))
     if len(seen)<2 or any(e["finish"] is not None and lane not in seen for lane,e in entries.items()):
         raise ValueError("Incomplete start order")
-    return dict(date=day,venue=v,race=n,meeting_day=program.get("meeting_day"),meeting_title=program.get("meeting_title"),entries=list(entries.values()))
+    trifecta=[]
+    for tbody in soup.find_all("tbody"):
+        rows=tbody.find_all("tr")
+        if not rows: continue
+        for tr in rows:
+            cells=tr.find_all(["th","td"],recursive=False)
+            if not cells: continue
+            label=norm(cells[0].get_text(strip=True))
+            if label!="3連単": continue
+            if len(cells)<3 or len(cells)>4: raise ValueError("Unexpected trifecta layout")
+            combo=re.sub(r"\s+","",norm(cells[1].get_text(" ",strip=True)))
+            amount=re.sub(r"[,¥￥円\s]","",norm(cells[2].get_text(strip=True)))
+            if not re.fullmatch(r"[1-6]-[1-6]-[1-6]",combo) or len(set(combo.split("-")))!=3 or not amount.isdigit() or int(amount)<=0:
+                raise ValueError("Unverified trifecta payout")
+            trifecta.append(dict(combination=combo,payout=int(amount),status="established"))
+    if len(trifecta)!=1: raise ValueError("Missing or ambiguous trifecta payout")
+    ranked=[e["lane"] for e in sorted((e for e in entries.values() if e["finish"] in (1,2,3)),key=lambda e:e["finish"])]
+    if len(ranked)!=3 or "-".join(map(str,ranked))!=trifecta[0]["combination"]: raise ValueError("Trifecta and finish mismatch")
+    return dict(trifecta=trifecta[0],date=day,venue=v,race=n,meeting_day=program.get("meeting_day"),meeting_title=program.get("meeting_title"),entries=list(entries.values()))
