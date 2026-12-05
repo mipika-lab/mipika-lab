@@ -11,11 +11,11 @@ on:
     paths: ['.github/workflows/race-conditions.yml']
   schedule:
     - cron: '30 22 * * *' # JST 07:30
-    - cron: '0 4,9 * * *' # JST 13:00, 18:00
-    - cron: '7-57/10 0-14,23 * * *' # JST 08:07–22:57 recovery checks
-  workflow_run:
-    workflows: ['Daily program build']
-    types: [completed]
+    - cron: '50 3 * * *' # JST 12:50
+    - cron: '10 9 * * *' # JST 18:10
+    - cron: '37 22 * * *' # morning backup
+    - cron: '57 3 * * *' # midday backup
+    - cron: '17 9 * * *' # evening backup
   pull_request:
     paths: ['race-conditions.js','scripts/test_official_tide_display.cjs','race-detail.html','scripts/collect_race_conditions.py','scripts/collect_official_tide.py','scripts/collect_wakamatsu_tide.py','scripts/test_collect_wakamatsu_tide.py','scripts/test_collect_official_tide.py','scripts/parse_official_tide.py','.github/workflows/race-conditions.yml']
 permissions:
@@ -105,13 +105,17 @@ jobs:
             now=$(TZ=Asia/Tokyo date +%s)
             hour=$(TZ=Asia/Tokyo date +%H)
             case $((10#$hour)) in
-              7|8|9|10|11|12) boundary=13:00;;
-              13|14|15|16|17) boundary=18:00;;
-              18|19|20|21|22|23) boundary=23:30;;
+              7|8|9|10|11) boundary=12:50;;
+              12) if [[ "$(TZ=Asia/Tokyo date +%H%M)" < 1250 ]]; then boundary=12:50; else boundary=18:10; fi;;
+              13|14|15|16) boundary=18:10;;
+              17) boundary=18:10;;
+              18) if [[ "$(TZ=Asia/Tokyo date +%H%M)" < 1810 ]]; then boundary=18:10; else boundary=23:30; fi;;
+              19|20|21|22|23) boundary=23:30;;
               *) exit 0;;
             esac
             target=$(TZ=Asia/Tokyo date -d "today $boundary" +%s)
             end=$((SECONDS + target - now))
+            if (( end - SECONDS > 19800 )); then end=$((SECONDS + 19800)); fi
             minutes=300
           else
             end=$((SECONDS + minutes * 60))
