@@ -6,7 +6,7 @@ JST=ZoneInfo('Asia/Tokyo')
 def build_live_schedule(day, entries, collected_at):
     day=dt.date.fromisoformat(day).isoformat()
     stamp=dt.datetime.fromisoformat(collected_at)
-    if stamp.utcoffset() is None or stamp.astimezone(JST).date().isoformat()!=day:
+    if stamp.utcoffset() is None or (dt.date.fromisoformat(day)-stamp.astimezone(JST).date()).days not in (0,1):
         raise ValueError('Invalid collection timestamp')
     races=[]
     seen=set()
