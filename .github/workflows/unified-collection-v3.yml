@@ -57,7 +57,10 @@ jobs:
         timeout-minutes: 8
         run: |
           day=$(TZ=Asia/Tokyo date +%F)
-          python scripts/collect_live_results.py "$day" --limit 24
+          yesterday=$(TZ=Asia/Tokyo date -d yesterday +%F)
+          python scripts/select_motor_cycles.py "$yesterday" --output .local/motor-cycles-yesterday.json
+          python scripts/collect_daily_programs.py "$yesterday" --allow-download --motor-cycles .local/motor-cycles-yesterday.json
+          python scripts/collect_live_results.py "$yesterday" --limit 24
       - name: Import recent official results for qualification
         continue-on-error: true
         timeout-minutes: 8
