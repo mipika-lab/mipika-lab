@@ -10,8 +10,9 @@ on:
     branches: [main]
     paths: ['.github/workflows/race-conditions.yml']
   schedule:
-    - cron: '0 23,4,9 * * *' # JST 08:00, 13:00, 18:00
-    - cron: '7-57/10 0-13,23 * * *' # JST 08:07–22:57 recovery checks
+    - cron: '30 22 * * *' # JST 07:30
+    - cron: '0 4,9 * * *' # JST 13:00, 18:00
+    - cron: '7-57/10 0-14,23 * * *' # JST 08:07–22:57 recovery checks
   workflow_run:
     workflows: ['Daily program build']
     types: [completed]
@@ -70,7 +71,7 @@ jobs:
           now=dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
           skip=False
           if os.environ["EVENT_NAME"] in ("schedule","workflow_run"):
-              if not 8<=now.hour<23: skip=True
+              if not dt.time(7,30)<=now.time()<dt.time(23,30): skip=True
               try:
                   d=json.loads(Path(f"data/exhibition-coverage/{now:%Y%m%d}.json").read_text())
                   age=(now-dt.datetime.fromisoformat(d["observed_at"])).total_seconds()
@@ -103,12 +104,12 @@ jobs:
             now=$(TZ=Asia/Tokyo date +%s)
             hour=$(TZ=Asia/Tokyo date +%H)
             case $((10#$hour)) in
-              8|9|10|11|12) boundary=13;;
-              13|14|15|16|17) boundary=18;;
-              18|19|20|21|22) boundary=23;;
+              7|8|9|10|11|12) boundary=13:00;;
+              13|14|15|16|17) boundary=18:00;;
+              18|19|20|21|22|23) boundary=23:30;;
               *) exit 0;;
             esac
-            target=$(TZ=Asia/Tokyo date -d "today $boundary:00" +%s)
+            target=$(TZ=Asia/Tokyo date -d "today $boundary" +%s)
             end=$((SECONDS + target - now))
             minutes=300
           else
@@ -167,8 +168,10 @@ jobs:
                 break
               fi
             else
-              echo "::error::Collection failed after bounded retries; no publication of failed cycle"
-              exit 1
+              echo "::warning::Collection failed after bounded retries; retry next cycle"
+              if (( minutes == 0 )); then exit 1; fi
+              git reset --hard HEAD
+              git clean -fd -- data/race-conditions/ data/exhibition-coverage/ data/deadlines/ data/exhibition/ data/exhibition-recovered/ data/exhibition-partial/ data/entry-alerts/
             fi
             if [[ "$TRIGGER_EVENT" == schedule || "$TRIGGER_EVENT" == workflow_run ]]; then
               if [[ "$(python scripts/race_collection_finished.py)" == true ]]; then
@@ -178,7 +181,7 @@ jobs:
             fi
             if (( minutes == 0 || SECONDS >= end )); then break; fi
             hour=$(TZ=Asia/Tokyo date +%H)
-            if [[ "$(TZ=Asia/Tokyo date +%F)" != "$session_day" ]] || (( 10#$hour < 8 || 10#$hour >= 23 )); then break; fi
+            if [[ "$(TZ=Asia/Tokyo date +%F)" != "$session_day" ]] || [[ "$(TZ=Asia/Tokyo date +%H%M)" < "0730" || "$(TZ=Asia/Tokyo date +%H%M)" > "2329" ]]; then break; fi
             delay=$((cycle + 300 - SECONDS))
             remaining=$((end - SECONDS))
             if (( delay > remaining )); then delay=$remaining; fi
