@@ -1,0 +1,43 @@
+"""Parse official finish and actual start tables for any program."""
+import re
+import unicodedata
+from bs4 import BeautifulSoup
+from audit_result_weather_official_v2 import RaceIdentity
+
+def parse(html, program):
+    day,v,n=program["date"],program["venue"],program["race"]
+    identity=RaceIdentity()
+    identity.feed(html)
+    if identity.selected != [dict(rno=[str(n)],jcd=[f"{v:02d}"],hd=[day.replace("-","")])]:
+        raise ValueError("Race identity mismatch")
+    soup=BeautifulSoup(html,"html.parser")
+    def norm(s): return unicodedata.normalize("NFKC",s.strip())
+    expected={int(e["lane"]):str(e["registration"]) for e in program["entries"]}
+    entries={}
+    for table in soup.find_all("table"):
+        header=table.find("tr")
+        if not header or [c.get_text(strip=True) for c in header.find_all(["th","td"])][:3]!=["着","枠","ボートレーサー"]: continue
+        for tr in table.find_all("tr"):
+            cells=[norm(c.get_text(" ",strip=True)) for c in tr.find_all("td",recursive=False)]
+            if len(cells)<3: continue
+            if not re.fullmatch("[1-6]",cells[1]): continue
+            lane=int(cells[1])
+            if lane in entries or lane not in expected or not re.search(r"(?<!\d)"+re.escape(expected[lane])+r"(?!\d)",cells[2]):
+                raise ValueError("Registration mismatch")
+            entries[lane]=dict(lane=lane,registration=expected[lane],finish=int(cells[0]) if cells[0] in "123456" and len(cells[0])==1 else None,finish_status=cells[0],st=None,start_status="absent")
+    if set(entries)!=set(range(1,7)): raise ValueError("Incomplete result")
+    seen=set()
+    for node in soup.select(".table1_boatImage1"):
+        number=node.select_one(".table1_boatImage1Number")
+        timing=node.select_one(".table1_boatImage1TimeInner")
+        if number is None or timing is None: raise ValueError("Incomplete start")
+        lane=int(norm(number.get_text(strip=True)))
+        parts=norm(timing.get_text(" ",strip=True)).split()
+        if lane not in entries or lane in seen or not parts or not re.fullmatch(r"(?:F|L)?\.\d{2}",parts[0]):
+            raise ValueError("Invalid start")
+        seen.add(lane)
+        raw=parts[0]
+        entries[lane].update(course=len(seen),start_raw=raw,start_status=raw[0] if raw[0] in "FL" else "normal",st=None if raw[0] in "FL" else float(raw))
+    if len(seen)<2 or any(e["finish"] is not None and lane not in seen for lane,e in entries.items()):
+        raise ValueError("Incomplete start order")
+    return dict(date=day,venue=v,race=n,meeting_day=program.get("meeting_day"),meeting_title=program.get("meeting_title"),entries=list(entries.values()))
