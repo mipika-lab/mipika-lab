@@ -26,8 +26,9 @@ def execute(tasks, commands, runner=subprocess.run, attempts=2):
         results[task] = False
         for attempt in range(attempts):
             try:
-                results[task] = runner(commands[task], timeout=180, check=False).returncode == 0
-            except (OSError, subprocess.TimeoutExpired):
+                results[task] = runner(commands[task], timeout={"deadlines":180,"exhibition":600,"ai":180}.get(task,180), check=False).returncode == 0
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                print(f'{task}: {type(exc).__name__}', flush=True)
                 results[task] = False
             if results[task]:
                 break
