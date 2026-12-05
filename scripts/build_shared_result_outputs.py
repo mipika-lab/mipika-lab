@@ -27,7 +27,7 @@ def main():
         r=json.loads(f.read_text())
         if r.get("meeting_title") and r.get("meeting_day"):
             v=r["venue"]
-            meetings[str(v)]=summarize(records,v,a.date,r["meeting_day"],r["meeting_title"])
+            meetings[str(v)]={"date":a.date,"venue":v,"meeting_day":r["meeting_day"],"meeting_title":r["meeting_title"],"racers":summarize(records,v,a.date,r["meeting_day"],r["meeting_title"])}
     public=[]
     private=[]
     feed=a.predictions/(key+".json")
