@@ -3,6 +3,7 @@ import argparse,json,re,unicodedata,hashlib
 from pathlib import Path
 from datetime import datetime,date,timedelta,timezone
 from html.parser import HTMLParser
+from qualification_final_carry import save_final
 JST=timezone(timedelta(hours=9))
 class Visible(HTMLParser):
     def __init__(self):
@@ -14,7 +15,7 @@ class Visible(HTMLParser):
     def handle_data(self,data):
         if not self.hidden:self.parts.append(data)
 def norm(s):return re.sub(r"\s+","",unicodedata.normalize("NFKC",s))
-def stage(day,folder,output,now):
+def stage(day,folder,output,now,final_store=None):
     report=json.loads((folder/"report.json").read_text())
     parsed=json.loads((folder/"parsed-candidates.json").read_text())
     audit=json.loads((folder/"program-roster-audit.json").read_text())
@@ -59,8 +60,10 @@ def stage(day,folder,output,now):
             feed=dict(schema_version=1,source="official_rates",date=day,venue=v,meeting_verified=verified,meeting_title=title,meeting_start=start.isoformat(),source_title_matched=title_verified,source_date_verified=source_dates=={day},source_data_date=source_date,qualification_final_snapshot=final_snapshot,roster_identity=a["identity_check"],observed_at=p["observed_at"],source_url=p["final_url"],rows=rows)
             dest=output/day.replace("-","")/(key+".json");dest.parent.mkdir(parents=True,exist_ok=True)
             dest.write_text(json.dumps(feed,ensure_ascii=False,indent=2)+"\n")
+            if final_store is not None and verified and final_snapshot:
+                if save_final(final_store,feed):print("RATE_FINAL_SAVED",v)
             print("RATE_READY" if verified else "RATE_PROVISIONAL",v,len(rows))
         except (ValueError,KeyError,StopIteration,TypeError,OSError) as e:print("RATE_SKIP",v,str(e))
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("day");p.add_argument("--probes",type=Path,default=Path(".local/qualification-probes"));p.add_argument("--output",type=Path,default=Path(".local/qualification-rates-staged"));a=p.parse_args()
-    stage(a.day,a.probes/a.day.replace("-",""),a.output,datetime.now(JST))
+    p=argparse.ArgumentParser();p.add_argument("day");p.add_argument("--probes",type=Path,default=Path(".local/qualification-probes"));p.add_argument("--output",type=Path,default=Path(".local/qualification-rates-staged"));p.add_argument("--final-store",type=Path,default=Path(".local/qualification-final"));a=p.parse_args()
+    stage(a.day,a.probes/a.day.replace("-",""),a.output,datetime.now(JST),a.final_store)
