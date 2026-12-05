@@ -6,6 +6,7 @@ on:
       - '.github/workflows/unified-collection-v3.yml'
       - 'scripts/unified_collection_v3.py'
       - 'scripts/meeting_start_summary.py'
+      - 'scripts/build_shared_result_outputs.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -90,6 +91,12 @@ jobs:
           assert checked, "No established official results"
           print("Official result matching cases:",checked)
           PY
+      - name: Build shared result outputs
+        run: |
+          for offset in 0 1 2 3 4 5 6 7; do
+            day=$(TZ=Asia/Tokyo date -d "$offset days ago" +%F)
+            python scripts/build_shared_result_outputs.py "$day"
+          done
       - name: Probe and stage reviewed qualification data
         if: always()
         run: |
@@ -110,5 +117,7 @@ jobs:
             .local/qualification-staged/
             .local/qualification-probes/
             .local/results/collection-*.json
+            .local/shared-result-outputs/*/meeting-start.json
+            .local/shared-result-outputs/*/official-results.json
           retention-days: 3
           if-no-files-found: warn
