@@ -30,3 +30,40 @@ jobs:
         env:
           RACE_PRIORITY_CHECKPOINT: '0'
         run: python scripts/unified_collection_v3.py --live-test
+  program-and-qualification:
+    if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install beautifulsoup4
+      - run: sudo apt-get update && sudo apt-get install -y libarchive13t64
+      - name: Acquire and validate today's program
+        run: |
+          day=$(TZ=Asia/Tokyo date +%F)
+          python scripts/select_motor_cycles.py "$day" --output .local/motor-cycles-selected.json
+          python scripts/collect_daily_programs.py "$day" --allow-download --motor-cycles .local/motor-cycles-selected.json
+          python scripts/validate_race_pairs.py "$day"
+      - name: Probe and stage reviewed qualification data
+        if: always()
+        run: |
+          day=$(TZ=Asia/Tokyo date +%F)
+          key=$(TZ=Asia/Tokyo date +%Y%m%d)
+          python scripts/probe_qualification_sources.py "$day"
+          python scripts/parse_qualification_candidates.py ".local/qualification-probes/$key"
+          python scripts/stage_venue_qualification_results.py --rules data/qualification-reviewed
+      - name: Store validation outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: program-qualification-validation
+          include-hidden-files: true
+          path: |
+            .local/programs/
+            .local/analysis/
+            .local/qualification-staged/
+          retention-days: 3
+          if-no-files-found: warn
