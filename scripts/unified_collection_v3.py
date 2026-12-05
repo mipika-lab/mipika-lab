@@ -14,7 +14,7 @@ def plan(now):
         tasks.extend(("deadlines", "exhibition", "ai", "qualification"))
     return tasks
 
-def execute(tasks, commands, runner=subprocess.run):
+def execute(tasks, commands, runner=subprocess.run, attempts=2):
     results = {}
     for task in tasks:
         if task == "exhibition" and results.get("deadlines") is not True:
@@ -23,13 +23,26 @@ def execute(tasks, commands, runner=subprocess.run):
         if task == "ai" and results.get("exhibition") is not True:
             results[task] = False
             continue
-        try:
-            results[task] = runner(commands[task], timeout=180, check=False).returncode == 0
-        except (OSError, subprocess.TimeoutExpired):
-            results[task] = False
+        results[task] = False
+        for attempt in range(attempts):
+            try:
+                results[task] = runner(commands[task], timeout=180, check=False).returncode == 0
+            except (OSError, subprocess.TimeoutExpired):
+                results[task] = False
+            if results[task]:
+                break
     return results
 
 class Tests(unittest.TestCase):
+    def test_retry(self):
+        from types import SimpleNamespace
+        calls = []
+        def runner(cmd, **kwargs):
+            calls.append(cmd)
+            return SimpleNamespace(returncode=int(len(calls)==1))
+        self.assertEqual(execute(["deadlines"], {"deadlines":["test"]}, runner), {"deadlines":True})
+        self.assertEqual(len(calls),2)
+
     def test_window(self):
         self.assertFalse(plan(dt.datetime(2026,12,5,7,29,tzinfo=JST)))
         self.assertIn("exhibition",plan(dt.datetime(2026,12,5,7,30,tzinfo=JST)))
