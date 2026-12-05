@@ -9,6 +9,8 @@ on:
       - 'scripts/build_shared_result_outputs.py'
       - 'scripts/live_result_parser.py'
       - 'scripts/collect_live_results.py'
+      - 'scripts/probe_official_pointcharts.py'
+      - 'scripts/stage_official_pointcharts.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -108,13 +110,13 @@ jobs:
             day=$(TZ=Asia/Tokyo date -d "$offset days ago" +%F)
             python scripts/build_shared_result_outputs.py "$day"
           done
-      - name: Restore previous final qualification snapshots
-        uses: actions/cache/restore@v4
-        with:
-          path: .local/qualification-final
-          key: qualification-final-v1-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            qualification-final-v1-
+      - name: Collect official program pointcharts
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          day=$(TZ=Asia/Tokyo date +%F)
+          python scripts/probe_official_pointcharts.py "$day" --programs .local/programs
+          python scripts/stage_official_pointcharts.py "$day" --programs .local/programs
       - name: Probe and stage reviewed qualification data
         if: always()
         run: |
@@ -125,12 +127,6 @@ jobs:
           python scripts/audit_qualification_program_roster.py "$day" --programs .local/programs
           python scripts/stage_official_qualification_rates.py "$day"
           python scripts/stage_venue_qualification_results.py --rules data/qualification-reviewed
-      - name: Persist verified final qualification snapshots
-        if: success() && hashFiles('.local/qualification-final/**/*.json') != ''
-        uses: actions/cache/save@v4
-        with:
-          path: .local/qualification-final
-          key: qualification-final-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Store validation outputs
         if: always()
         uses: actions/upload-artifact@v4
@@ -141,7 +137,7 @@ jobs:
             .local/live-results/
             .local/programs/
             .local/analysis/
-            .local/qualification-final/
+            .local/pointcharts-staged/
             .local/qualification-rates-staged/
             .local/qualification-staged/
             .local/qualification-probes/
