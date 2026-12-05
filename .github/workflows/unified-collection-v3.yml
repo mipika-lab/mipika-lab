@@ -38,7 +38,7 @@ jobs:
   program-and-qualification:
     if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -54,13 +54,13 @@ jobs:
           python scripts/validate_race_pairs.py "$day"
       - name: Validate direct official result collection
         continue-on-error: true
-        timeout-minutes: 8
+        timeout-minutes: 18
         run: |
           day=$(TZ=Asia/Tokyo date +%F)
           yesterday=$(TZ=Asia/Tokyo date -d yesterday +%F)
           python scripts/select_motor_cycles.py "$yesterday" --output .local/motor-cycles-yesterday.json
           python scripts/collect_daily_programs.py "$yesterday" --allow-download --motor-cycles .local/motor-cycles-yesterday.json
-          python scripts/collect_live_results.py "$yesterday" --limit 24
+          python scripts/collect_live_results.py "$yesterday"
       - name: Import recent official results for qualification
         continue-on-error: true
         timeout-minutes: 8
