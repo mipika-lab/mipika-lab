@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/unified-collection-v3.yml'
       - 'scripts/unified_collection_v3.py'
+      - 'scripts/meeting_start_summary.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,6 +23,7 @@ jobs:
           python-version: '3.12'
       - run: pip install beautifulsoup4
       - run: python scripts/unified_collection_v3.py --self-test
+      - run: python scripts/meeting_start_summary.py
       - run: python -m unittest discover -s scripts -p "test_run_ai_public_pipeline.py" -v
       - run: python scripts/test_exhibition_coverage.py
       - run: python scripts/test_motor_cycle_boundaries.py
