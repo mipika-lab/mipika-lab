@@ -7,6 +7,7 @@ on:
       - 'scripts/unified_collection_v3.py'
       - 'scripts/meeting_start_summary.py'
       - 'scripts/build_shared_result_outputs.py'
+      - 'race-detail.html'
       - 'scripts/live_result_parser.py'
       - 'scripts/collect_live_results.py'
       - 'scripts/build_live_schedule_v2.py'
@@ -138,7 +139,7 @@ jobs:
         run: |
           for offset in 0 1 2 3 4 5 6 7; do
             day=$(TZ=Asia/Tokyo date -d "$offset days ago" +%F)
-            python scripts/build_shared_result_outputs.py "$day"
+            python scripts/build_shared_result_outputs.py "$day" --public-preview .local/public-preview
           done
       - name: Collect official program pointcharts
         continue-on-error: true
@@ -174,5 +175,6 @@ jobs:
             .local/results/collection-*.json
             .local/shared-result-outputs/*/meeting-start.json
             .local/shared-result-outputs/*/official-results.json
+            .local/public-preview/data/shared-result-outputs/
           retention-days: 3
           if-no-files-found: warn
