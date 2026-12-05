@@ -71,6 +71,25 @@ jobs:
           assert any(summaries), "No valid ST aggregates"
           print("Official races:",len(records),"Meeting-day groups:",len(groups),"Player aggregates:",sum(map(len,summaries)))
           PY
+      - name: Validate AI result matching on shared official results
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import json
+          from pathlib import Path
+          from judge_ai_prediction import judge
+          checked=0
+          for p in Path(".local/results").glob("*/??-??.json"):
+              r=json.loads(p.read_text())
+              pick=(r.get("trifecta") or {}).get("combination")
+              if not pick: continue
+              identity={k:r[k] for k in ("date","venue","race")}
+              assert judge(dict(identity,main=[pick],upset=[]),r)["hit_group"]=="main"
+              assert judge(dict(identity,main=[],upset=[pick]),r)["hit_group"]=="upset"
+              assert judge(dict(identity,main=[],upset=[]),r)["hit"] is False
+              checked+=1
+          assert checked, "No established official results"
+          print("Official result matching cases:",checked)
+          PY
       - name: Probe and stage reviewed qualification data
         if: always()
         run: |
