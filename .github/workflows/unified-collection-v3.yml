@@ -18,6 +18,8 @@ on:
       - 'scripts/probe_official_pointcharts.py'
       - 'scripts/stage_official_pointcharts.py'
   workflow_dispatch:
+  schedule:
+    - cron: '15 23,2,5,8,11,14 * * *'
 permissions:
   contents: read
 concurrency:
@@ -44,7 +46,7 @@ jobs:
           RACE_PRIORITY_CHECKPOINT: '0'
         run: python scripts/unified_collection_v3.py --live-test
   mipika-next-day:
-    if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+    if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true' && github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -99,7 +101,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 8
         run: |
-          for offset in 0 1 2 3 4 5 6 7; do
+          for offset in 1 2 3 4 5 6 7; do
             day=$(TZ=Asia/Tokyo date -d "$offset days ago" +%F)
             python scripts/collect_results.py --start "$day" --end "$day" --venue 0 --quarantine-incomplete --allow-download || echo "Result import unavailable: $day"
           done
@@ -181,3 +183,30 @@ jobs:
             .local/public-preview/data/shared-result-outputs/
           retention-days: 3
           if-no-files-found: warn
+  publication-rehearsal:
+    needs: [validate, program-and-qualification]
+    if: github.ref_name == 'rebuild-collection-v3' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: program-qualification-validation
+          path: .local/rehearsal
+      - name: Validate and install public-only files in disposable checkout
+        run: |
+          set -eu
+          source=.local/rehearsal/public-preview/data/shared-result-outputs
+          python scripts/validate_shared_publication.py "$source"
+          mkdir -p data/shared-result-outputs
+          cp -r "$source"/. data/shared-result-outputs/
+          git add data/shared-result-outputs
+          git diff --cached --stat
+          git diff --cached --name-only | while read -r path; do
+            case "$path" in
+              data/shared-result-outputs/*/meeting-start.json|data/shared-result-outputs/*/official-results.json) ;;
+              *) exit 1 ;;
+            esac
+          done
+          echo "Publication rehearsal complete; no push"
