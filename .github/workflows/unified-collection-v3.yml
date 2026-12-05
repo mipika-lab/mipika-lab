@@ -9,6 +9,10 @@ on:
       - 'scripts/build_shared_result_outputs.py'
       - 'scripts/live_result_parser.py'
       - 'scripts/collect_live_results.py'
+      - 'scripts/build_live_schedule_v2.py'
+      - 'scripts/collect_live_schedule_v2.py'
+      - 'scripts/race-standings-display.mjs'
+      - 'ai-predictions.html'
       - 'scripts/probe_official_pointcharts.py'
       - 'scripts/stage_official_pointcharts.py'
   workflow_dispatch:
@@ -37,6 +41,32 @@ jobs:
         env:
           RACE_PRIORITY_CHECKPOINT: '0'
         run: python scripts/unified_collection_v3.py --live-test
+  mipika-next-day:
+    if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install beautifulsoup4
+      - name: Validate tomorrow schedule builder
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          from build_live_schedule_v2 import build_live_schedule
+          d="2026-12-07"
+          entries=[dict(racer_id=5264,date=d,venue=13,race=r,boat=3,status="scheduled",deadline="12:00") for r in (2,8)]
+          assert len(build_live_schedule(d,entries,"2026-12-06T21:00:00+09:00")["races"])==2
+          PY
+      - name: Collect tomorrow schedule independently
+        continue-on-error: true
+        run: python scripts/collect_live_schedule_v2.py --date "$(TZ=Asia/Tokyo date -d tomorrow +%F)" --output .local/mipika-next-day
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mipika-next-day
+          path: .local/mipika-next-day/data/live_v2/
+          if-no-files-found: warn
   program-and-qualification:
     if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
     runs-on: ubuntu-latest
