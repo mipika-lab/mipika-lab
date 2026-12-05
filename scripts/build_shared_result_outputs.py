@@ -9,6 +9,7 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("date")
     p.add_argument("--results",type=Path,default=Path(".local/results"))
+    p.add_argument("--live-results",type=Path,default=Path(".local/live-results"))
     p.add_argument("--programs",type=Path,default=Path(".local/programs"))
     p.add_argument("--predictions",type=Path,default=Path("data/ai-predictions"))
     p.add_argument("--output",type=Path,default=Path(".local/shared-result-outputs"))
@@ -16,6 +17,11 @@ def main():
     key=a.date.replace("-","")
     records=[json.loads(f.read_text()) for f in a.results.glob("*/??-??.json")]
     index={(r["date"],r["venue"],r["race"]):r for r in records}
+    for f in a.live_results.glob("*/??-??.json"):
+        r=json.loads(f.read_text())
+        index.setdefault((r["date"],r["venue"],r["race"]),r)
+    records=list(index.values())
+    print("Combined result records:",len(records))
     meetings={}
     for f in sorted((a.programs/key).glob("??-??.json")):
         r=json.loads(f.read_text())
