@@ -1,17 +1,11 @@
 name: AI pre-deadline predictions
 on:
   workflow_dispatch:
-  schedule:
-    # Every five minutes from 08:00 through 23:00 JST (UTC previous-day 23:00 through 14:00).
-    # GitHub schedules are best-effort and may be delayed.
-    - cron: '*/5 23 * * *'
-    - cron: '*/5 0-13 * * *'
-    - cron: '0 14 * * *'
 concurrency:
   group: ai-prediction-pilot
   cancel-in-progress: false
 permissions:
-  contents: write
+  contents: read
 jobs:
   pilot:
     if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
@@ -41,7 +35,7 @@ jobs:
       - name: Build AI predictions and public-only feed
         run: python scripts/run_ai_public_pipeline.py --deadlines .local/ai-deadlines.json
       - name: Publish validated public predictions
-        if: vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
+        if: ${{ false }}
         run: |
           set -euo pipefail
           day=$(TZ=Asia/Tokyo date +%Y%m%d)
