@@ -46,6 +46,15 @@ def restore_final(root, **identity):
         return None
     return carry_final(json.loads(path.read_text()),**identity)
 
+def restore_reviewed(root, rules, *, day, venue, title, meeting_start):
+    # Only an independently verified meeting review may authorize restoration.
+    if rules.get("official_verified") is not True or rules.get("date") != day or rules.get("venue") != venue or rules.get("meeting_title") != title:
+        return None
+    if rules.get("meeting_id") != f"{venue}:{meeting_start}":
+        return None
+    phase=rules.get("phase")
+    return restore_final(root,day=day,venue=venue,title=title,meeting_start=meeting_start,phase=phase)
+
 class TestCarry(unittest.TestCase):
     def test_guards(self):
         p=dict(venue=17,meeting_title="test",meeting_start="2026-12-02",source_data_date="2026-12-04",meeting_verified=True,qualification_final_snapshot=True,rows=[dict(registration=1234)])
@@ -53,6 +62,10 @@ class TestCarry(unittest.TestCase):
         with TemporaryDirectory() as root:
             self.assertTrue(save_final(root,p))
             self.assertTrue(restore_final(root,**args)["carried_forward"])
+            review=dict(official_verified=True,date=args["day"],venue=17,meeting_title="test",meeting_id="17:2026-12-02",phase="semifinal")
+            identity={k:v for k,v in args.items() if k!="phase"}
+            self.assertTrue(restore_reviewed(root,review,**identity)["carried_forward"])
+            self.assertIsNone(restore_reviewed(root,dict(review,official_verified=False),**identity))
             self.assertIsNone(restore_final(root,**dict(args,meeting_start="2026-12-06")))
         self.assertTrue(carry_final(p,**args)["carried_forward"])
         self.assertFalse(carry_final(p,**args)["border_active"])
