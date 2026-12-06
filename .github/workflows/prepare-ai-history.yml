@@ -1,0 +1,34 @@
+name: Prepare AI annual history
+on:
+  schedule:
+    - cron: '0 16 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prepare:
+    if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 140
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install beautifulsoup4
+      - run: sudo apt-get update && sudo apt-get install -y libarchive13t64
+      - uses: actions/cache@v4
+        with:
+          path: .local/k-archives
+          key: ai-annual-archives-${{ github.run_id }}
+          restore-keys: ai-annual-archives-
+      - name: Prepare rolling AI history
+        timeout-minutes: 100
+        run: |
+          start=$(TZ=Asia/Tokyo date -d '365 days ago' +%F)
+          end=$(TZ=Asia/Tokyo date -d yesterday +%F)
+          python scripts/collect_results.py --start "$start" --end "$end" --venue 0 --quarantine-incomplete --allow-download
+      - uses: actions/cache/save@v4
+        with:
+          path: .local/results
+          key: ai-parsed-history-${{ github.run_id }}
