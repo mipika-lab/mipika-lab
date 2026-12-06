@@ -1,0 +1,44 @@
+name: Live publication rehearsal
+on:
+  push:
+    branches: [rebuild-collection-v3]
+    paths: ['.github/workflows/live-publication-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install beautifulsoup4
+      - run: sudo apt-get update && sudo apt-get install -y libarchive13t64
+      - name: Collect and stage real results
+        run: |
+          set -euo pipefail
+          day=$(TZ=Asia/Tokyo date +%F)
+          python scripts/collect_deadlines.py --date "$day" --max-age-seconds 0
+          python scripts/collect_live_results.py "$day" --programs data/programs --due-only
+          python scripts/build_shared_result_outputs.py "$day" --programs data/programs --public-preview .local/public-preview
+          python scripts/merge_shared_publication.py .local/public-preview/data/shared-result-outputs data/shared-result-outputs
+          python scripts/validate_shared_publication.py data/shared-result-outputs
+          git add data/shared-result-outputs
+          git diff --cached --stat
+          DAY="$day" python - <<'PY'
+          import os,json
+          from pathlib import Path
+          p=Path('.local/live-results')/os.environ['DAY'].replace('-','')
+          assert list(p.glob('??-??.json')), 'No real results collected'
+          p=Path('data/shared-result-outputs')/os.environ['DAY'].replace('-','')
+          assert json.loads((p/'meeting-start.json').read_text()), 'No meeting summaries'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-rehearsal
+          path: data/shared-result-outputs/
