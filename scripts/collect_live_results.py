@@ -60,6 +60,13 @@ def main():
     if p.limit: paths=paths[:p.limit]
     with ThreadPoolExecutor(max_workers=2) as pool:
         states=list(pool.map(lambda path:collect(path,p.output),paths))
+    if p.due_only:
+        pending=[path for path,state in zip(paths,states) if state=="unconfirmed"]
+        if pending:
+            print("Retrying unconfirmed results:",len(pending),flush=True)
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                retried=iter(pool.map(lambda path:collect(path,p.output),pending))
+                states=[next(retried) if state=="unconfirmed" else state for state in states]
     print("Live result coverage:",{s:states.count(s) for s in sorted(set(states))})
     if not any(s in ("collected","existing") for s in states): raise SystemExit("No confirmed live results")
 
