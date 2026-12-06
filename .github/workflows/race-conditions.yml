@@ -61,6 +61,19 @@ jobs:
           python-version: '3.12'
       - run: command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y poppler-utils)
       - run: pip install beautifulsoup4
+      - run: sudo apt-get update && sudo apt-get install -y libarchive13t64
+      - uses: actions/cache@v4
+        with:
+          path: .local/k-archives
+          key: ai-annual-archives-${{ github.run_id }}
+          restore-keys: ai-annual-archives-
+      - name: Prepare rolling AI history
+        continue-on-error: true
+        timeout-minutes: 100
+        run: |
+          start=$(TZ=Asia/Tokyo date -d '365 days ago' +%F)
+          end=$(TZ=Asia/Tokyo date -d yesterday +%F)
+          python scripts/collect_results.py --start "$start" --end "$end" --venue 0 --quarantine-incomplete --allow-download
       - name: Check freshness before scheduled collection
         id: freshness
         env:
