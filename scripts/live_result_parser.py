@@ -8,8 +8,17 @@ def parse(html, program):
     day,v,n=program["date"],program["venue"],program["race"]
     identity=RaceIdentity()
     identity.feed(html)
-    if identity.selected != [dict(rno=[str(n)],jcd=[f"{v:02d}"],hd=[day.replace("-","")])]:
-        raise ValueError(f"Race identity mismatch: expected={day}/{v:02d}/{n}; selected={identity.selected!r}; title={BeautifulSoup(html, 'html.parser').title.get_text(strip=True) if BeautifulSoup(html, 'html.parser').title else None}")
+    # During live racing the header also includes links to unfinished races.
+    # Require the requested identity and reject foreign dates/venues.
+    # The collector checks the exact response URL; roster and payout checks below
+    # independently verify that the returned result belongs to the program.
+    expected_identity=dict(rno=[str(n)],jcd=[f"{v:02d}"],hd=[day.replace("-","")])
+    if identity.selected.count(expected_identity)!=1 or any(
+        item.get("jcd")!=expected_identity["jcd"] or item.get("hd")!=expected_identity["hd"]
+        or item.get("rno") not in [[str(i)] for i in range(1,13)]
+        for item in identity.selected
+    ):
+        raise ValueError(f"Race identity mismatch: expected={expected_identity!r}; selected={identity.selected!r}")
     soup=BeautifulSoup(html,"html.parser")
     def norm(s): return unicodedata.normalize("NFKC",s.strip())
     expected={int(e["lane"]):str(e["registration"]) for e in program["entries"]}
