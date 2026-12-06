@@ -33,7 +33,7 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 140
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -54,22 +54,18 @@ jobs:
           python scripts/collect_daily_programs.py "$day" --allow-download --motor-cycles .local/motor-cycles-selected.json
           python scripts/validate_race_pairs.py "$day"
           cp -a .local/programs/. data/programs/
-      - name: Prepare recent historical results for AI
+      - uses: actions/cache@v4
+        with:
+          path: .local/k-archives
+          key: ai-annual-archives-${{ github.run_id }}
+          restore-keys: ai-annual-archives-
+      - name: Prepare annual historical results for AI
         if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
-        timeout-minutes: 8
-        continue-on-error: true
+        timeout-minutes: 100
         run: |
-          for offset in 1 2 3 4 5 6 7; do
-            day=$(TZ=Asia/Tokyo date -d "$offset days ago" +%F)
-            python scripts/collect_results.py --start "$day" --end "$day" --venue 0 --quarantine-incomplete --allow-download || echo "AI history unavailable: $day"
-          done
-      - name: Compare recent form correction on available history
-        if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
-        continue-on-error: true
-        timeout-minutes: 5
-        run: |
-          python scripts/build_ai_training_rows.py
-          python scripts/backtest_ai_trifecta.py
+          start=$(TZ=Asia/Tokyo date -d '365 days ago' +%F)
+          end=$(TZ=Asia/Tokyo date -d yesterday +%F)
+          python scripts/collect_results.py --start "$start" --end "$end" --venue 0 --quarantine-incomplete --allow-download
       - name: Live collection without production publication
         if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
         env:
@@ -228,7 +224,6 @@ jobs:
           retention-days: 3
           if-no-files-found: warn
   integrated-result-rehearsal:
-    continue-on-error: true
     needs: [validate, program-and-qualification]
     if: github.ref_name == 'rebuild-collection-v3' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
     runs-on: ubuntu-latest
@@ -244,7 +239,6 @@ jobs:
           name: program-qualification-validation
           path: .local/rehearsal
       - name: Match newly generated AI feed against shared live results
-        continue-on-error: true
         run: |
           day=$(TZ=Asia/Tokyo date +%F)
           python scripts/build_shared_result_outputs.py "$day" --predictions .local/integrated-ai-feed --live-results .local/rehearsal/live-results --programs .local/rehearsal/programs --output .local/integrated-result-check
