@@ -1,0 +1,58 @@
+name: Final responsive browser check
+on:
+  push:
+    branches: [rebuild-collection-v3]
+    paths: ['.github/workflows/responsive-final-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Check responsive pages
+        run: |
+          python -m http.server 8000 > /tmp/http.log 2>&1 &
+          mkdir -p /tmp/screens
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          from pathlib import Path
+          from urllib.parse import urlencode
+          cards=sorted(Path('data/programs').glob('*/*-*.json'),reverse=True)
+          assert cards, 'No program fixtures'
+          p=cards[0]
+          import json
+          d=json.loads(p.read_text())
+          query=urlencode({k:d[k] for k in ('date','venue','race')})
+          pages=['index.html','race-detail.html?'+query,'ai-predictions.html']
+          failures=[]
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch()
+              for w,h in [(390,844),(844,390),(768,1024),(1024,768),(1440,900)]:
+                  for i,path in enumerate(pages):
+                      page=browser.new_page(viewport={'width':w,'height':h})
+                      errors=[]
+                      page.on('pageerror',lambda e:errors.append(str(e)))
+                      response=page.goto('http://localhost:8000/'+path,wait_until='domcontentloaded')
+                      page.wait_for_timeout(2500)
+                      size=page.evaluate('({width:document.documentElement.scrollWidth, viewport:innerWidth})')
+                      page.screenshot(path=f'/tmp/screens/{w}x{h}-{i}.png',full_page=True)
+                      print(w,h,path,response.status,size,errors)
+                      if response.status!=200 or errors or size['width']>w+2:
+                          failures.append((w,h,path,size,errors))
+                      page.close()
+              browser.close()
+          assert not failures, failures
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: responsive-screenshots
+          path: /tmp/screens/
