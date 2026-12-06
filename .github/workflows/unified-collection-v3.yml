@@ -15,6 +15,9 @@ on:
       - 'scripts/collect_live_schedule_v2.py'
       - 'scripts/race-standings-display.mjs'
       - 'ai-predictions.html'
+      - 'scripts/create_ai_prediction.py'
+      - 'scripts/publish_ai_predictions.py'
+      - 'scripts/publish_integrated_ai.py'
       - 'scripts/probe_official_pointcharts.py'
       - 'scripts/stage_official_pointcharts.py'
   workflow_dispatch:
@@ -28,7 +31,7 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -49,6 +52,15 @@ jobs:
           python scripts/collect_daily_programs.py "$day" --allow-download --motor-cycles .local/motor-cycles-selected.json
           python scripts/validate_race_pairs.py "$day"
           cp -a .local/programs/. data/programs/
+      - name: Prepare recent historical results for AI
+        if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+        timeout-minutes: 8
+        continue-on-error: true
+        run: |
+          for offset in 1 2 3 4 5 6 7; do
+            day=$(TZ=Asia/Tokyo date -d "$offset days ago" +%F)
+            python scripts/collect_results.py --start "$day" --end "$day" --venue 0 --quarantine-incomplete --allow-download || echo "AI history unavailable: $day"
+          done
       - name: Live collection without production publication
         if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
         env:
