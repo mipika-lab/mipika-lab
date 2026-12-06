@@ -33,10 +33,30 @@ def main():
     a.add_argument("--programs",type=Path,default=Path(".local/programs"))
     a.add_argument("--output",type=Path,default=Path(".local/live-results"))
     a.add_argument("--limit",type=int,default=0)
+    a.add_argument("--due-only",action="store_true")
     p=a.parse_args()
     dt.date.fromisoformat(p.date)
     paths=sorted((p.programs/p.date.replace("-","")).glob("??-??.json"))
     if not paths: raise SystemExit("No programs")
+    if p.due_only:
+        now=dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
+        feed=json.loads((Path("data/deadlines")/(p.date.replace("-","")+".json")).read_text())
+        age=(now-dt.datetime.fromisoformat(feed["collected_at"])).total_seconds()
+        if feed["date"]!=p.date or not 0<=age<=300:
+            raise SystemExit("Missing fresh deadline schedule")
+        due=[]
+        for path in paths:
+            card=json.loads(path.read_text())
+            venue=feed["venues"].get(str(card["venue"]),{})
+            stamp=venue.get("races",{}).get(str(card["race"]))
+            if venue.get("status")!="parsed" or not stamp or card["race"] in venue.get("cancelled_races",[]): continue
+            cutoff=dt.datetime.combine(dt.date.fromisoformat(p.date),dt.time.fromisoformat(stamp),now.tzinfo)
+            if now>=cutoff+dt.timedelta(minutes=5): due.append(path)
+        print("Due result candidates:",len(due),"of",len(paths))
+        paths=due
+        if not paths:
+            print("No results due yet")
+            return
     if p.limit: paths=paths[:p.limit]
     with ThreadPoolExecutor(max_workers=2) as pool:
         states=list(pool.map(lambda path:collect(path,p.output),paths))
