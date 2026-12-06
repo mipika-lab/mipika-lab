@@ -27,7 +27,8 @@ def run(program_path,snapshot_path,results_root,cycles_path,output_root,now,veri
         raise ValueError("Snapshot observation is future-dated or outside target day")
     if snapshot.get("source")!="official_pre_race":
         raise ValueError("Unverified exhibition source")
-    cards=[c for c in load_cards(results_root) if c["date"]<program["date"]]
+    start=(day-dt.timedelta(days=365)).isoformat()
+    cards=[c for c in load_cards(results_root) if start<=c["date"]<program["date"]]
     cycles=json.loads(cycles_path.read_text()) if cycles_path.exists() else {}
     rows=features(program,cards,cycles)
     starts=collections.Counter()
