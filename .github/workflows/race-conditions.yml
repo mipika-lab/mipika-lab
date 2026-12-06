@@ -165,6 +165,9 @@ jobs:
               if ! python scripts/publish_integrated_ai.py; then
                 echo "::warning::AI prediction unavailable; continuing exhibition publication"
               fi
+              if python scripts/collect_live_results.py "$day" --programs data/programs --due-only; then
+                python scripts/build_shared_result_outputs.py "$day" --programs data/programs --public-preview .local/public-preview || echo "::warning::Shared results unavailable"
+              fi
               if [ "$PUBLICATION_APPROVED" = true ]; then
                 git add -- data/race-conditions/ data/exhibition-coverage/ "data/deadlines/$key.json"
                 for dir in data/exhibition data/exhibition-recovered data/exhibition-partial data/entry-alerts data/ai-predictions; do
