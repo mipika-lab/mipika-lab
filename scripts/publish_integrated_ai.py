@@ -20,25 +20,38 @@ def main():
     items={(x["venue"],x["race"]):x for x in old["predictions"]}
     private=Path(".local/ai-predictions")
     results=Path(".local/results")
-    for snapshot in sorted(Path(f"data/exhibition/{key}").glob("??-??.json")):
+    snapshots=sorted(Path(f"data/exhibition/{key}").glob("??-??.json"))
+    counts={"snapshots":len(snapshots),"existing":len(items),"generated":0,"past_deadline":0,"unverified":0,"errors":0,"stale_stop":0}
+    for snapshot in snapshots:
         v,n=map(int,snapshot.stem.split("-"))
         if (v,n) in items: continue
         info=deadlines["venues"].get(str(v),{})
-        if info.get("status")!="parsed" or info.get("cancellation_check_error") or n in info.get("cancelled_races",[]): continue
+        if info.get("status")!="parsed" or info.get("cancellation_check_error") or n in info.get("cancelled_races",[]):
+            counts["unverified"]+=1
+            continue
         deadline=info.get("races",{}).get(str(n))
-        if not deadline: continue
+        if not deadline:
+            counts["unverified"]+=1
+            continue
         try:
             now=dt.datetime.now(JST)
-            if now.date().isoformat()!=day or (now-checked).total_seconds()>300: break
-            if now>=dt.datetime.combine(now.date(),dt.time.fromisoformat(deadline),JST): continue
+            if now.date().isoformat()!=day or (now-checked).total_seconds()>300:
+                counts["stale_stop"]+=1
+                break
+            if now>=dt.datetime.combine(now.date(),dt.time.fromisoformat(deadline),JST):
+                counts["past_deadline"]+=1
+                continue
             if not (private/key/snapshot.name).exists():
                 run(Path(f"data/programs/{key}")/snapshot.name,snapshot,results,Path("config/motor-cycles-reviewed-20261202.json"),private,now,verified_deadline=deadline)
+                counts["generated"]+=1
         except (ValueError,KeyError,TypeError,OSError,IndexError) as exc:
+            counts["errors"]+=1
             print("AI skipped",snapshot.name,str(exc))
     feed=build(private,results,day)
     for item in feed["predictions"]:
         items.setdefault((item["venue"],item["race"]),item)
     feed["predictions"]=[items[k] for k in sorted(items)]
+    print("AI generation summary:",json.dumps(dict(counts,total=len(items))))
     if not items: return
     public.parent.mkdir(parents=True,exist_ok=True)
     tmp=public.with_suffix(".tmp")
