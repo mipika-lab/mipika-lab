@@ -71,8 +71,8 @@ async function refresh(){
  if(!res.ok)throw Error("missing rates");
  const result=rateOnly(await res.json(),c);
  const chart=await chartPromise;if(id!==serial)return;
- render(result.rows,chart,true);
- el("raceStandingsStatus").textContent=(result.finalSnapshot&&result.sourceDate?"公式予選最終日終了時点（"+result.sourceDate+"集計）":result.verified?"公式得点率（取得時点）":"公式掲載値（開催日未確認）")+"｜参考順位は取得済み選手内・同率同順位｜取得 "+result.observed_at+(chart?"":"｜公式勝負駆け条件 未確認");
+ render(result.rows.map(r=>{const cr=chart?.rows.find(x=>x.lane===r.lane);return cr?.rate!=null?{...r,rate:cr.rate,excluded:false}:r}),chart,true);
+ el("raceStandingsStatus").textContent=(chart?"公式早見表優先｜":"")+(result.finalSnapshot&&result.sourceDate?"公式予選最終日終了時点（"+result.sourceDate+"集計）":result.verified?"公式得点率（取得時点）":"公式掲載値（開催日未確認）")+"｜参考順位は取得済み選手内・同率同順位｜取得 "+result.observed_at+(chart?"":"｜公式勝負駆け条件 未確認");
  }catch{
  const chart=await chartPromise;if(id!==serial)return;
  render(chart?.rows??[],chart,true);

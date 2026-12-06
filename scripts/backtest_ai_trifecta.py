@@ -58,6 +58,25 @@ def motor_adjusted_probabilities(race, lane_wins, lane_starts):
     return [w / total for w in weights]
 
 
+def recent_form_probabilities(race, lane_wins, lane_starts, strength=1.0):
+    base = motor_adjusted_probabilities(race, lane_wins, lane_starts)
+    weights = []
+    for p, row in zip(base, race):
+        n = row.get("recent_30_starts", 0)
+        annual = row.get("prior_starts", 0)
+        if not n or not annual:
+            weights.append(p)
+            continue
+        annual_rate = row["prior_wins"] / annual
+        recent_rate = row["recent_30_wins"] / n
+        annual_top3 = row.get("prior_top3", 0) / annual
+        recent_top3 = row.get("recent_30_top3", 0) / n
+        delta = recent_rate - annual_rate + 0.25 * (recent_top3 - annual_top3)
+        weights.append(p * math.exp(strength * n / (n + 15) * delta))
+    total = sum(weights)
+    return [w / total for w in weights]
+
+
 def retrospective_exhibition_probabilities(race, lane_wins, lane_starts, exhibition):
     """Exploratory only: archived result-card exhibition; NOT verified pre-cutoff snapshots."""
     base = motor_adjusted_probabilities(race, lane_wins, lane_starts)
@@ -105,6 +124,7 @@ def evaluate(rows, cards, fraction=0.8):
     main_hits = upset_hits = 0
     st_main_hits = st_upset_hits = 0
     motor_main_hits = motor_upset_hits = 0
+    form_hits = {s: 0 for s in (0.5, 1.0, 2.0)}
     lane_only_hits = 0
     exhibition_st_eligible = exhibition_st_hits = 0
     exhibition_eligible = exhibition_hits = 0
@@ -114,6 +134,9 @@ def evaluate(rows, cards, fraction=0.8):
         st_picks = select(st_adjusted_probabilities(race, lane_wins, lane_starts))
         motor_picks = select(motor_adjusted_probabilities(race, lane_wins, lane_starts))
         combo = official[key]
+        for strength in form_hits:
+            form_picks = select(recent_form_probabilities(race, lane_wins, lane_starts, strength))
+            form_hits[strength] += combo in form_picks["main"] + form_picks["upset"]
         expo_probs = retrospective_exhibition_probabilities(race, lane_wins, lane_starts, exhibitions.get(key, []))
         # Exhibition ST cannot be inferred from race-result ST. It is evaluated
         # only when a separately verified pre-deadline snapshot is supplied.
@@ -142,6 +165,7 @@ def evaluate(rows, cards, fraction=0.8):
             "retrospective_exhibition_warning": "Exploratory result-card exhibition times; historical pre-deadline snapshot availability NOT verified; not a live prediction accuracy claim.",
             "historical_st_motor_10_hits": motor_main_hits + motor_upset_hits,
             "historical_st_motor_10_hit_rate": round((motor_main_hits+motor_upset_hits)/n, 6),
+            "recent_form_comparison": {str(s): {"hits": h, "hit_rate": round(h/n, 6)} for s,h in form_hits.items()},
             "motor_difference_vs_st": round((motor_main_hits+motor_upset_hits-st_main_hits-st_upset_hits)/n, 6),
             "historical_st_10_hits": st_main_hits + st_upset_hits,
             "historical_st_10_hit_rate": round((st_main_hits+st_upset_hits)/n, 6),

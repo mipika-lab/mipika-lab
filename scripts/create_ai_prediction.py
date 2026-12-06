@@ -50,7 +50,14 @@ def generate(program, snapshot, rows, lane_wins, lane_starts, deadline):
             probs = [p * __import__("math").exp(1.5*(0.16-v)) for p,v in zip(probs,values)]
     total = sum(probs)
     picks = select([p/total for p in probs])
-    return dict(date=key[0],venue=key[1],race=key[2],model="ai_trifecta_snapshot_v1",
+    ranking=sorted(range(6),key=lambda i:probs[i],reverse=True)
+    notes=[f"総合評価は{ranking[0]+1}号艇が最上位、{ranking[1]+1}号艇が次点。"]
+    if all(type(t) in (float,int) and 5 <= t <= 10 for t in times):
+        fastest=min(times)
+        notes.append("展示タイム最速："+ "・".join(f"{i+1}号艇" for i,t in enumerate(times) if t==fastest)+f"（{fastest:.2f}）。展示タイムを評価に反映。")
+    if len(sts)==6 and all(exhibition_st(sts.get(str(i))) is not None for i in range(1,7)):
+        notes.append("展示STも6艇分の評価に反映。")
+    return dict(explanation=" ".join(notes),date=key[0],venue=key[1],race=key[2],model="ai_trifecta_snapshot_v1",
                 observed_at=snapshot["observed_at"],deadline=deadline.isoformat(),
                 main=picks["main"],upset=picks["upset"],
                 features=dict(exhibition_times_used=all(type(t) in (float,int) and 5 <= t <= 10 for t in times),
