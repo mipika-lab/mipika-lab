@@ -1,0 +1,37 @@
+name: Final shared publication safety check
+on:
+  push:
+    branches: [rebuild-collection-v3]
+    paths: ['.github/workflows/shared-publication-final.yml','scripts/merge_shared_publication.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m py_compile scripts/merge_shared_publication.py scripts/build_shared_result_outputs.py scripts/collect_live_results.py
+          PYTHONPATH=scripts python - <<'PY'
+          import tempfile,json
+          from pathlib import Path
+          from merge_shared_publication import merge
+          with tempfile.TemporaryDirectory() as t:
+              s=Path(t)/'source'; d=Path(t)/'target'
+              for p in (s,d): (p/'20261206').mkdir(parents=True)
+              name='official-results.json'
+              record=dict(date='2026-12-06',venue=1,race=1,combination='1-2-3')
+              (d/'20261206'/name).write_text(json.dumps([record]))
+              (s/'20261206'/name).write_text('[]')
+              merge(s,d)
+              assert json.loads((d/'20261206'/name).read_text())==[record]
+              (s/'20261206'/name).write_text(json.dumps([dict(record,combination='2-1-3')]))
+              try: merge(s,d)
+              except ValueError: pass
+              else: raise AssertionError('Conflicting result accepted')
+              assert json.loads((d/'20261206'/name).read_text())==[record]
+          PY
