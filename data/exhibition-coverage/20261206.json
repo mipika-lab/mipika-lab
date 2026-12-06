@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "date": "2026-12-06",
-  "observed_at": "2026-12-06T21:16:43.535292+09:00",
+  "observed_at": "2026-12-06T21:17:38.868512+09:00",
   "venues": {
     "1": {
       "schedule_status": "unverified",
@@ -132,8 +132,12 @@
         "11": "missed",
         "12": "missed"
       },
-      "recovered_races": [],
-      "recovered": 0,
+      "recovered_races": [
+        10,
+        11,
+        12
+      ],
+      "recovered": 3,
       "partial_races": []
     },
     "8": {
@@ -324,9 +328,13 @@
         "11": "missed",
         "12": "missed"
       },
-      "recovered_races": [],
-      "recovered": 0,
-      "partial_races": []
+      "recovered_races": [
+        12
+      ],
+      "recovered": 1,
+      "partial_races": [
+        11
+      ]
     },
     "16": {
       "schedule_status": "unverified",
@@ -525,8 +533,12 @@
         "11": "missed",
         "12": "missed"
       },
-      "recovered_races": [],
-      "recovered": 0,
+      "recovered_races": [
+        10,
+        11,
+        12
+      ],
+      "recovered": 3,
       "partial_races": []
     }
   }
