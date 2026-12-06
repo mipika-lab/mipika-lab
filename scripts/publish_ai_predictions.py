@@ -27,6 +27,8 @@ def build(prediction_dir, result_dir, day):
             continue
         item=dict(date=day,venue=venue,race=race,main=main,upset=upset,observed_at=prediction["observed_at"],
                   features=prediction.get("features",{}))
+        if isinstance(prediction.get("explanation"),str):
+            item["explanation"]=prediction["explanation"][:500]
         result_path=result_dir/day.replace("-","")/path.name
         if result_path.is_file():
             result=json.loads(result_path.read_text(encoding="utf-8"))
