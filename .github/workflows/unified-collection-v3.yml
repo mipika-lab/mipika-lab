@@ -16,6 +16,8 @@ on:
       - 'scripts/race-standings-display.mjs'
       - 'ai-predictions.html'
       - 'scripts/create_ai_prediction.py'
+      - 'scripts/build_ai_training_rows.py'
+      - 'scripts/backtest_ai_trifecta.py'
       - 'scripts/publish_ai_predictions.py'
       - 'scripts/publish_integrated_ai.py'
       - 'scripts/probe_official_pointcharts.py'
@@ -61,6 +63,13 @@ jobs:
             day=$(TZ=Asia/Tokyo date -d "$offset days ago" +%F)
             python scripts/collect_results.py --start "$day" --end "$day" --venue 0 --quarantine-incomplete --allow-download || echo "AI history unavailable: $day"
           done
+      - name: Compare recent form correction on available history
+        if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          python scripts/build_ai_training_rows.py
+          python scripts/backtest_ai_trifecta.py
       - name: Live collection without production publication
         if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
         env:
