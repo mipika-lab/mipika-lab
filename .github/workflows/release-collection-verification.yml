@@ -1,0 +1,35 @@
+name: Release collection verification
+on:
+  push:
+    branches: [release-collection-v3]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install beautifulsoup4 pyyaml
+      - name: Validate workflow and Python syntax
+        run: |
+          python -m compileall -q scripts
+          python - <<'PY'
+          import yaml
+          from pathlib import Path
+          live=yaml.safe_load(Path('.github/workflows/race-conditions.yml').read_text())
+          night=yaml.safe_load(Path('.github/workflows/prepare-ai-history.yml').read_text())
+          steps=live['jobs']['collect']['steps']
+          assert not any('collect_results.py' in s.get('run','') for s in steps)
+          assert any(s.get('uses')=='actions/cache/restore@v4' and s['with']['path']=='.local/results' for s in steps)
+          assert any(s.get('uses')=='actions/cache/save@v4' and s['with']['path']=='.local/results' for s in night['jobs']['prepare']['steps'])
+          print('Nightly history and live collection separation verified')
+          PY
+      - run: python -m unittest discover -s scripts -p "test_run_ai_public_pipeline.py" -v
+      - run: python scripts/test_exhibition_coverage.py
+      - run: python -m unittest discover -s scripts -p "test_meeting_start_summary.py" -v
+      - run: node --check scripts/race-standings-display.mjs
