@@ -9,7 +9,7 @@ def parse(html, program):
     identity=RaceIdentity()
     identity.feed(html)
     if identity.selected != [dict(rno=[str(n)],jcd=[f"{v:02d}"],hd=[day.replace("-","")])]:
-        raise ValueError("Race identity mismatch")
+        raise ValueError(f"Race identity mismatch: expected={day}/{v:02d}/{n}; selected={identity.selected!r}; title={BeautifulSoup(html, 'html.parser').title.get_text(strip=True) if BeautifulSoup(html, 'html.parser').title else None}")
     soup=BeautifulSoup(html,"html.parser")
     def norm(s): return unicodedata.normalize("NFKC",s.strip())
     expected={int(e["lane"]):str(e["registration"]) for e in program["entries"]}
