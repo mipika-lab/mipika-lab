@@ -56,7 +56,9 @@ function drawPersonalRating(entries){
  for(let i=1;i<=6;i++){
  const td=document.createElement("td"),e=entries.find(x=>x.lane===i);
  if(!e||!Number.isInteger(e.motor_number)||e.motor_number<=0){td.textContent="—";row.append(td);continue;}
- const key="mipika-rating-v1:"+[date,venue,race,i,e.registration,e.motor_number,field].join(":");
+ const cycle=e.motor_cycle_start;
+ const legacyKey="mipika-rating-v1:"+[date,venue,race,i,e.registration,e.motor_number,field].join(":");
+ const key=/^\d{4}-\d{2}-\d{2}$/.test(cycle||"")&&cycle<=date?"mipika-motor-rating-v2:"+[venue,e.motor_number,cycle,field].join(":"):legacyKey;
  const select=document.createElement("select");select.setAttribute("aria-label",i+"号艇 "+label);
  for(const value of ["","1","2","3","4","5"]){const option=document.createElement("option");option.value=value;option.textContent=value||"—";select.append(option);}
  let stored="";
@@ -65,7 +67,7 @@ function drawPersonalRating(entries){
  select.addEventListener("change",()=>{try{if(select.value==="")localStorage.removeItem(key);else localStorage.setItem(key,JSON.stringify({score:Number(select.value),updated_at:new Date().toISOString()}));stored=select.value;status.textContent="この端末に保存しました。公開・端末間同期は未対応。";}catch{select.value=stored;status.textContent="保存できませんでした。ブラウザの保存設定を確認してください。";}});
  td.append(select);row.append(td);
  }body.append(row);}
- table.append(body);root.append(table);status.textContent=readable?"タップして1〜5を選択。端末内に自動保存します。公開・端末間同期は未対応。":"保存データを読み込めませんでした。";
+ table.append(body);root.append(table);status.textContent=readable?"タップして1〜5を選択。交換日が確認できるモーターは次節にも評価を引き継ぎます。端末内に自動保存（非公開・同期なし）。":"保存データを読み込めませんでした。";
 }
 function racerMemo(td,e){
  if(!e||!/^\d{4}$/.test(String(e.registration))){td.textContent="—";return;}
