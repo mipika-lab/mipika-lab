@@ -40,6 +40,15 @@ jobs:
       - run: python -m unittest discover -s scripts -p "test_run_ai_public_pipeline.py" -v
       - run: python scripts/test_exhibition_coverage.py
       - run: python scripts/test_motor_cycle_boundaries.py
+      - name: Prepare current program for AI
+        if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y libarchive13t64
+          day=$(TZ=Asia/Tokyo date +%F)
+          python scripts/select_motor_cycles.py "$day" --output .local/motor-cycles-selected.json
+          python scripts/collect_daily_programs.py "$day" --allow-download --motor-cycles .local/motor-cycles-selected.json
+          python scripts/validate_race_pairs.py "$day"
+          cp -a .local/programs/. data/programs/
       - name: Live collection without production publication
         if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
         env:
