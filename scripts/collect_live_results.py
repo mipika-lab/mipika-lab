@@ -1,0 +1,73 @@
+"""Stage live results without replacing official archive records."""
+import argparse
+import json
+import datetime as dt
+from pathlib import Path
+from urllib.request import Request,urlopen
+from concurrent.futures import ThreadPoolExecutor
+from live_result_parser import parse
+
+def collect(path, output):
+    p=json.loads(path.read_text())
+    day,v,n=p["date"],p["venue"],p["race"]
+    dest=output/day.replace("-","")/path.name
+    if dest.exists(): return "existing"
+    url=f'https://www.boatrace.jp/owpc/pc/race/raceresult?hd={day.replace("-","")}&jcd={v:02d}&rno={n}'
+    try:
+        with urlopen(Request(url,headers={"User-Agent":"MipikaLabResearch/1.0"}),timeout=20) as res:
+            if res.geturl()!=url: raise ValueError("Redirect")
+            result=parse(res.read().decode("utf-8"),p)
+        result["source_url"]=url
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        tmp=dest.with_suffix(".tmp")
+        tmp.write_text(json.dumps(result,ensure_ascii=False))
+        tmp.replace(dest)
+        return "collected"
+    except Exception as exc:
+        print(path.name, type(exc).__name__,str(exc),flush=True)
+        return "unconfirmed"
+
+def main():
+    a=argparse.ArgumentParser()
+    a.add_argument("date")
+    a.add_argument("--programs",type=Path,default=Path(".local/programs"))
+    a.add_argument("--output",type=Path,default=Path(".local/live-results"))
+    a.add_argument("--limit",type=int,default=0)
+    a.add_argument("--due-only",action="store_true")
+    p=a.parse_args()
+    dt.date.fromisoformat(p.date)
+    paths=sorted((p.programs/p.date.replace("-","")).glob("??-??.json"))
+    if not paths: raise SystemExit("No programs")
+    if p.due_only:
+        now=dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
+        feed=json.loads((Path("data/deadlines")/(p.date.replace("-","")+".json")).read_text())
+        age=(now-dt.datetime.fromisoformat(feed["collected_at"])).total_seconds()
+        if feed["date"]!=p.date or not 0<=age<=300:
+            raise SystemExit("Missing fresh deadline schedule")
+        due=[]
+        for path in paths:
+            card=json.loads(path.read_text())
+            venue=feed["venues"].get(str(card["venue"]),{})
+            stamp=venue.get("races",{}).get(str(card["race"]))
+            if venue.get("status")!="parsed" or not stamp or card["race"] in venue.get("cancelled_races",[]): continue
+            cutoff=dt.datetime.combine(dt.date.fromisoformat(p.date),dt.time.fromisoformat(stamp),now.tzinfo)
+            if now>=cutoff+dt.timedelta(minutes=5): due.append(path)
+        print("Due result candidates:",len(due),"of",len(paths))
+        paths=due
+        if not paths:
+            print("No results due yet")
+            return
+    if p.limit: paths=paths[:p.limit]
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        states=list(pool.map(lambda path:collect(path,p.output),paths))
+    if p.due_only:
+        pending=[path for path,state in zip(paths,states) if state=="unconfirmed"]
+        if pending:
+            print("Retrying unconfirmed results:",len(pending),flush=True)
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                retried=iter(pool.map(lambda path:collect(path,p.output),pending))
+                states=[next(retried) if state=="unconfirmed" else state for state in states]
+    print("Live result coverage:",{s:states.count(s) for s in sorted(set(states))})
+    if not any(s in ("collected","existing") for s in states): raise SystemExit("No confirmed live results")
+
+if __name__=="__main__": main()
