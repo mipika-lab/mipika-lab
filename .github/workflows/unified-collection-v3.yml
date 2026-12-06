@@ -138,6 +138,12 @@ jobs:
           assert checked, "No established official results"
           print("Official result matching cases:",checked)
           PY
+      - name: Collect current-day official results during live window
+        continue-on-error: true
+        timeout-minutes: 12
+        run: |
+          day=$(TZ=Asia/Tokyo date +%F)
+          python scripts/collect_live_results.py "$day"
       - name: Build shared result outputs
         run: |
           for offset in 0 1 2 3 4 5 6 7; do
