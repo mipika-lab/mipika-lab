@@ -26,6 +26,10 @@ def execute(tasks, commands, runner=subprocess.run, attempts=2):
         results[task] = False
         for attempt in range(attempts):
             try:
+                if task == "ai":
+                    refresh=runner(commands["deadlines"],timeout=180,check=False)
+                    if refresh.returncode != 0:
+                        continue
                 results[task] = runner(commands[task], timeout={"deadlines":180,"exhibition":600,"ai":180}.get(task,180), check=False).returncode == 0
             except (OSError, subprocess.TimeoutExpired) as exc:
                 print(f'{task}: {type(exc).__name__}', flush=True)
@@ -72,7 +76,7 @@ if __name__ == "__main__":
         now=dt.datetime.now(JST)
         day=now.date().isoformat()
         commands={
-            "deadlines":[sys.executable,"scripts/collect_deadlines.py","--date",day,"--max-age-seconds","300"],
+            "deadlines":[sys.executable,"scripts/collect_deadlines.py","--date",day,"--max-age-seconds","0"],
             "exhibition":[sys.executable,"scripts/collect_race_conditions.py"],
             "ai":[sys.executable,"scripts/publish_integrated_ai.py"],
         }
