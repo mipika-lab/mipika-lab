@@ -169,6 +169,10 @@ jobs:
                 python scripts/build_shared_result_outputs.py "$day" --programs data/programs --public-preview .local/public-preview || echo "::warning::Shared results unavailable"
               fi
               if [ "$PUBLICATION_APPROVED" = true ]; then
+                if [ -d ".local/public-preview/data/shared-result-outputs/$key" ]; then
+                  python scripts/merge_shared_publication.py .local/public-preview/data/shared-result-outputs data/shared-result-outputs
+                  git add -- data/shared-result-outputs/
+                fi
                 git add -- data/race-conditions/ data/exhibition-coverage/ "data/deadlines/$key.json"
                 for dir in data/exhibition data/exhibition-recovered data/exhibition-partial data/entry-alerts data/ai-predictions; do
                   if [ -d "$dir" ]; then git add -- "$dir"; fi
