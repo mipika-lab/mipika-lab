@@ -10,14 +10,18 @@ date.value=jst.format(new Date());
 const venues=['','桐生','戸田','江戸川','平和島','多摩川','浜名湖','蒲郡','常滑','津','三国','びわこ','住之江','尼崎','鳴門','丸亀','児島','宮島','徳山','下関','若松','芦屋','福岡','唐津','大村'];
 const timeFmt=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 async function load(){
-const day=date.value.replaceAll('-','');races.textContent='読み込み中…';
+const selected=date.value,day=selected.replaceAll('-','');races.textContent='読み込み中…';
 if(!/^\d{8}$/.test(day)){races.textContent='日付を選択してな。';return}
 try{const res=await fetch('./data/ai-predictions/'+day+'.json',{cache:'no-store'});if(!res.ok)throw Error('not_found');const data=await res.json();
 if(data.source!=='verified_pre_deadline_predictions_only'||data.date!==date.value||!Array.isArray(data.predictions))throw Error('invalid');
+const results=await fetch('./data/shared-result-outputs/'+day+'/official-results.json',{cache:'no-store'}).then(r=>r.ok?r.json():[]).catch(()=>[]);
+if(date.value!==selected)return;
+const resultIndex=new Map((Array.isArray(results)?results:[]).filter(r=>r.date===selected&&/^[1-6]-[1-6]-[1-6]$/.test(r.combination)&&new Set(r.combination.split('-')).size===3).map(r=>[Number(r.venue)+':'+Number(r.race),r.combination]));
 races.replaceChildren();if(!data.predictions.length){races.textContent='この日の公開済み予想はまだありません。';return}
 for(const x of data.predictions){const panel=document.createElement('article');panel.className='panel';const h=document.createElement('h2');h.textContent=(venues[Number(x.venue)]||x.venue+'場')+' '+x.race+'R';panel.append(h);
 for(const [label,values] of [['本線6点',x.main],['展開予想4点',x.upset]]){const p=document.createElement('p');p.className='picklabel';p.textContent=label;panel.append(p);const grid=document.createElement('div');grid.className='pickgrid';for(const value of Array.isArray(values)?values:[]){const pick=document.createElement('span');pick.className='pick';const nums=String(value).match(/^[1-6]-[1-6]-[1-6]$/)?String(value).split('-'):null;if(!nums){pick.textContent=String(value)}else{pick.setAttribute('aria-label',nums.join('-'));for(const n of nums){const b=document.createElement('span');b.className='boat b'+n;b.textContent=n;pick.append(b)}}grid.append(pick)}if(!grid.children.length)grid.textContent='未確認';panel.append(grid)}
-const small=document.createElement('small');const t=new Date(x.observed_at);small.textContent='予想記録：'+(Number.isFinite(t.getTime())?timeFmt.format(t):'未確認');panel.append(small);races.append(panel)}
+if(typeof x.explanation==='string'&&x.explanation){const heading=document.createElement('p');heading.className='picklabel';heading.textContent='AI予想見解';panel.append(heading);const note=document.createElement('p');note.textContent=x.explanation;panel.append(note)}
+const small=document.createElement('small');const t=new Date(x.observed_at);small.textContent='予想記録：'+(Number.isFinite(t.getTime())?timeFmt.format(t):'未確認');panel.append(small);const result=document.createElement('p');result.className='picklabel';const combination=resultIndex.get(Number(x.venue)+':'+Number(x.race));result.textContent='公式結果：'+(combination||'未確認');panel.append(result);races.append(panel)}
 }catch(e){races.textContent='この日の公開済み予想データはありません。'}
 }date.addEventListener('change',load);load();
 </script></body></html>
