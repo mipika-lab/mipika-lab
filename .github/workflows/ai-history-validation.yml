@@ -1,0 +1,42 @@
+name: Annual AI history validation
+on:
+  push:
+    branches: [rebuild-collection-v3]
+    paths:
+      - '.github/workflows/ai-history-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  history:
+    if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y libarchive13t64
+      - uses: actions/cache@v4
+        with:
+          path: .local/k-archives
+          key: ai-annual-archives-${{ github.run_id }}
+          restore-keys: ai-annual-archives-
+      - name: Import rolling annual history
+        run: |
+          start=$(TZ=Asia/Tokyo date -d '365 days ago' +%F)
+          end=$(TZ=Asia/Tokyo date -d yesterday +%F)
+          python scripts/collect_results.py --start "$start" --end "$end" --venue 0 --quarantine-incomplete --allow-download
+      - name: Compare form corrections
+        run: |
+          python scripts/build_ai_training_rows.py
+          python scripts/backtest_ai_trifecta.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: annual-ai-validation
+          path: |
+            .local/ai-trifecta-backtest.json
+            .local/results/collection-*.json
+          include-hidden-files: true
