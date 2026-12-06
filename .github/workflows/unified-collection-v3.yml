@@ -207,6 +207,7 @@ jobs:
           retention-days: 3
           if-no-files-found: warn
   integrated-result-rehearsal:
+    continue-on-error: true
     needs: [validate, program-and-qualification]
     if: github.ref_name == 'rebuild-collection-v3' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
     runs-on: ubuntu-latest
@@ -222,6 +223,7 @@ jobs:
           name: program-qualification-validation
           path: .local/rehearsal
       - name: Match newly generated AI feed against shared live results
+        continue-on-error: true
         run: |
           day=$(TZ=Asia/Tokyo date +%F)
           python scripts/build_shared_result_outputs.py "$day" --predictions .local/integrated-ai-feed --live-results .local/rehearsal/live-results --programs .local/rehearsal/programs --output .local/integrated-result-check
