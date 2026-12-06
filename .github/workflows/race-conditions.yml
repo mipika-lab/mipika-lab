@@ -61,19 +61,12 @@ jobs:
           python-version: '3.12'
       - run: command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y poppler-utils)
       - run: pip install beautifulsoup4
-      - run: sudo apt-get update && sudo apt-get install -y libarchive13t64
-      - uses: actions/cache@v4
-        with:
-          path: .local/k-archives
-          key: ai-annual-archives-${{ github.run_id }}
-          restore-keys: ai-annual-archives-
-      - name: Prepare rolling AI history
+      - uses: actions/cache/restore@v4
         continue-on-error: true
-        timeout-minutes: 100
-        run: |
-          start=$(TZ=Asia/Tokyo date -d '365 days ago' +%F)
-          end=$(TZ=Asia/Tokyo date -d yesterday +%F)
-          python scripts/collect_results.py --start "$start" --end "$end" --venue 0 --quarantine-incomplete --allow-download
+        with:
+          path: .local/results
+          key: ai-parsed-history-${{ github.run_id }}
+          restore-keys: ai-parsed-history-
       - name: Check freshness before scheduled collection
         id: freshness
         env:
@@ -165,6 +158,7 @@ jobs:
               if ! python scripts/publish_integrated_ai.py; then
                 echo "::warning::AI prediction unavailable; continuing exhibition publication"
               fi
+              rm -rf .local/public-preview/data/shared-result-outputs/"$key"
               if python scripts/collect_live_results.py "$day" --programs data/programs --due-only; then
                 python scripts/build_shared_result_outputs.py "$day" --programs data/programs --public-preview .local/public-preview || echo "::warning::Shared results unavailable"
               fi
