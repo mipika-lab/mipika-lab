@@ -59,12 +59,12 @@ def main():
     with urlopen(Request(url,headers={'User-Agent':'MipikaLabSchedule/1.0'}),timeout=40) as res:
         doc=json.load(res)
     stamp=dt.datetime.now(JST).isoformat()
-    if dt.datetime.now(JST).date().isoformat()!=day:
-        raise ValueError('Only current-day snapshot can be published')
+    if (dt.date.fromisoformat(day)-dt.datetime.now(JST).date()).days not in (0,1):
+        raise ValueError('Only today or tomorrow can be collected')
     snapshot=build_live_schedule(day,entries_from_program(doc,day),stamp)
     snapshot['source_url']=url
     snapshot['source_note']='Unofficial program API; upstream updates about every ten minutes'
-    for race in snapshot['races']:
+    for race in snapshot['races'] if day==dt.datetime.now(JST).date().isoformat() else []:
         if race['status']=='cancelled':
             continue
         try:
@@ -73,11 +73,11 @@ def main():
                 race['exhibition']=exhibition
         except (ValueError,KeyError,TypeError,AttributeError) as error:
             print('Exhibition unavailable:',type(error).__name__)
-    if os.environ.get('MIPIKA_OFFICIAL_EXHIBITION')=='1':
+    if day==dt.datetime.now(JST).date().isoformat() and os.environ.get('MIPIKA_OFFICIAL_EXHIBITION')=='1':
         attach(snapshot)
-    if os.environ.get('MIPIKA_TIDE_CONTEXT')=='1':
+    if day==dt.datetime.now(JST).date().isoformat() and os.environ.get('MIPIKA_TIDE_CONTEXT')=='1':
         attach_tides(snapshot)
-    if os.environ.get('MIPIKA_ORIGINAL_EXHIBITION_PREVIEW')=='1':
+    if day==dt.datetime.now(JST).date().isoformat() and os.environ.get('MIPIKA_ORIGINAL_EXHIBITION_PREVIEW')=='1':
         from collect_original_exhibition_preview_v2 import attach_original_preview
         attach_original_preview(snapshot)
     dest=args.output/'data'/'live_v2'/f'{compact}.json'
