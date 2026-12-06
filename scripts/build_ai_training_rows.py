@@ -35,6 +35,7 @@ def build_rows(cards, min_history=0, window_days=365, motor_cycle_starts=None):
             for e in card["entries"]:
                 reg = str(e["registration"])
                 prior = [h for h in history[reg] if 0 < (day - h["date"]).days <= window_days]
+                recent = [h for h in prior if (day - h["date"]).days <= 30]
                 same_venue = [h for h in prior if h["venue"] == card["venue"]]
                 same_lane = [h for h in prior if h["lane"] == e["lane"]]
                 if len(prior) < min_history:
@@ -49,6 +50,9 @@ def build_rows(cards, min_history=0, window_days=365, motor_cycle_starts=None):
                 yield {
                     "date": card["date"], "venue": card["venue"], "race": card["race"],
                     "lane": e["lane"], "registration": reg,
+                    "recent_30_starts": len(recent),
+                    "recent_30_wins": sum(h["finish"] == 1 for h in recent),
+                    "recent_30_top3": sum(h["finish"] in (1, 2, 3) for h in recent),
                     "prior_starts": len(prior),
                     "prior_wins": sum(h["finish"] == 1 for h in prior),
                     "prior_st_samples": len(prior_st),
