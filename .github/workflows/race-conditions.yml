@@ -199,7 +199,7 @@ jobs:
               git clean -fd -- data/race-conditions/ data/exhibition-coverage/ data/deadlines/ data/exhibition/ data/exhibition-recovered/ data/exhibition-partial/ data/entry-alerts/
             fi
             if [[ "$TRIGGER_EVENT" == schedule || "$TRIGGER_EVENT" == workflow_run ]]; then
-              # Keep collecting results and qualification until the session boundary.
+              : # Keep collecting results and qualification until the session boundary.
             fi
             if (( minutes == 0 || SECONDS >= end )); then break; fi
             hour=$(TZ=Asia/Tokyo date +%H)
