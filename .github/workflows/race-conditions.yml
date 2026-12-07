@@ -8,7 +8,7 @@ on:
         default: 0
   push:
     branches: [main]
-    paths: ['.github/workflows/race-conditions.yml']
+    paths: ['.github/workflows/race-conditions.yml', 'scripts/publish-race-priority.sh']
   schedule:
     - cron: '7,22,37,52 0-14,22-23 * * *' # JST daytime recovery checkpoints
   pull_request:
@@ -123,7 +123,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           while true; do
             cycle=$SECONDS
-            git pull --rebase origin main
+            git pull --rebase --autostash origin main
             day=$(TZ=Asia/Tokyo date +%F)
             key=${day//-/}
             echo "Cycle started: $(TZ=Asia/Tokyo date -Iseconds)"
@@ -178,7 +178,7 @@ jobs:
                   git commit -m "Update race weather and reference tide"
                   published=false
                   for attempt in 1 2 3 4 5; do
-                    if ! git pull --rebase origin main; then
+                    if ! git pull --rebase --autostash origin main; then
                       git rebase --abort || true
                       echo "::error::Conflicting race data; refusing unsafe overwrite"
                       exit 1
