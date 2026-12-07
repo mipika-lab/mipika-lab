@@ -18,6 +18,6 @@ for dir in "data/exhibition/$key" "data/exhibition-equipment/$key" "data/exhibit
 done
 if ! git diff --cached --quiet; then
   git commit -m "Publish priority exhibition and entry snapshots"
-  git pull --rebase origin main
+  git pull --rebase --autostash origin main
   git push origin HEAD:main
 fi
