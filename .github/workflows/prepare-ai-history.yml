@@ -27,7 +27,12 @@ jobs:
         run: |
           start=$(TZ=Asia/Tokyo date -d '365 days ago' +%F)
           end=$(TZ=Asia/Tokyo date -d yesterday +%F)
-          python scripts/collect_results.py --start "$start" --end "$end" --venue 0 --quarantine-incomplete --allow-download
+          /usr/bin/time -v python scripts/collect_results.py --start "$start" --end "$end" --venue 0 --quarantine-incomplete --allow-download
+      - name: Measure storage footprint
+        if: always()
+        run: |
+          du -sh .local/k-archives .local/results data 2>/dev/null || true
+          df -h .
       - uses: actions/cache/save@v4
         with:
           path: .local/results
