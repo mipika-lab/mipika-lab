@@ -85,10 +85,7 @@ jobs:
               out.write("skip="+str(skip).lower()+"\n")
           PY
           if [[ "$EVENT_NAME" == schedule || "$EVENT_NAME" == workflow_run ]]; then
-            if [[ "$(python scripts/race_collection_finished.py)" == true ]]; then
-              echo "All verified racing finished; skip unnecessary collection"
-              echo "skip=true" >> "$GITHUB_OUTPUT"
-            fi
+            echo "Keep result collection active through the scheduled window"
           fi
       - name: Collect and publish each cycle
         if: steps.freshness.outputs.skip != 'true'
@@ -150,6 +147,12 @@ jobs:
               if ! node scripts/build_entry_alerts.mjs "$day" "data/deadlines/$key.json" "data/exhibition/$key" "data/entry-alerts/$key.json"; then
                 echo "::warning::Entry alerts unavailable"
               fi
+              if [ "$PUBLICATION_APPROVED" = true ]; then
+                bash scripts/publish-race-priority.sh "$day" || { echo "::error::Priority publication failed"; exit 1; }
+              fi
+              if ! python scripts/collect_deadlines.py --date "$day" --max-age-seconds 60; then
+                echo "::warning::Deadline refresh failed before AI"
+              fi
               if ! timeout 180 python scripts/publish_integrated_ai.py; then
                 echo "::warning::AI prediction unavailable; continuing exhibition publication"
               fi
@@ -196,10 +199,7 @@ jobs:
               git clean -fd -- data/race-conditions/ data/exhibition-coverage/ data/deadlines/ data/exhibition/ data/exhibition-recovered/ data/exhibition-partial/ data/entry-alerts/
             fi
             if [[ "$TRIGGER_EVENT" == schedule || "$TRIGGER_EVENT" == workflow_run ]]; then
-              if [[ "$(python scripts/race_collection_finished.py)" == true ]]; then
-                echo "All verified racing finished; ending collection session"
-                break
-              fi
+              # Keep collecting results and qualification until the session boundary.
             fi
             if (( minutes == 0 || SECONDS >= end )); then break; fi
             hour=$(TZ=Asia/Tokyo date +%H)
