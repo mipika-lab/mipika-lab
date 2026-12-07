@@ -200,6 +200,7 @@ jobs:
             fi
             if [[ "$TRIGGER_EVENT" == schedule || "$TRIGGER_EVENT" == workflow_run ]]; then
               : # Keep collecting results and qualification until the session boundary.
+                :
             fi
             if (( minutes == 0 || SECONDS >= end )); then break; fi
             hour=$(TZ=Asia/Tokyo date +%H)
