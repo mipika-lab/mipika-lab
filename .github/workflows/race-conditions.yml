@@ -73,7 +73,7 @@ jobs:
           now=dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
           skip=False
           if os.environ["EVENT_NAME"] in ("schedule","workflow_run"):
-              if not dt.time(7,30)<=now.time()<dt.time(23,30): skip=True
+              if not dt.time(7,0)<=now.time()<dt.time(23,30): skip=True
               try:
                   d=json.loads(Path(f"data/exhibition-coverage/{now:%Y%m%d}.json").read_text())
                   age=(now-dt.datetime.fromisoformat(d["observed_at"])).total_seconds()
@@ -203,7 +203,7 @@ jobs:
             fi
             if (( minutes == 0 || SECONDS >= end )); then break; fi
             hour=$(TZ=Asia/Tokyo date +%H)
-            if [[ "$(TZ=Asia/Tokyo date +%F)" != "$session_day" ]] || [[ "$(TZ=Asia/Tokyo date +%H%M)" < "0730" || "$(TZ=Asia/Tokyo date +%H%M)" > "2329" ]]; then break; fi
+            if [[ "$(TZ=Asia/Tokyo date +%F)" != "$session_day" ]] || [[ "$(TZ=Asia/Tokyo date +%H%M)" < "0700" || "$(TZ=Asia/Tokyo date +%H%M)" > "2329" ]]; then break; fi
             delay=$((cycle + 300 - SECONDS))
             remaining=$((end - SECONDS))
             if (( delay > remaining )); then delay=$remaining; fi
