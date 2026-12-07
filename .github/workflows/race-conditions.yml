@@ -150,17 +150,22 @@ jobs:
               if ! node scripts/build_entry_alerts.mjs "$day" "data/deadlines/$key.json" "data/exhibition/$key" "data/entry-alerts/$key.json"; then
                 echo "::warning::Entry alerts unavailable"
               fi
-              if ! python scripts/publish_integrated_ai.py; then
+              if ! timeout 180 python scripts/publish_integrated_ai.py; then
                 echo "::warning::AI prediction unavailable; continuing exhibition publication"
               fi
               rm -rf .local/public-preview/data/shared-result-outputs/"$key"
-              if python scripts/collect_live_results.py "$day" --programs data/programs --due-only; then
-                python scripts/build_shared_result_outputs.py "$day" --programs data/programs --public-preview .local/public-preview || echo "::warning::Shared results unavailable"
+              if timeout 180 python scripts/collect_live_results.py "$day" --programs data/programs --due-only; then
+                timeout 120 python scripts/build_shared_result_outputs.py "$day" --programs data/programs --public-preview .local/public-preview || echo "::warning::Shared results unavailable"
               fi
               if [ "$PUBLICATION_APPROVED" = true ]; then
                 if [ -d ".local/public-preview/data/shared-result-outputs/$key" ]; then
-                  python scripts/merge_shared_publication.py .local/public-preview/data/shared-result-outputs data/shared-result-outputs
-                  git add -- data/shared-result-outputs/
+                  if python scripts/merge_shared_publication.py .local/public-preview/data/shared-result-outputs data/shared-result-outputs; then
+                    git add -- data/shared-result-outputs/
+                  else
+                    echo "::warning::Shared result merge failed; preserving exhibition publication"
+                    git restore --worktree -- data/shared-result-outputs/ || true
+                    git clean -fd -- data/shared-result-outputs/
+                  fi
                 fi
                 git add -- data/race-conditions/ data/exhibition-coverage/ "data/deadlines/$key.json"
                 for dir in data/exhibition data/exhibition-recovered data/exhibition-partial data/entry-alerts data/ai-predictions; do
