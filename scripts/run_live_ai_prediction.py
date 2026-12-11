@@ -3,6 +3,8 @@ import argparse
 import collections
 import datetime as dt
 import json
+import os
+import tempfile
 from pathlib import Path
 from build_ai_training_rows import load_cards,eligible
 from build_live_ai_features import features
@@ -41,9 +43,16 @@ def run(program_path,snapshot_path,results_root,cycles_path,output_root,now,veri
     result=generate(program,snapshot,rows,wins,starts,deadline)
     dest=output_root/day.strftime("%Y%m%d")/f'{program["venue"]:02}-{program["race"]:02}.json'
     dest.parent.mkdir(parents=True,exist_ok=True)
-    with dest.open("x",encoding="utf-8") as out:
-        json.dump(result,out,ensure_ascii=False,indent=2)
-        out.write("\n")
+    # A killed worker must never expose a half-written prediction or overwrite a pick.
+    tmp=None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w",encoding="utf-8",dir=dest.parent,suffix=".tmp",delete=False) as out:
+            tmp=Path(out.name)
+            json.dump(result,out,ensure_ascii=False,indent=2)
+            out.write("\n")
+        os.link(tmp,dest)
+    finally:
+        if tmp is not None: tmp.unlink(missing_ok=True)
     return dest
 
 def main():
