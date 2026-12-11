@@ -61,6 +61,23 @@ def original_pending(row,day):
         return not lap_complete(c)
     except (OSError,ValueError,TypeError):return True
 
+def save_changed_snapshot(dest, payload, indent=None):
+    """Preserve the verified observation when only its top-level timestamp changes."""
+    try:
+        previous=json.loads(dest.read_text())
+        old_stamp=dt.datetime.fromisoformat(previous["observed_at"])
+        new_stamp=dt.datetime.fromisoformat(payload["observed_at"])
+        if (old_stamp.date()==new_stamp.date() and old_stamp<=new_stamp
+                and {k:v for k,v in previous.items() if k!="observed_at"} ==
+                    {k:v for k,v in payload.items() if k!="observed_at"}):
+            return False
+    except (OSError,ValueError,KeyError,TypeError,AttributeError):
+        pass
+    tmp=dest.with_suffix(".tmp")
+    tmp.write_text(json.dumps(payload,ensure_ascii=False,indent=indent)+"\n")
+    tmp.replace(dest)
+    return True
+
 def save_partial(day,v,n,url,observed,entries,source):
     """Keep incomplete measurements separate from evaluation inputs."""
     count=sum(e["exhibition_time"] is not None for e in entries)
@@ -87,10 +104,9 @@ def save_equipment(day,v,n,url,observed,entries,source="official_pre_race"):
         return
     dest=Path(f"data/exhibition-equipment/{day.replace('-','')}/{v:02}-{n:02}.json")
     dest.parent.mkdir(parents=True,exist_ok=True)
-    tmp=dest.with_suffix(".tmp")
-    tmp.write_text(json.dumps(dict(schema_version=1,date=day,venue=v,race=n,source=source,source_url=url,observed_at=observed.isoformat(),entries=rows),ensure_ascii=False)+"\n")
-    tmp.replace(dest)
-    print("Equipment saved",v,n,flush=True)
+    payload=dict(schema_version=1,date=day,venue=v,race=n,source=source,source_url=url,observed_at=observed.isoformat(),entries=rows)
+    if save_changed_snapshot(dest,payload):
+        print("Equipment saved",v,n,flush=True)
 
 def collect(row,day,include_original=True):
     if row["status"]=="cancelled":return row
