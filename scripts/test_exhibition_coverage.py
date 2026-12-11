@@ -110,6 +110,21 @@ class CoverageTest(unittest.TestCase):
                     self.assertNotEqual(changed,report.read_bytes())
             finally:
                 os.chdir(previous)
+    def test_snapshot_ignores_only_timestamp(self):
+        with tempfile.TemporaryDirectory() as temp:
+            dest=Path(temp)/"snapshot.json"
+            payload={"observed_at":NOW.isoformat(),"entries":[{"lane":1,"parts_replaced":"","exhibition_time":6.75}],"entry":{"order":[1,2,3,4,5,6]}}
+            self.assertTrue(c.save_changed_snapshot(dest,payload))
+            first=dest.read_bytes()
+            payload["observed_at"]=(NOW+dt.timedelta(seconds=13)).isoformat()
+            self.assertFalse(c.save_changed_snapshot(dest,payload))
+            self.assertEqual(first,dest.read_bytes())
+            payload["entries"][0]["parts_replaced"]="ピストン"
+            self.assertTrue(c.save_changed_snapshot(dest,payload))
+            payload["entries"][0]["exhibition_time"]=6.70
+            self.assertTrue(c.save_changed_snapshot(dest,payload))
+            payload["entry"]["order"]=[2,1,3,4,5,6]
+            self.assertTrue(c.save_changed_snapshot(dest,payload))
     def test_priority_checkpoint_reports_before_publish(self):
         from unittest.mock import Mock
         calls=Mock()
