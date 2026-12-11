@@ -196,7 +196,11 @@ jobs:
           dst=pathlib.Path('data/assignment-v2.json')
           if dst.exists():
               old = json.loads(dst.read_text())
-              if old.get('collected_at') and datetime.datetime.fromisoformat(old['collected_at']) > datetime.datetime.fromisoformat(out['collected_at']):
+              def assignment_stamp(value):
+                  stamp = datetime.datetime.fromisoformat(value)
+                  # Legacy manually verified records store only a JST calendar date.
+                  return stamp if stamp.tzinfo is not None else stamp.replace(tzinfo=ZoneInfo('Asia/Tokyo'))
+              if old.get('collected_at') and assignment_stamp(old['collected_at']) > assignment_stamp(out['collected_at']):
                   raise ValueError('Refusing to replace newer assignment data')
               if old == out:
                   raise SystemExit(0)
