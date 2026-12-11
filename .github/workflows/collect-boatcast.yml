@@ -12,8 +12,7 @@ on:
         required: true
         default: "2026-10-29"
 
-  schedule:
-    - cron: "0 18 * * *"
+  # Legacy historical odds collection: manual only; no production schedule.
 
 permissions:
   contents: write
