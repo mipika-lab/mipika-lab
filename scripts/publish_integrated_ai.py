@@ -1,6 +1,7 @@
 """Append verified pre-deadline predictions from shared exhibition snapshots."""
 import datetime as dt
 import json
+import subprocess
 from pathlib import Path
 from run_live_ai_prediction import run
 from publish_ai_predictions import build
@@ -10,16 +11,37 @@ def main():
     now=dt.datetime.now(JST)
     day=now.date().isoformat()
     key=now.strftime("%Y%m%d")
-    deadlines=json.loads(Path(f"data/deadlines/{key}.json").read_text())
-    checked=dt.datetime.fromisoformat(deadlines["collected_at"])
+    def load_deadlines():
+        data=json.loads(Path(f"data/deadlines/{key}.json").read_text())
+        stamp=dt.datetime.fromisoformat(data["collected_at"])
+        return data,stamp
+    deadlines,checked=load_deadlines()
     if deadlines["date"]!=day or not 0<=(now-checked).total_seconds()<=300:
-        raise ValueError("Stale deadline data")
+        subprocess.run(["python","scripts/collect_deadlines.py","--date",day,"--max-age-seconds","60"],check=True,timeout=60)
+        deadlines,checked=load_deadlines()
+        now=dt.datetime.now(JST)
+        if deadlines["date"]!=day or not 0<=(now-checked).total_seconds()<=300:
+            raise ValueError("Stale deadline data after refresh")
     public=Path(f"data/ai-predictions/{key}.json")
     old=json.loads(public.read_text()) if public.exists() else {"date":day,"predictions":[]}
     if old["date"]!=day: raise ValueError("Feed date mismatch")
     items={(x["venue"],x["race"]):x for x in old["predictions"]}
     private=Path(".local/ai-predictions")
     results=Path(".local/results")
+    def flush_feed():
+        # Public picks are immutable; recover verified private predictions from earlier attempts.
+        feed=build(private,results,day)
+        for item in feed["predictions"]:
+            items.setdefault((item["venue"],item["race"]),item)
+        feed["predictions"]=[items[k] for k in sorted(items)]
+        if not items: return
+        content=json.dumps(feed,ensure_ascii=False,indent=2)+"\n"
+        if public.exists() and public.read_text()==content: return
+        public.parent.mkdir(parents=True,exist_ok=True)
+        tmp=public.with_suffix(".tmp")
+        tmp.write_text(content)
+        tmp.replace(public)
+    flush_feed()
     def deadline_order(snapshot):
         v,n=map(int,snapshot.stem.split("-"))
         return deadlines["venues"].get(str(v),{}).get("races",{}).get(str(n)) or "99:99",snapshot.name
@@ -55,18 +77,11 @@ def main():
                     print("AI skipped",snapshot.name,"generation completed after deadline",flush=True)
                     continue
                 counts["generated"]+=1
+                flush_feed()
         except (ValueError,KeyError,TypeError,OSError,IndexError) as exc:
             counts["errors"]+=1
             print("AI skipped",snapshot.name,str(exc))
-    feed=build(private,results,day)
-    for item in feed["predictions"]:
-        items.setdefault((item["venue"],item["race"]),item)
-    feed["predictions"]=[items[k] for k in sorted(items)]
+    flush_feed()
     print("AI generation summary:",json.dumps(dict(counts,total=len(items))))
-    if not items: return
-    public.parent.mkdir(parents=True,exist_ok=True)
-    tmp=public.with_suffix(".tmp")
-    tmp.write_text(json.dumps(feed,ensure_ascii=False,indent=2)+"\n")
-    tmp.replace(public)
 
 if __name__=="__main__": main()
