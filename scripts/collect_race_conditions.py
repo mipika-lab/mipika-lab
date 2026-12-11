@@ -320,18 +320,18 @@ def main():
         if r["status"]=="cancelled":continue
         w=prev.get((r["venue"],r["race"]),{}).get("water_weather")
         if w:r["water_weather"]=w
-    # Bounded one-minute retry rounds within the scheduled job; never backdate data.
+    # Bounded thirty-second retry rounds within the scheduled job; never backdate data.
     start=time.monotonic()
-    for round_no in range(4):
+    for round_no in range(8):
         now=dt.datetime.now(JST)
         targets=select_targets(rows,day,now,weather=False)
         targets=[r for r in targets if exhibition_status(r,day,now)!='complete']
         print("Exhibition targets",round_no,len(targets),[(r["venue"],r["race"],r["deadline"]) for r in targets],flush=True)
-        with ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(lambda r:collect(r,day,include_original=False),targets))
+        with ThreadPoolExecutor(max_workers=6) as pool:list(pool.map(lambda r:collect(r,day,include_original=False),targets))
         priority_checkpoint(day,d,rows)
         if not targets and not any(r["status"]!="cancelled" and dt.datetime.fromisoformat(day+"T"+r["deadline"]+":00+09:00")>now for r in rows):break
-        if round_no<3:
-            remaining=start+(round_no+1)*60-time.monotonic()
+        if round_no<7:
+            remaining=start+(round_no+1)*30-time.monotonic()
             if remaining>0:time.sleep(remaining)
     # Only after live exhibition snapshots have been published: weather and extra venue measurements.
     now=dt.datetime.now(JST)
