@@ -259,7 +259,23 @@ def report_coverage(day,d,rows):
         c["partial_races"]=[int(n) for n,state in c["races"].items() if state in ("missed","pending") and int(n) not in c["recovered_races"] and Path(f"data/exhibition-partial/{key}/{k:02}-{int(n):02}.json").is_file()]
     report=Path(f"data/exhibition-coverage/{key}.json")
     report.parent.mkdir(parents=True,exist_ok=True)
-    report.write_text(json.dumps(dict(schema_version=1,date=day,observed_at=now.isoformat(),venues=coverage),ensure_ascii=False,indent=2)+"\n")
+    snapshot=dict(schema_version=1,date=day,observed_at=now.isoformat(),venues=coverage)
+    # Keep the published heartbeat bounded; checkpoint timestamps alone must
+    # not trigger a Pages build every few seconds.
+    unchanged=False
+    try:
+        previous=json.loads(report.read_text())
+        previous_time=dt.datetime.fromisoformat(previous["observed_at"])
+        age=(now-previous_time).total_seconds()
+        unchanged=(0 <= age < 900 and
+                   {k:v for k,v in previous.items() if k!="observed_at"} ==
+                   {k:v for k,v in snapshot.items() if k!="observed_at"})
+    except (OSError,ValueError,KeyError,TypeError,AttributeError):
+        pass
+    if not unchanged:
+        report.write_text(json.dumps(snapshot,ensure_ascii=False,indent=2)+"\n")
+    else:
+        print("Coverage unchanged; suppress timestamp-only publication",flush=True)
     print("Exhibition coverage",json.dumps(coverage),flush=True)
     return coverage
 
