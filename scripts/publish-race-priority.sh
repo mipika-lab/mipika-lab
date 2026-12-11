@@ -18,6 +18,19 @@ for dir in "data/exhibition/$key" "data/exhibition-equipment/$key" "data/exhibit
 done
 if ! git diff --cached --quiet; then
   git commit -m "Publish priority exhibition and entry snapshots"
-  git pull --rebase --autostash origin main
-  git push origin HEAD:main
+  # A concurrent rating or program commit can land between rebase and push.
+  # Never force-push or resolve a genuine overlapping data conflict silently.
+  for attempt in 1 2 3 4 5; do
+    if ! git pull --rebase --autostash origin main; then
+      git rebase --abort || true
+      echo "::error::Priority publication has a rebase conflict; refusing to overwrite data"
+      exit 1
+    fi
+    if git push origin HEAD:main; then
+      exit 0
+    fi
+    if [[ "$attempt" != 5 ]]; then sleep "$attempt"; fi
+  done
+  echo "::error::Priority publication push failed after five attempts"
+  exit 1
 fi
