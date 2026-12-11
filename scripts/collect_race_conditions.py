@@ -295,6 +295,13 @@ def report_coverage(day,d,rows):
 def priority_checkpoint(day,d,rows):
     report_coverage(day,d,rows)
     if os.environ.get('RACE_PRIORITY_CHECKPOINT')=='1':
+        # Generate eligible predictions at each exhibition checkpoint, before weather/recovery.
+        try:
+            ai=subprocess.run(['python','scripts/publish_integrated_ai.py'],timeout=90,check=False)
+            if ai.returncode:
+                print("AI checkpoint failed; retry at next checkpoint",flush=True)
+        except (subprocess.TimeoutExpired,OSError) as exc:
+            print("AI checkpoint unavailable; retry at next checkpoint",str(exc),flush=True)
         subprocess.run(['bash','scripts/publish-race-priority.sh',day],check=True)
 
 def main():
