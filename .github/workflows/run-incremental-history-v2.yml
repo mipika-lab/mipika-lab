@@ -149,8 +149,14 @@ jobs:
               assert d['collected_at'] >= old['collected_at']
               if not d['races'] and old['races']:
                   raise ValueError('Refusing to erase existing races')
-              if old['races'] == d['races'] and not any(x['status']=='scheduled' for x in d['races']):
-                  raise SystemExit(0)
+              # Keep a bounded freshness heartbeat while races are pending.
+              # A new collection timestamp alone is not a material schedule change.
+              if old['races'] == d['races']:
+                  pending = any(x['status']=='scheduled' for x in d['races'])
+                  age = (datetime.datetime.fromisoformat(d['collected_at']) - datetime.datetime.fromisoformat(old['collected_at'])).total_seconds()
+                  if not pending or age < 1800:
+                      print('Schedule unchanged; suppress timestamp-only publication')
+                      raise SystemExit(0)
           if not d['races'] and not dst.exists():
               raise SystemExit(0)
           dst.parent.mkdir(parents=True, exist_ok=True)
@@ -188,8 +194,12 @@ jobs:
           assert set(sections)=={'本日出走予定','出場予定'}
           out={'schema_version':1,'racer_id':5264,'collected_at':d['collected_at'],'sections':{k:{'status':v['status'],'tables':v['tables'] if v['status']=='review_required' else []} for k,v in sections.items()}}
           dst=pathlib.Path('data/assignment-v2.json')
-          if dst.exists() and json.loads(dst.read_text())==out:
-              raise SystemExit(0)
+          if dst.exists():
+              old = json.loads(dst.read_text())
+              if old.get('collected_at') and datetime.datetime.fromisoformat(old['collected_at']) > datetime.datetime.fromisoformat(out['collected_at']):
+                  raise ValueError('Refusing to replace newer assignment data')
+              if old == out:
+                  raise SystemExit(0)
           dst.write_text(json.dumps(out,ensure_ascii=False,indent=2),encoding='utf-8')
           PY
           git config user.name 'github-actions[bot]'
