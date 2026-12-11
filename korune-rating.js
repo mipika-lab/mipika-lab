@@ -13,14 +13,21 @@ function dateJST(){return new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo"
 function valid(d,key){return d&&d.key===key&&/^\d{4}-\d{2}-\d{2}$/.test(d.updated_date)&&d.updated_date<=context.date&&fields.every(([,f])=>d.scores?.[f]==null||(f==="overall"?overallGrade(d.scores[f])!==null:validScore(d.scores[f])));}
 function cached(key){try{const d=JSON.parse(localStorage.getItem("mipika-public-rating:"+key)||"null");return valid(d,key)?d:null;}catch{return null;}}
 async function read(key){const local=cached(key);try{const r=await fetch("./"+path(key),{cache:"no-store"});if(!r.ok)return local;const d=await r.json();if(!valid(d,key))return local;return local&&local.updated_at>d.updated_at?local:d;}catch{return local;}}
-async function save(key,scores){
- let sha;try{sha=(await request("/contents/"+path(key)+"?ref=main")).sha;}catch(e){if(e.status!==404)throw e;}
- const d={key,scores,updated_date:dateJST(),updated_at:new Date().toISOString()};
- const bytes=new TextEncoder().encode(JSON.stringify(d,null,2)+"\n");
- const content=btoa(Array.from(bytes,b=>String.fromCharCode(b)).join(""));
- await request("/contents/"+path(key),"PUT",{message:"Update Korune motor rating "+key,content,branch:"main",...(sha?{sha}:{})});
- try{localStorage.setItem("mipika-public-rating:"+key,JSON.stringify(d));}catch{}
- return d;
+async function saveBatch(changes){
+ const stamp=new Date().toISOString(),day=dateJST();
+ const records=changes.map(({key,scores})=>({key,scores,updated_date:day,updated_at:stamp}));
+ if(!records.length)return [];
+ for(let attempt=0;attempt<4;attempt++){
+  const head=(await request("/git/ref/heads/main")).object.sha;
+  const base=(await request("/git/commits/"+head)).tree.sha;
+  const tree=await request("/git/trees","POST",{base_tree:base,tree:records.map(d=>({path:path(d.key),mode:"100644",type:"blob",content:JSON.stringify(d,null,2)+"\n"}))});
+  const commit=await request("/git/commits","POST",{message:"Update Korune motor ratings ("+records.length+")",tree:tree.sha,parents:[head]});
+  try{await request("/git/refs/heads/main","PATCH",{sha:commit.sha,force:false});}
+  catch(e){if((e.status===409||e.status===422)&&attempt<3)continue;throw e;}
+  for(const d of records){try{localStorage.setItem("mipika-public-rating:"+d.key,JSON.stringify(d));}catch{}}
+  return records;
+ }
+ throw Error("同時更新が続いています。再度保存してください");
 }
 async function render(next,ctx){entries=next;context=ctx;const id=++generation,root=el("koruneRatingGrid");if(!root)return;
  const keys=Array.from({length:6},(_,i)=>identity(entries.find(e=>e.lane===i+1)));
@@ -31,7 +38,24 @@ async function render(next,ctx){entries=next;context=ctx;const id=++generation,r
  for(const [label,f] of [...fields,["最終評価日","updated_date"]]){
  const tr=document.createElement("tr"),th=document.createElement("th");th.textContent=label;tr.append(th);
  for(let i=0;i<6;i++){const td=document.createElement("td");const d=data[i];if(f==="updated_date"){td.textContent=d?d.updated_date.slice(5).replace("-","/"):"—";}else if(credential&&keys[i]&&context.date===dateJST()){const select=document.createElement("select");for(const v of (f==="overall"?["","S","A","B","C","D"]:["","1","2","3","4","5"])){const o=document.createElement("option");o.value=v;o.textContent=v||"—";select.append(o);}select.value=(f==="overall"?overallGrade(d?.scores?.[f]):d?.scores?.[f])??"";select.setAttribute("aria-label",(i+1)+"号艇 "+label);inputs[i][f]=select;td.append(select);}else{td.textContent=(f==="overall"?overallGrade(d?.scores?.[f]):d?.scores?.[f])??"—";}tr.append(td);}body.append(tr);}
- if(credential&&context.date===dateJST()){const tr=document.createElement("tr");const th=document.createElement("th");th.textContent="公開";tr.append(th);for(let i=0;i<6;i++){const td=document.createElement("td");if(keys[i]){const b=document.createElement("button");b.textContent="保存";b.onclick=async()=>{b.disabled=true;try{const scores=Object.fromEntries(fields.map(([,f])=>[f,inputs[i][f].value?(f==="overall"?inputs[i][f].value:Number(inputs[i][f].value)):null]));const d=await save(keys[i],scores);body.querySelectorAll("tr")[5].children[i+1].textContent=d.updated_date.slice(5).replace("-","/");el("koruneRatingStatus").textContent="公開保存済み（この端末では即時連動・他端末は公開反映後）";}catch(e){el("koruneRatingStatus").textContent="保存失敗："+e.message;}finally{b.disabled=false;}};td.append(b);}tr.append(td);}body.append(tr);}
+ if(credential&&context.date===dateJST()){
+ const tr=document.createElement("tr"),th=document.createElement("th");th.textContent="公開";tr.append(th);
+ const td=document.createElement("td");td.colSpan=6;
+ const b=document.createElement("button");b.textContent="変更した評価をまとめて保存";td.append(b);tr.append(td);body.append(tr);
+ const scoresAt=i=>Object.fromEntries(fields.map(([,f])=>[f,inputs[i][f].value?(f==="overall"?inputs[i][f].value:Number(inputs[i][f].value)):null]));
+ const baseline=i=>Object.fromEntries(fields.map(([,f])=>[f,(f==="overall"?overallGrade(data[i]?.scores?.[f]):data[i]?.scores?.[f])??null]));
+ b.onclick=async()=>{
+  if(id!==generation)return;
+  const changes=keys.flatMap((key,i)=>{if(!key)return [];const scores=scoresAt(i);return JSON.stringify(scores)===JSON.stringify(baseline(i))?[]:[{key,scores,i}];});
+  if(!changes.length){el("koruneRatingStatus").textContent="変更された評価はありません";return;}
+  b.disabled=true;const controls=Object.values(inputs).flatMap(x=>Object.values(x));controls.forEach(x=>x.disabled=true);
+  try{const saved=await saveBatch(changes);for(const d of saved){for(const {key,i} of changes){if(key===d.key){data[i]=d;body.querySelectorAll("tr")[5].children[i+1].textContent=d.updated_date.slice(5).replace("-","/");}}}
+   if(id===generation)el("koruneRatingStatus").textContent=saved.length+"基を一括保存済み（他端末は公開反映後）";
+  }catch(e){if(id===generation)el("koruneRatingStatus").textContent="保存失敗："+e.message+"（入力内容は保持しています）";}
+  finally{b.disabled=false;controls.forEach(x=>x.disabled=false);}
+ };
+ }
+
  table.append(body);root.append(table);el("koruneRatingStatus").textContent=keys.some(Boolean)?"未評価は —":"モーター交換日未確認・評価未表示";
 }
 async function login(){const input=el("koruneToken");credential=input.value.trim();input.value="";try{if(!/^github_pat_[A-Za-z0-9_]+$/.test(credential))throw Error("専用トークンが必要");const r=await fetch("https://api.github.com/user",{headers:{Authorization:"Bearer "+credential},cache:"no-store"});const u=await r.json();if(!r.ok||u.login?.toLowerCase()!=="mipika-lab")throw Error("管理者認証失敗");const repo=await request("");if(!repo.permissions?.push)throw Error("書き込み権限なし");el("koruneLogin").hidden=true;el("koruneLogout").hidden=false;render(entries,context);}catch(e){credential="";el("koruneRatingStatus").textContent=e.message;}}
