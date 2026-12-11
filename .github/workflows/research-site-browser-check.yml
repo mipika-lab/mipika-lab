@@ -2,7 +2,7 @@ name: Research site browser checks
 on:
   push:
     branches: [main, live-odds-browser-probe]
-    paths: ['**.html', '**.js', 'motor-history-groups.mjs', 'scripts/test-motor-history-groups.mjs', 'data/**', 'gallery/**', 'scripts/test-exhibition-rating.mjs', 'scripts/collect_race_conditions.py', 'scripts/test_exhibition_coverage.py', 'scripts/collect_exhibition.py', 'scripts/test_exhibition.py', 'scripts/build_analysis.py', 'scripts/test_saved_exhibition_ranks.py', 'scripts/*push*.mjs', 'scripts/mipika-race-alerts.mjs', 'scripts/entry-alerts.mjs', 'manifest.webmanifest', '.github/workflows/research-site-browser-check.yml']
+    paths: ['**.html', '**.js', 'motor-history-groups.mjs', 'scripts/test-motor-history-groups.mjs', 'data/**', 'gallery/**', 'scripts/test-exhibition-rating.mjs', 'scripts/test-korune-rating-batch.cjs', 'scripts/collect_race_conditions.py', 'scripts/test_exhibition_coverage.py', 'scripts/collect_exhibition.py', 'scripts/test_exhibition.py', 'scripts/build_analysis.py', 'scripts/test_saved_exhibition_ranks.py', 'scripts/*push*.mjs', 'scripts/mipika-race-alerts.mjs', 'scripts/entry-alerts.mjs', 'manifest.webmanifest', '.github/workflows/research-site-browser-check.yml']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -26,6 +26,8 @@ jobs:
       - run: node scripts/test-exhibition-rating.mjs
       - run: node scripts/test-race-push.mjs
       - run: node scripts/test-motor-history-groups.mjs
+      - run: node --check korune-rating.js
+      - run: node scripts/test-korune-rating-batch.cjs
       - run: node --check sw.js
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps chromium
