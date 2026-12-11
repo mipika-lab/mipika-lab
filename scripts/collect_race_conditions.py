@@ -91,10 +91,9 @@ def save_partial(day,v,n,url,observed,entries,source):
             if sum(e["exhibition_time"] is not None for e in old["entries"])>count:return
             if old.get("source")=="official_pre_race" and source=="official_post_deadline" and sum(e["exhibition_time"] is not None for e in old["entries"])==count:return
         except (OSError,ValueError,KeyError,TypeError):pass
-    tmp=dest.with_suffix(".tmp")
-    tmp.write_text(json.dumps(dict(schema_version=1,date=day,venue=v,race=n,source=source,source_url=url,observed_at=observed.isoformat(),entries=entries,entry=dict(status="unverified",order=None,slow_count=None)),ensure_ascii=False)+"\n")
-    tmp.replace(dest)
-    print("Partial exhibition saved",v,n,count,flush=True)
+    payload=dict(schema_version=1,date=day,venue=v,race=n,source=source,source_url=url,observed_at=observed.isoformat(),entries=entries,entry=dict(status="unverified",order=None,slow_count=None))
+    if save_changed_snapshot(dest,payload):
+        print("Partial exhibition saved",v,n,count,flush=True)
 
 def save_equipment(day,v,n,url,observed,entries,source="official_pre_race"):
     fields=("lane","registration","motor_number","parts_replaced","new_propeller")
@@ -154,10 +153,8 @@ def collect(row,day,include_original=True):
                             if lap_complete(candidate) or candidate.get("status")=="complete" or "original_exhibition_candidate" not in out:
                                 out["original_exhibition_candidate"]=candidate
                     except Exception as exc:print("Original exhibition unavailable",v,n,type(exc).__name__,flush=True)
-                tmp=dest.with_suffix(".tmp")
-                tmp.write_text(json.dumps(out,ensure_ascii=False,indent=2)+"\n")
-                tmp.replace(dest)
-                print("Exhibition saved",v,n,flush=True)
+                if save_changed_snapshot(dest,out,indent=2):
+                    print("Exhibition saved",v,n,flush=True)
         except Exception as e:print("Exhibition unavailable",v,n,type(e).__name__,str(e),flush=True)
         w=parse_weather(html.decode("utf-8"))
         if w and 1<=w["observation_race"]<=n and w["observation_race"]>=row.get("water_weather",{}).get("observation_race",0):
