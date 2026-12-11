@@ -87,6 +87,29 @@ class CoverageTest(unittest.TestCase):
         self.assertEqual(rows[2]["water_weather"]["collected_at"],weather["collected_at"])
         self.assertNotIn("water_weather",rows[3])
         self.assertNotIn("water_weather",rows[4])
+    def test_coverage_heartbeat_and_immediate_data_change(self):
+        previous=os.getcwd()
+        with tempfile.TemporaryDirectory() as temp:
+            try:
+                os.chdir(temp)
+                data={"venues":{"1":{"status":"parsed"}}}
+                with patch.object(c.dt,"datetime",wraps=dt.datetime) as clock:
+                    clock.now.return_value=NOW
+                    c.report_coverage(DAY,data,[])
+                    report=Path("data/exhibition-coverage/20261202.json")
+                    first=report.read_bytes()
+                    clock.now.return_value=NOW+dt.timedelta(seconds=13)
+                    c.report_coverage(DAY,data,[])
+                    self.assertEqual(first,report.read_bytes())
+                    data["venues"]["1"]["status"]="unverified"
+                    c.report_coverage(DAY,data,[])
+                    changed=report.read_bytes()
+                    self.assertNotEqual(first,changed)
+                    clock.now.return_value=NOW+dt.timedelta(minutes=16)
+                    c.report_coverage(DAY,data,[])
+                    self.assertNotEqual(changed,report.read_bytes())
+            finally:
+                os.chdir(previous)
     def test_priority_checkpoint_reports_before_publish(self):
         from unittest.mock import Mock
         calls=Mock()
