@@ -1,7 +1,6 @@
 name: Schedule heartbeat diagnostic
 on:
-  schedule:
-    - cron: '3-58/5 * * * *'
+  # Retained for manual diagnostics only; no recurring runner usage.
   workflow_dispatch:
 permissions:
   contents: read
