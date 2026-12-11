@@ -8,7 +8,7 @@ on:
         default: 0
   push:
     branches: [main]
-    paths: ['.github/workflows/race-conditions.yml', 'scripts/publish-race-priority.sh']
+    paths: ['.github/workflows/race-conditions.yml', 'scripts/publish-race-priority.sh', 'scripts/collect_race_conditions.py', 'scripts/publish_integrated_ai.py']
   schedule:
     - cron: '7,22,37,52 0-14,22-23 * * *' # JST daytime recovery checkpoints
   pull_request:
