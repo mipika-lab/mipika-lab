@@ -18,6 +18,7 @@ on:
       - 'scripts/build_live_schedule_v2.py'
       - 'scripts/commit_incremental_bundle_v2.py'
       - 'scripts/validate_incremental_bundle_v2.py'
+      - 'scripts/test_history_publication_guards.py'
 permissions:
   contents: read
 concurrency:
@@ -33,6 +34,7 @@ jobs:
         with:
           ref: ${{ github.ref_name }}
           persist-credentials: false
+      - run: python scripts/test_history_publication_guards.py
       - run: pip install beautifulsoup4 lhafile
       - run: |
           python scripts/discover_incremental_results_v2.py --include-previous-day
