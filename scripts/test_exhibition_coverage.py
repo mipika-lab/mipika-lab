@@ -130,16 +130,19 @@ class CoverageTest(unittest.TestCase):
         calls=Mock()
         with patch.object(c,"report_coverage",calls.report), patch.object(c.subprocess,"run",calls.publish), patch.dict(os.environ,{"RACE_PRIORITY_CHECKPOINT":"1"}):
             c.priority_checkpoint(DAY,{},[])
-        self.assertEqual([x[0] for x in calls.mock_calls],["report","publish","publish"])
-        self.assertEqual(calls.publish.call_args_list[0].args[0],["python","scripts/publish_integrated_ai.py"])
-        self.assertEqual(calls.publish.call_args_list[0].kwargs,{"timeout":90,"check":False})
-        self.assertEqual(calls.publish.call_args_list[1].args[0],["bash","scripts/publish-race-priority.sh",DAY])
-        self.assertEqual(calls.publish.call_args_list[1].kwargs,{"check":True})
+        self.assertEqual([x[0] for x in calls.mock_calls],["report","publish","publish","publish"])
+        self.assertEqual(calls.publish.call_args_list[0].args[0],["bash","scripts/publish-race-priority.sh",DAY])
+        self.assertEqual(calls.publish.call_args_list[0].kwargs,{"check":True})
+        self.assertEqual(calls.publish.call_args_list[1].args[0],["python","scripts/publish_integrated_ai.py"])
+        self.assertEqual(calls.publish.call_args_list[1].kwargs,{"timeout":25,"check":False})
+        self.assertEqual(calls.publish.call_args_list[2].args[0],["bash","scripts/publish-race-priority.sh",DAY])
+        self.assertEqual(calls.publish.call_args_list[2].kwargs,{"check":True})
     def test_ai_checkpoint_timeout_does_not_block_exhibition(self):
-        with patch.object(c,"report_coverage"), patch.object(c.subprocess,"run",side_effect=[c.subprocess.TimeoutExpired("ai",90),None]) as run, patch.dict(os.environ,{"RACE_PRIORITY_CHECKPOINT":"1"}):
+        with patch.object(c,"report_coverage"), patch.object(c.subprocess,"run",side_effect=[None,c.subprocess.TimeoutExpired("ai",25),None]) as run, patch.dict(os.environ,{"RACE_PRIORITY_CHECKPOINT":"1"}):
             c.priority_checkpoint(DAY,{},[])
-        self.assertEqual(run.call_count,2)
-        self.assertEqual(run.call_args_list[1].args[0],["bash","scripts/publish-race-priority.sh",DAY])
+        self.assertEqual(run.call_count,3)
+        self.assertEqual(run.call_args_list[0].args[0],["bash","scripts/publish-race-priority.sh",DAY])
+        self.assertEqual(run.call_args_list[2].args[0],["bash","scripts/publish-race-priority.sh",DAY])
     def test_priority_checkpoint_without_workflow_does_not_publish(self):
         with patch.object(c,"report_coverage") as report, patch.object(c.subprocess,"run") as publish, patch.dict(os.environ,{"RACE_PRIORITY_CHECKPOINT":"0"}):
             c.priority_checkpoint(DAY,{},[])
