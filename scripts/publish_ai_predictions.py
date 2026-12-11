@@ -8,18 +8,26 @@ from judge_ai_prediction import judge, valid_pick
 def build(prediction_dir, result_dir, day):
     items=[]
     for path in sorted((prediction_dir/day.replace("-","")).glob("??-??.json")):
-        prediction=json.loads(path.read_text(encoding="utf-8"))
+        try:
+            prediction=json.loads(path.read_text(encoding="utf-8"))
+        except (OSError,ValueError) as exc:
+            print("Skipping unreadable prediction",path.name,str(exc),flush=True)
+            continue
+        if not isinstance(prediction,dict):
+            continue
         if prediction.get("date")!=day or prediction.get("status")!="pre_deadline_prediction":
             continue
         try:
             observed=dt.datetime.fromisoformat(prediction["observed_at"])
             deadline=dt.datetime.fromisoformat(prediction["deadline"])
-        except (ValueError,KeyError):
+        except (ValueError,KeyError,TypeError):
             continue
         if observed.tzinfo is None or deadline.tzinfo is None or observed>=deadline:
             continue
         main=prediction.get("main",[])
         upset=prediction.get("upset",[])
+        if not isinstance(main,list) or not isinstance(upset,list):
+            continue
         if len(main)!=6 or len(upset)!=4 or any(not valid_pick(p) for p in main+upset) or len(set(main+upset))!=10:
             continue
         venue,race=prediction.get("venue"),prediction.get("race")
@@ -31,9 +39,13 @@ def build(prediction_dir, result_dir, day):
             item["explanation"]=prediction["explanation"][:500]
         result_path=result_dir/day.replace("-","")/path.name
         if result_path.is_file():
-            result=json.loads(result_path.read_text(encoding="utf-8"))
-            # Public feed must never contain hit status, payout or performance data.
-            judge(prediction,result)
+            # A malformed result must not prevent publication of verified predictions.
+            # Public feed never exposes judgment, payouts or performance.
+            try:
+                result=json.loads(result_path.read_text(encoding="utf-8"))
+                judge(prediction,result)
+            except (OSError,ValueError,TypeError,KeyError,AttributeError) as exc:
+                print("Optional AI judgment unavailable",path.name,str(exc),flush=True)
         items.append(item)
     return dict(date=day,source="verified_pre_deadline_predictions_only",predictions=items)
 
