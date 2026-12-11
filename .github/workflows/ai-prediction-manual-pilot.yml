@@ -34,40 +34,6 @@ jobs:
           python scripts/batch_exhibition.py .local/ai-deadlines.json "data/programs/$(TZ=Asia/Tokyo date +%Y%m%d)" --execute --allow-download --allow-unavailable
       - name: Build AI predictions and public-only feed
         run: python scripts/run_ai_public_pipeline.py --deadlines .local/ai-deadlines.json
-      - name: Publish validated public predictions
-        if: ${{ false }}
-        run: |
-          set -euo pipefail
-          day=$(TZ=Asia/Tokyo date +%Y%m%d)
-          export FEED="data/ai-predictions/$day.json"
-          cp "$FEED" /tmp/new-ai-feed.json
-          git config user.name github-actions[bot]
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          for attempt in 1 2 3 4 5; do
-            git reset --hard HEAD
-            git pull --rebase origin main
-            python - <<'PY'
-          import json, os
-          from pathlib import Path
-          p=Path(os.environ['FEED'])
-          new=json.loads(Path('/tmp/new-ai-feed.json').read_text())
-          old=json.loads(p.read_text()) if p.exists() else dict(date=new['date'],source=new['source'],predictions=[])
-          assert old['date']==new['date']
-          items={(x['venue'],x['race']):x for x in old['predictions']}
-          for x in new['predictions']:
-              items.setdefault((x['venue'],x['race']),x)
-          new['predictions']=[items[k] for k in sorted(items)]
-          p.parent.mkdir(parents=True,exist_ok=True)
-          p.write_text(json.dumps(new,ensure_ascii=False,indent=2)+'\n')
-          PY
-            git add "$FEED"
-            if git diff --cached --quiet; then exit 0; fi
-            git commit -m "Publish verified AI predictions $day"
-            if git push origin HEAD:main; then exit 0; fi
-            git reset --hard origin/main
-            sleep 5
-          done
-          exit 1
       - name: Report pilot coverage and prediction counts
         if: always()
         run: |
@@ -110,7 +76,7 @@ jobs:
                  '| Races within 15-minute deadline window (before program filtering) | '+str(remaining_races)+' |',
                  '| Verified exhibition snapshots | '+str(len(snapshots))+' |',
                  '| Generated public prediction entries | '+str(len(predictions))+' |',
-                 '', 'Public deployment requires the publication approval variable.']
+                 '', 'Read-only pilot: production publication is handled by Race weather and reference tide.']
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf-8') as out:
               out.write('\n'.join(lines)+'\n')
           print('\n'.join(lines))
