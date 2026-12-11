@@ -13,7 +13,7 @@ else
   echo "::warning::Priority entry feed unavailable; no push from stale feed"
 fi
 git add -- "data/deadlines/$key.json" "data/exhibition-coverage/$key.json"
-for dir in "data/exhibition/$key" "data/exhibition-equipment/$key" "data/exhibition-partial/$key" "data/entry-alerts/$key.json"; do
+for dir in "data/exhibition/$key" "data/exhibition-equipment/$key" "data/exhibition-partial/$key" "data/entry-alerts/$key.json" "data/ai-predictions/$key.json"; do
   if [[ -e "$dir" ]]; then git add -- "$dir"; fi
 done
 if ! git diff --cached --quiet; then
