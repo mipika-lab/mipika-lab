@@ -6,36 +6,41 @@ import json
 from pathlib import Path
 from build_ai_training_rows import build_rows,load_cards
 
+class HistoryIndex:
+    """One immutable-by-convention index for a single target date."""
+    def __init__(self, day, cards):
+        from build_ai_training_rows import eligible
+        self.day=day
+        self.history=collections.defaultdict(list)
+        self.motor_history=collections.defaultdict(list)
+        self.starts=collections.Counter()
+        self.wins=collections.Counter()
+        for c in cards:
+            prior_day=dt.date.fromisoformat(c["date"])
+            if not 0<(day-prior_day).days<=365 or not eligible(c): continue
+            for e in c["entries"]:
+                self.history[str(e["registration"])].append((prior_day,c["venue"],e))
+                self.motor_history[(int(c["venue"]),str(e.get("motor_number")))].append((prior_day,e))
+                self.starts[e["lane"]]+=1
+                self.wins[e["lane"]]+=int(e["finish"]==1)
+
 def features(program, historical_cards, cycles):
     day=dt.date.fromisoformat(program["date"])
-    cards=[c for c in historical_cards if dt.date.fromisoformat(c["date"])<day]
-    # Only the six target racers and motors can influence target feature rows.
-    # Keep complete eligible cards for the existing training-row semantics,
-    # but build target features directly from the prior observations.
-    from build_ai_training_rows import eligible
+    index=historical_cards if isinstance(historical_cards,HistoryIndex) else HistoryIndex(day,historical_cards)
+    if index.day!=day: raise ValueError("History index date mismatch")
     regs={str(e["registration"]) for e in program["entries"]}
-    motors={str(e.get("motor_number")) for e in program["entries"]}
-    history=collections.defaultdict(list)
-    motor_history=collections.defaultdict(list)
-    for c in cards:
-        prior_day=dt.date.fromisoformat(c["date"])
-        if not 0<(day-prior_day).days<=365 or not eligible(c): continue
-        for e in c["entries"]:
-            reg=str(e["registration"])
-            if reg in regs:
-                history[reg].append((prior_day,c["venue"],e))
-            if int(c["venue"])==int(program["venue"]) and str(e.get("motor_number")) in motors:
-                motor_history[str(e.get("motor_number"))].append((prior_day,e))
+    history=index.history
+    motor_history=index.motor_history
     rows=[]
     cycle=cycles.get(str(int(program["venue"])))
     cycle=dt.date.fromisoformat(cycle) if cycle else None
     for e in program["entries"]:
         reg=str(e["registration"])
-        prior=history[reg]
+        prior=history.get(reg,())
         recent=[h for h in prior if (day-h[0]).days<=30]
         venue=[h for h in prior if h[1]==program["venue"]]
         lane=[h for h in prior if h[2]["lane"]==e["lane"]]
-        motor=[h[1] for h in motor_history[str(e.get("motor_number"))] if cycle is None or day<cycle or h[0]>=cycle]
+        motor=[h[1] for h in motor_history.get((int(program["venue"]),str(e.get("motor_number"))),()) if cycle is None or day<cycle or h[0]>=cycle]
         st=[h[2]["st"] for h in prior if h[2].get("start_status")=="normal" and h[2].get("st") is not None and 0<=h[2]["st"]<=1]
         rows.append(dict(date=program["date"],venue=program["venue"],race=program["race"],lane=e["lane"],registration=reg,
             recent_30_starts=len(recent),recent_30_wins=sum(h[2]["finish"]==1 for h in recent),recent_30_top3=sum(h[2]["finish"] in (1,2,3) for h in recent),
