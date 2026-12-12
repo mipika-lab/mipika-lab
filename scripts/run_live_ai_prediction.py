@@ -1,18 +1,17 @@
 """One-shot live prediction from saved official pre-deadline exhibition data."""
 import argparse
-import collections
 import datetime as dt
 import json
 import os
 import tempfile
 from pathlib import Path
-from build_ai_training_rows import load_cards,eligible
+from build_ai_training_rows import load_cards
 from build_live_ai_features import features,HistoryIndex
 from create_ai_prediction import generate,JST
 
 def prepare_history(day,results_root,cycles_path):
     start=(day-dt.timedelta(days=365)).isoformat()
-    cards=[c for c in load_cards(results_root) if start<=c["date"]<day.isoformat()]
+    cards=load_cards(results_root,start_date=start,end_date=day.isoformat())
     cycles=json.loads(cycles_path.read_text()) if cycles_path.exists() else {}
     index=HistoryIndex(day,cards)
     return index,cycles,index.wins,index.starts
