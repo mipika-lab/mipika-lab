@@ -167,4 +167,35 @@ class CoverageTest(unittest.TestCase):
         report.assert_called_once()
         publish.assert_not_called()
         worker.start.assert_not_called()
+    def test_partial_withdrawal_evidence_survives_failed_refresh_and_recovery(self):
+        previous=os.getcwd()
+        with tempfile.TemporaryDirectory() as temp:
+            try:
+                os.chdir(temp)
+                entries=[dict(lane=i,exhibition_time=None if i in (4,5) else 6.7) for i in range(1,7)]
+                dest=Path("data/exhibition-partial/20261202/19-07.json")
+                url="https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20261202&jcd=19&rno=7"
+                evidence=dict(lanes=[4,5],source="official_pre_race",source_url="https://www.boatrace.jp/owpc/pc/race/odds3t?hd=20261202&jcd=19&rno=7",observed_at=NOW.isoformat())
+                entry=dict(status="partial_order",order=[1,2,3,6],st_by_lane={"1":".12"})
+                c.save_partial(DAY,19,7,url,NOW,entries,"official_pre_race",entry,evidence)
+                self.assertEqual(json.loads(dest.read_text())["withdrawal"],evidence)
+                c.save_partial(DAY,19,7,url,NOW+dt.timedelta(seconds=10),entries,"official_pre_race",entry)
+                self.assertEqual(json.loads(dest.read_text())["withdrawal"],evidence)
+                c.save_partial(DAY,19,7,url,NOW+dt.timedelta(hours=1),entries,"official_post_deadline",entry)
+                before=json.loads(dest.read_text())
+                self.assertEqual(before["source"],"official_pre_race")
+                recovered=dict(evidence,source="official_post_deadline",observed_at=(NOW+dt.timedelta(hours=1)).isoformat())
+                c.save_partial(DAY,19,7,url,NOW+dt.timedelta(hours=1),entries,"official_post_deadline",entry,recovered)
+                after=json.loads(dest.read_text())
+                self.assertEqual(after["source"],before["source"])
+                self.assertEqual(after["observed_at"],before["observed_at"])
+                self.assertEqual(after["withdrawal"],recovered)
+                wrong=dict(recovered,source_url=evidence["source_url"].replace("rno=7","rno=8"),observed_at=(NOW+dt.timedelta(hours=2)).isoformat())
+                c.save_partial(DAY,19,7,url,NOW+dt.timedelta(hours=2),entries,"official_post_deadline",entry,wrong)
+                self.assertEqual(json.loads(dest.read_text())["withdrawal"],recovered)
+                c.save_partial(DAY,19,7,url,NOW,entries,"official_pre_race",entry,evidence)
+                self.assertEqual(json.loads(dest.read_text())["withdrawal"],recovered)
+            finally:
+                os.chdir(previous)
+
 if __name__=="__main__":unittest.main()
