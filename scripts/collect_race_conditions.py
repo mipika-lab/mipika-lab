@@ -78,7 +78,7 @@ def save_changed_snapshot(dest, payload, indent=None):
     tmp.replace(dest)
     return True
 
-def save_partial(day,v,n,url,observed,entries,source):
+def save_partial(day,v,n,url,observed,entries,source,entry=None):
     """Keep incomplete measurements separate from evaluation inputs."""
     count=sum(e["exhibition_time"] is not None for e in entries)
     if not 0<count<6:return
@@ -91,7 +91,7 @@ def save_partial(day,v,n,url,observed,entries,source):
             if sum(e["exhibition_time"] is not None for e in old["entries"])>count:return
             if old.get("source")=="official_pre_race" and source=="official_post_deadline" and sum(e["exhibition_time"] is not None for e in old["entries"])==count:return
         except (OSError,ValueError,KeyError,TypeError):pass
-    payload=dict(schema_version=1,date=day,venue=v,race=n,source=source,source_url=url,observed_at=observed.isoformat(),entries=entries,entry=dict(status="unverified",order=None,slow_count=None))
+    payload=dict(schema_version=1,date=day,venue=v,race=n,source=source,source_url=url,observed_at=observed.isoformat(),entries=entries,entry=entry if entry is not None else dict(status="unverified",order=None,slow_count=None))
     if save_changed_snapshot(dest,payload):
         print("Partial exhibition saved",v,n,count,flush=True)
 
@@ -131,7 +131,7 @@ def collect(row,day,include_original=True):
                 entries=parse(html,p,allow_partial=True)
                 if dt.datetime.now(JST)>=deadline:raise ValueError("deadline passed")
                 if any(e["exhibition_time"] is None for e in entries):
-                    save_partial(day,v,n,url,now,entries,"official_pre_race")
+                    save_partial(day,v,n,url,now,entries,"official_pre_race",parse_start_order(html,allow_partial=True))
                     raise ValueError("partial exhibition; complete snapshot unavailable")
                 dest=Path(f"data/exhibition/{day.replace('-','')}/{v:02}-{n:02}.json")
                 dest.parent.mkdir(parents=True,exist_ok=True)
@@ -218,7 +218,7 @@ def recover_missed(row,day):
         verify_race_identity(html,p)
         entries=parse(html,p,allow_partial=True)
         if any(e["exhibition_time"] is None for e in entries):
-            save_partial(day,v,n,url,dt.datetime.now(JST),entries,"official_post_deadline")
+            save_partial(day,v,n,url,dt.datetime.now(JST),entries,"official_post_deadline",parse_start_order(html,allow_partial=True))
             return
         entry=parse_start_order(html)
         if not valid_order(entry):raise ValueError('entry unverified')
