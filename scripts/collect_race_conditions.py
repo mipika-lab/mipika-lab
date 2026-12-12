@@ -78,7 +78,32 @@ def save_changed_snapshot(dest, payload, indent=None):
     tmp.replace(dest)
     return True
 
-def save_partial(day,v,n,url,observed,entries,source,entry=None):
+def withdrawal_evidence(program,deadline=None):
+    """Read explicit official markers only, with bounded request and race identity."""
+    from official_zero_odds_v2 import parse_zero, confirmed_withdrawals
+    if deadline is not None and dt.datetime.now(JST)>=deadline:
+        return None
+    day,v,n=program["date"],program["venue"],program["race"]
+    url=f'https://www.boatrace.jp/owpc/pc/race/odds3t?hd={day.replace("-","")}&jcd={v:02d}&rno={n}'
+    try:
+        with urlopen(Request(url,headers={"User-Agent":"MipikaLabWeather/1.0"}),timeout=5) as res:
+            if res.geturl()!=url:raise ValueError("redirect")
+            html=res.read(2000001)
+        if len(html)>2000000:raise ValueError("large response")
+        observed=dt.datetime.now(JST)
+        if deadline is not None and observed>=deadline:return None
+        verify_race_identity(html,program)
+        values={}
+        parse_zero(html.decode("utf-8"),"odds3t",values)
+        lanes=confirmed_withdrawals(values["trifecta"])
+        if not lanes:return None
+        return dict(lanes=lanes,source_url=url,observed_at=observed.isoformat(),
+                    source="official_pre_race" if deadline is not None else "official_post_deadline")
+    except (OSError,ValueError,KeyError,TypeError) as exc:
+        print("Withdrawal evidence unavailable",v,n,str(exc),flush=True)
+        return None
+
+def save_partial(day,v,n,url,observed,entries,source,entry=None,withdrawal=None):
     """Keep incomplete measurements separate from evaluation inputs."""
     count=sum(e["exhibition_time"] is not None for e in entries)
     if not 0<count<6:return
@@ -92,6 +117,7 @@ def save_partial(day,v,n,url,observed,entries,source,entry=None):
             if old.get("source")=="official_pre_race" and source=="official_post_deadline" and sum(e["exhibition_time"] is not None for e in old["entries"])==count:return
         except (OSError,ValueError,KeyError,TypeError):pass
     payload=dict(schema_version=1,date=day,venue=v,race=n,source=source,source_url=url,observed_at=observed.isoformat(),entries=entries,entry=entry if entry is not None else dict(status="unverified",order=None,slow_count=None))
+    if withdrawal is not None:payload["withdrawal"]=withdrawal
     if save_changed_snapshot(dest,payload):
         print("Partial exhibition saved",v,n,count,flush=True)
 
@@ -132,6 +158,9 @@ def collect(row,day,include_original=True):
                 if dt.datetime.now(JST)>=deadline:raise ValueError("deadline passed")
                 if any(e["exhibition_time"] is None for e in entries):
                     save_partial(day,v,n,url,now,entries,"official_pre_race",parse_start_order(html,allow_partial=True))
+                    evidence=withdrawal_evidence(p,deadline)
+                    if evidence is not None:
+                        save_partial(day,v,n,url,now,entries,"official_pre_race",parse_start_order(html,allow_partial=True),evidence)
                     raise ValueError("partial exhibition; complete snapshot unavailable")
                 dest=Path(f"data/exhibition/{day.replace('-','')}/{v:02}-{n:02}.json")
                 dest.parent.mkdir(parents=True,exist_ok=True)
