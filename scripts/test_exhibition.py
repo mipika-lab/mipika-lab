@@ -58,6 +58,21 @@ class ExhibitionTest(unittest.TestCase):
         html=self.html.replace('</span></td></tr>','</span></td><td>.12</td></tr>').replace('>6</span></td><td>.12','>6</span></td><td>F.03')
         result=parse_start_order(html)
         self.assertEqual(result["st_by_lane"],{str(i):"F.03" if i==6 else ".12" for i in range(1,7)})
+    def test_partial_order_preserves_st_without_declaring_withdrawal(self):
+        html=self.html.replace('</span></td></tr>','</span></td><td>.12</td></tr>')
+        html=re.sub(r'<tr><td><span class="table1_boatImage1Number">5</span></td><td>\.12</td></tr>','',html)
+        self.assertEqual(parse_start_order(html)["status"],"unverified")
+        result=parse_start_order(html,allow_partial=True)
+        self.assertEqual(result["status"],"partial_order")
+        self.assertEqual(result["order"],[1,6,2,3,4])
+        self.assertEqual(result["missing_lanes"],[5])
+        self.assertEqual(result["st_by_lane"],{str(i):".12" for i in (1,2,3,4,6)})
+        self.assertNotIn("withdrawn_lanes",result)
+
+    def test_partial_duplicate_lane_rejected(self):
+        html=self.html.replace('>6</span>','>1</span>')
+        self.assertEqual(parse_start_order(html,allow_partial=True)["status"],"unverified")
+
     def test_unknown_order(self):
         self.assertEqual(parse_start_order("<html></html>")["status"],"unverified")
 
