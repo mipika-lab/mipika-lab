@@ -143,17 +143,20 @@ let ratingEntries=[], exhibitionRequest=0;
 function drawExhibition(entries=[],data=null){
  const body=el("exhibitionRows");body.replaceChildren();
  const order=data?.entry?.order,known=Array.isArray(order)&&isOrder(order)&&["order_only","verified"].includes(data?.entry?.status);
- const stMap=known?data.entry.st_by_lane:null;
+ const observedOrder=Array.isArray(order)&&order.length>=1&&order.length<6&&new Set(order).size===order.length&&order.every(n=>Number.isInteger(n)&&n>=1&&n<=6)&&data?.entry?.status==="partial_order";
+ const stMap=(known||observedOrder)?data.entry.st_by_lane:null;
+ const w=data?.withdrawal;
+ const withdrawn=data?.date===date&&data.venue===venue&&data.race===race&&w?.source_url==="https://www.boatrace.jp/owpc/pc/race/odds3t?hd="+date.replaceAll("-","")+"&jcd="+String(venue).padStart(2,"0")+"&rno="+race&&["official_pre_race","official_post_deadline"].includes(w.source)&&Number.isFinite(Date.parse(w.observed_at))&&Date.parse(w.observed_at)<=Date.now()&&Array.isArray(w.lanes)&&w.lanes.length>=1&&w.lanes.length<=3&&new Set(w.lanes).size===w.lanes.length&&w.lanes.every(n=>Number.isInteger(n)&&n>=1&&n<=6)?w.lanes:[];
  const partial=data?.entries.some(e=>e.exhibition_time===null);const best=data&&!partial?Math.min(...data.entries.map(e=>e.exhibition_time)):null;
- for(const lane of known?order:frame){
+ for(const lane of known?order:observedOrder?[...order,...frame.filter(n=>!order.includes(n))]:frame){
  const e=entries.find(x=>x.lane===lane),d=data?.entries.find(x=>x.lane===lane);
  const st=typeof stMap?.[String(lane)]==="string"&&/^(?:F|L)?\.\d{2}$/.test(stMap[String(lane)])?stMap[String(lane)]:null;
  const tr=document.createElement("tr");
  const cell=(value)=>{const td=document.createElement("td");td.textContent=value;tr.append(td);return td;};
  const f=cell(String(lane));f.style.background=colors[lane-1];f.style.color=lane===1||lane===5?"#222":"#fff";
  cell(e?.name?.replace(/\s+/g,"")||"—");
- const water=cell(known?"進入 "+(order.indexOf(lane)+1):"未確認");water.className="ex-water";
- if(st&& !st.startsWith("L")){
+ const water=cell(withdrawn.includes(lane)?"欠場":known?"進入 "+(order.indexOf(lane)+1):observedOrder&&order.includes(lane)?"展示順 "+(order.indexOf(lane)+1)+"（一部）":"未確認");water.className="ex-water";
+ if(st&&!withdrawn.includes(lane)&& !st.startsWith("L")){
  const n=Number(st.replace("F",""))*(st.startsWith("F")?-1:1);
  const x=Math.max(26,Math.min(139,108-n*150));
  water.textContent="";const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 150 40");svg.setAttribute("role","img");svg.setAttribute("aria-label","展示ST "+st+"・進入 "+(order.indexOf(lane)+1));
@@ -164,13 +167,13 @@ function drawExhibition(entries=[],data=null){
  shape("path",{d:`M${x-29} 25 Q${x-20} 16 ${x-8} 25 Z`,fill:"#fff",stroke:"#aaa"});
  shape("circle",{cx:x-19,cy:16,r:6,fill:colors[lane-1],stroke:"#777"});water.append(svg);
  }
- const stCell=cell(st||"—");if(st?.startsWith("F"))stCell.className="ex-f";
- const time=cell(typeof d?.exhibition_time==="number"?d.exhibition_time.toFixed(2):"—");if(best!==null&&d&&d.exhibition_time===best)time.className="ex-best";
+ const stCell=cell(withdrawn.includes(lane)?"—":st||"—");if(st?.startsWith("F"))stCell.className="ex-f";
+ const time=cell(withdrawn.includes(lane)?"欠場":typeof d?.exhibition_time==="number"?d.exhibition_time.toFixed(2):"—");if(best!==null&&d&&d.exhibition_time===best)time.className="ex-best";
  const equipment=[];if(d?.new_propeller===true)equipment.push("新ペラ");if(typeof d?.parts_replaced==="string"&&d.parts_replaced.trim())equipment.push(d.parts_replaced.trim());
  const nameCell=tr.children[1];if(equipment.length){const note=document.createElement("div");note.className="ex-equipment";note.textContent=equipment.join("・");nameCell.append(note);}else if(d?.parts_replaced==null||d?.new_propeller==null){const note=document.createElement("small");note.textContent="交換情報未取得";nameCell.append(document.createElement("br"),note);}
  body.append(tr);
  }
- el("exhibitionTimes").textContent=data?(known?"展示進入順｜":"進入順未確認｜")+(stMap?"ST位置は数値による模式図":"ST未取得")+(partial?"｜一部取得（"+data.entries.filter(e=>e.exhibition_time!==null).length+"/6艇・AI評価未使用）":"｜展示最速 "+best.toFixed(2)):"展示未取得・未確認";
+ el("exhibitionTimes").textContent=data?(known?"展示進入順｜":"進入順未確認｜")+(stMap?"ST位置は数値による模式図":"ST未取得")+(withdrawn.length?"｜公式欠場 "+withdrawn.join("・")+"号艇（AI評価未使用）":partial?"｜一部取得（"+data.entries.filter(e=>e.exhibition_time!==null).length+"/6艇・AI評価未使用）":"｜展示最速 "+best.toFixed(2)):"展示未取得・未確認";
 }
 async function refreshExhibition(){
  if(!valid||ratingEntries.length!==6)return;
