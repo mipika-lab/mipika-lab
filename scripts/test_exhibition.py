@@ -93,6 +93,19 @@ class ExhibitionTest(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         confirmed_withdrawals(inconsistent)
 
+    def test_multiple_withdrawals_all_venues(self):
+        from itertools import combinations, permutations
+        from official_zero_odds_v2 import confirmed_withdrawals
+        keys=list(permutations("123456",3))
+        for venue in range(1,25):
+            for count in range(4):
+                for lanes in combinations("123456",count):
+                    with self.subTest(venue=venue,withdrawn=lanes):
+                        values={"-".join(p):"欠場" if set(lanes).intersection(p) else "12.3" for p in keys}
+                        self.assertEqual(confirmed_withdrawals(values),list(map(int,lanes)))
+        with self.assertRaises(ValueError):
+            confirmed_withdrawals({"-".join(p):"欠場" for p in keys})
+
     def test_unknown_order(self):
         self.assertEqual(parse_start_order("<html></html>")["status"],"unverified")
 
