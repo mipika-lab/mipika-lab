@@ -73,6 +73,26 @@ class ExhibitionTest(unittest.TestCase):
         html=self.html.replace('>6</span>','>1</span>')
         self.assertEqual(parse_start_order(html,allow_partial=True)["status"],"unverified")
 
+    def test_official_withdrawal_matrix_all_venues(self):
+        from itertools import permutations
+        from official_zero_odds_v2 import confirmed_withdrawals
+        for venue in range(1,25):
+            for lane in range(1,7):
+                with self.subTest(venue=venue,lane=lane):
+                    values={"-".join(p):"欠場" if str(lane) in p else "12.3"
+                            for p in permutations("123456",3)}
+                    self.assertEqual(confirmed_withdrawals(values),[lane])
+                    self.assertEqual(confirmed_withdrawals(dict.fromkeys(values,"0.0")),[])
+                    self.assertEqual(confirmed_withdrawals(dict.fromkeys(values,"")),[])
+                    incomplete=dict(values)
+                    incomplete.pop(next(iter(incomplete)))
+                    with self.assertRaises(ValueError):
+                        confirmed_withdrawals(incomplete)
+                    inconsistent=dict(values)
+                    inconsistent[next(k for k,v in values.items() if v=="欠場")]=""
+                    with self.assertRaises(ValueError):
+                        confirmed_withdrawals(inconsistent)
+
     def test_unknown_order(self):
         self.assertEqual(parse_start_order("<html></html>")["status"],"unverified")
 
