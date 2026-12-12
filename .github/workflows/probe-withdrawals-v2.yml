@@ -30,7 +30,15 @@ jobs:
           import json
           from collect_race_conditions import withdrawal_evidence
           program=dict(date="2026-12-12",venue=13,race=7)
-          evidence=withdrawal_evidence(program)
+          import time
+          evidence=None
+          for attempt in range(1,4):
+              print("Historical withdrawal probe attempt",attempt,flush=True)
+              evidence=withdrawal_evidence(program,timeout=25)
+              if evidence is not None:
+                  break
+              if attempt<3:
+                  time.sleep(3*attempt)
           print(json.dumps(dict(program=program,evidence=evidence),ensure_ascii=False))
           assert evidence is not None, "Official evidence unavailable or parser rejected"
           assert evidence["lanes"] == [5], "Unexpected withdrawal lanes"
