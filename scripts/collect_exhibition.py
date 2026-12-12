@@ -103,7 +103,7 @@ def parse(html, program, allow_partial=False, equipment_only=False):
         raise ValueError("exhibition unavailable: all six official exhibition times blank at fetch")
     return result
 
-def parse_start_order(html):
+def parse_start_order(html, allow_partial=False):
     """Read only explicit start-exhibition boat rows; never infer dash from ST."""
     soup=BeautifulSoup(html,"html.parser")
     candidates=[]
@@ -133,10 +133,13 @@ def parse_start_order(html):
                 st_by_lane[str(lane)]=st
         if len(rows)==6 and set(rows)==set(range(1,7)):
             candidates.append((rows,st_by_lane))
+        elif allow_partial and 1<=len(rows)<6 and len(set(rows))==len(rows):
+            candidates.append((rows,st_by_lane))
     if len(candidates)!=1:
         return dict(status="unverified",order=None,slow_count=None)
     rows,st_by_lane=candidates[0]
-    result=dict(status="order_only",order=rows,slow_count=None)
+    result=dict(status="order_only" if len(rows)==6 else "partial_order",order=rows,slow_count=None)
+    if len(rows)<6: result["missing_lanes"]=sorted(set(range(1,7))-set(rows))
     if st_by_lane: result["st_by_lane"]=st_by_lane
     return result
 
