@@ -58,4 +58,55 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual([x["race"] for x in feed["predictions"]],[2])
             self.assertNotIn("judgment",json.dumps(feed))
 
+
+class DeadlineReconciliationTests(unittest.TestCase):
+    def exercise(self, venue=13, old="11:28", verified="11:30", now="11:29", wrong_race=False, wrong_racer=False):
+        from run_live_ai_prediction import run
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            day="2026-12-12"
+            entries=[dict(lane=i,registration=str(5000+i),motor_number=i) for i in range(1,7)]
+            program=dict(date=day,venue=venue,race=3,deadline=old,entries=entries)
+            snapshot=dict(date=day,venue=venue,race=4 if wrong_race else 3,
+                          source="official_pre_race",observed_at=day+"T11:20:00+09:00",
+                          entries=[dict(e,exhibition_time=6.7) for e in entries])
+            if wrong_racer:
+                snapshot["entries"][0]["registration"]="9999"
+            p=root/"program.json"
+            s=root/"snapshot.json"
+            p.write_text(json.dumps(program))
+            s.write_text(json.dumps(snapshot))
+            clock=dt.datetime.fromisoformat(day+"T"+now+":00+09:00")
+            from collections import Counter
+            dest=run(p,s,root/"results",root/"cycles.json",root/"out",clock,
+                     verified_deadline=verified,history_context=([],{},Counter(),Counter()))
+            return json.loads(dest.read_text())
+
+    def test_changed_official_deadline(self):
+        record=self.exercise()
+        self.assertEqual(record["deadline"],"2026-12-12T11:30:00+09:00")
+        self.assertEqual(len(set(record["main"]+record["upset"])),10)
+
+    def test_reject_at_or_after_official_deadline(self):
+        for now in ("11:30","11:31"):
+            with self.subTest(now=now), self.assertRaisesRegex(ValueError,"Race deadline passed"):
+                self.exercise(now=now)
+        with self.assertRaisesRegex(ValueError,"Race deadline passed"):
+            self.exercise(old="11:35",verified="11:28",now="11:29")
+
+    def test_reject_wrong_race_or_racer(self):
+        with self.assertRaisesRegex(ValueError,"Snapshot race mismatch"):
+            self.exercise(wrong_race=True)
+        with self.assertRaisesRegex(ValueError,"Racer identity mismatch"):
+            self.exercise(wrong_racer=True)
+
+    def test_all_24_venues_unchanged_and_changed_deadlines(self):
+        for venue in range(1,25):
+            for old in ("11:28","11:30"):
+                with self.subTest(venue=venue,old=old):
+                    record=self.exercise(venue=venue,old=old)
+                    self.assertEqual(record["venue"],venue)
+                    self.assertEqual(record["deadline"],"2026-12-12T11:30:00+09:00")
+                    self.assertEqual(len(set(record["main"]+record["upset"])),10)
+
 if __name__=="__main__":unittest.main()
