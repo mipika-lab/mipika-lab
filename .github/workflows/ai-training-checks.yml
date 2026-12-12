@@ -21,6 +21,11 @@ on:
       - 'scripts/batch_live_ai_predictions.py'
       - 'scripts/run_ai_public_pipeline.py'
       - 'scripts/test_run_ai_public_pipeline.py'
+  pull_request:
+    paths:
+      - 'scripts/run_live_ai_prediction.py'
+      - 'scripts/test_run_ai_public_pipeline.py'
+      - '.github/workflows/ai-training-checks.yml'
   workflow_dispatch:
 permissions:
   contents: read
