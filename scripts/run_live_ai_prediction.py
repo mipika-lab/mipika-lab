@@ -7,21 +7,15 @@ import os
 import tempfile
 from pathlib import Path
 from build_ai_training_rows import load_cards,eligible
-from build_live_ai_features import features
+from build_live_ai_features import features,HistoryIndex
 from create_ai_prediction import generate,JST
 
 def prepare_history(day,results_root,cycles_path):
     start=(day-dt.timedelta(days=365)).isoformat()
     cards=[c for c in load_cards(results_root) if start<=c["date"]<day.isoformat()]
     cycles=json.loads(cycles_path.read_text()) if cycles_path.exists() else {}
-    starts=collections.Counter()
-    wins=collections.Counter()
-    for card in cards:
-        if not eligible(card):continue
-        for e in card["entries"]:
-            starts[e["lane"]]+=1
-            wins[e["lane"]]+=int(e["finish"]==1)
-    return cards,cycles,wins,starts
+    index=HistoryIndex(day,cards)
+    return index,cycles,index.wins,index.starts
 
 def run(program_path,snapshot_path,results_root,cycles_path,output_root,now,verified_deadline=None,history_context=None):
     program=json.loads(program_path.read_text())
