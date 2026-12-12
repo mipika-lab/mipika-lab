@@ -298,7 +298,7 @@ def priority_checkpoint(day,d,rows):
         # Publish verified exhibition data first, independently of AI availability.
         subprocess.run(['bash','scripts/publish-race-priority.sh',day],check=True)
         try:
-            ai=subprocess.run(['python','scripts/publish_integrated_ai.py'],timeout=25,check=False)
+            ai=subprocess.run(['python','scripts/publish_integrated_ai.py','--refresh-timeout','8','--budget','20'],timeout=25,check=False)
             if ai.returncode:
                 print("AI checkpoint failed; retry at next checkpoint",flush=True)
         except (subprocess.TimeoutExpired,OSError) as exc:
