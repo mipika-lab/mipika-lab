@@ -19,11 +19,12 @@ on:
     paths: ['scripts/publish_integrated_ai.py','scripts/test_exhibition_coverage.py','scripts/test_publish_integrated_ai.py','race-conditions.js','scripts/test_official_tide_display.cjs','race-detail.html','scripts/collect_race_conditions.py','scripts/collect_official_tide.py','scripts/collect_wakamatsu_tide.py','scripts/test_collect_wakamatsu_tide.py','scripts/test_collect_official_tide.py','scripts/parse_official_tide.py','.github/workflows/race-conditions.yml']
 permissions:
   contents: write
-concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('race-conditions-pr-{0}', github.event.pull_request.number) || 'official-race-data-publication' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   test:
+    # Validation must not wait behind or be replaced by scheduled writer jobs.
+    concurrency:
+      group: ${{ github.event_name == 'pull_request' && format('race-conditions-pr-{0}', github.event.pull_request.number) || format('race-conditions-validation-{0}', github.run_id) }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
@@ -48,6 +49,10 @@ jobs:
       - run: python scripts/test_measurement_ratings.py
       - run: python scripts/test_fetch_motor_cycles.py
   collect:
+    # Only the data-writing job shares the existing single-writer lock.
+    concurrency:
+      group: official-race-data-publication
+      cancel-in-progress: false
     needs: test
     if: always() && (needs.test.result == 'success' || needs.test.result == 'skipped') && github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success')) && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
     runs-on: ubuntu-latest
