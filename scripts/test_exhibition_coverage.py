@@ -133,7 +133,7 @@ class CoverageTest(unittest.TestCase):
         self.assertEqual([x[0] for x in calls.mock_calls],["report","publish","publish","publish"])
         self.assertEqual(calls.publish.call_args_list[0].args[0],["bash","scripts/publish-race-priority.sh",DAY])
         self.assertEqual(calls.publish.call_args_list[0].kwargs,{"check":True})
-        self.assertEqual(calls.publish.call_args_list[1].args[0],["python","scripts/publish_integrated_ai.py"])
+        self.assertEqual(calls.publish.call_args_list[1].args[0],["python","scripts/publish_integrated_ai.py","--refresh-timeout","8","--budget","20"])
         self.assertEqual(calls.publish.call_args_list[1].kwargs,{"timeout":25,"check":False})
         self.assertEqual(calls.publish.call_args_list[2].args[0],["bash","scripts/publish-race-priority.sh",DAY])
         self.assertEqual(calls.publish.call_args_list[2].kwargs,{"check":True})
