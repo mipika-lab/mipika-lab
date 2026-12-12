@@ -17,6 +17,14 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {venue: 13, race: 7, missing: '5'}
+          - {venue: 19, race: 4, missing: '2'}
+          - {venue: 19, race: 7, missing: '4,5'}
+          - {venue: 19, race: 8, missing: '6'}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,12 +32,18 @@ jobs:
           python-version: '3.12'
       - run: pip install beautifulsoup4==4.13.4
       - name: Verify historical official withdrawal evidence (read only)
+        env:
+          VENUE: ${{ matrix.venue }}
+          RACE: ${{ matrix.race }}
+          MISSING: ${{ matrix.missing }}
         run: |
           set -o pipefail
           PYTHONPATH=scripts python - <<'PY' | tee withdrawal-evidence.jsonl
           import json
           from collect_race_conditions import withdrawal_evidence
-          program=dict(date="2026-12-12",venue=13,race=7)
+          import os
+          program=dict(date="2026-12-12",venue=int(os.environ["VENUE"]),race=int(os.environ["RACE"]))
+          expected=list(map(int,os.environ["MISSING"].split(",")))
           import time
           evidence=None
           for attempt in range(1,4):
@@ -41,12 +55,12 @@ jobs:
                   time.sleep(3*attempt)
           print(json.dumps(dict(program=program,evidence=evidence),ensure_ascii=False))
           assert evidence is not None, "Official evidence unavailable or parser rejected"
-          assert evidence["lanes"] == [5], "Unexpected withdrawal lanes"
+          assert evidence["lanes"] == expected, f"Official withdrawal differs from observed missing exhibition: {evidence['lanes']} vs {expected}"
           assert evidence["source"] == "official_post_deadline"
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: withdrawal-evidence
+          name: withdrawal-evidence-${{ matrix.venue }}-${{ matrix.race }}
           path: withdrawal-evidence.jsonl
           retention-days: 3
