@@ -292,19 +292,37 @@ def report_coverage(day,d,rows):
     print("Exhibition coverage",json.dumps(coverage),flush=True)
     return coverage
 
-def priority_checkpoint(day,d,rows):
-    report_coverage(day,d,rows)
-    if os.environ.get('RACE_PRIORITY_CHECKPOINT')=='1':
-        # Publish verified exhibition data first, independently of AI availability.
-        subprocess.run(['bash','scripts/publish-race-priority.sh',day],check=True)
+class PriorityAI:
+    """One bounded worker; the collector alone owns git publication."""
+    def __init__(self):
+        self.pool=ThreadPoolExecutor(max_workers=1)
+        self.future=None
+
+    @staticmethod
+    def generate():
         try:
             ai=subprocess.run(['python','scripts/publish_integrated_ai.py','--refresh-timeout','8','--budget','20'],timeout=25,check=False)
             if ai.returncode:
                 print("AI checkpoint failed; retry at next checkpoint",flush=True)
         except (subprocess.TimeoutExpired,OSError) as exc:
             print("AI checkpoint unavailable; retry at next checkpoint",str(exc),flush=True)
-        # The AI script persists each completed prediction; publish even after a timeout.
+
+    def start(self):
+        if self.future is None or self.future.done():
+            if self.future is not None: self.future.result()
+            self.future=self.pool.submit(self.generate)
+
+    def finish(self):
+        self.pool.shutdown(wait=True)
+        if self.future is not None: self.future.result()
+
+
+def priority_checkpoint(day,d,rows,worker):
+    report_coverage(day,d,rows)
+    if os.environ.get('RACE_PRIORITY_CHECKPOINT')=='1':
+        # Only the collector runs git commands; AI writes atomic JSON snapshots.
         subprocess.run(['bash','scripts/publish-race-priority.sh',day],check=True)
+        worker.start()
 
 
 def main():
@@ -323,6 +341,17 @@ def main():
         if r["status"]=="cancelled":continue
         w=prev.get((r["venue"],r["race"]),{}).get("water_weather")
         if w:r["water_weather"]=w
+    worker=PriorityAI()
+    try:
+        collect_rounds(day,d,rows,worker)
+    finally:
+        worker.finish()
+    if os.environ.get('RACE_PRIORITY_CHECKPOINT')=='1':
+        subprocess.run(['bash','scripts/publish-race-priority.sh',day],check=True)
+    finish_conditions(day,d,rows,dest)
+
+
+def collect_rounds(day,d,rows,worker):
     # Bounded thirty-second retry rounds within the scheduled job; never backdate data.
     start=time.monotonic()
     for round_no in range(8):
@@ -331,7 +360,7 @@ def main():
         targets=[r for r in targets if exhibition_status(r,day,now)!='complete']
         print("Exhibition targets",round_no,len(targets),[(r["venue"],r["race"],r["deadline"]) for r in targets],flush=True)
         with ThreadPoolExecutor(max_workers=6) as pool:list(pool.map(lambda r:collect(r,day,include_original=False),targets))
-        priority_checkpoint(day,d,rows)
+        priority_checkpoint(day,d,rows,worker)
         if not targets and not any(r["status"]!="cancelled" and dt.datetime.fromisoformat(day+"T"+r["deadline"]+":00+09:00")>now for r in rows):break
         if round_no<7:
             remaining=start+(round_no+1)*30-time.monotonic()
@@ -340,7 +369,10 @@ def main():
     now=dt.datetime.now(JST)
     targets=select_targets(rows,day,now,weather=True)
     with ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(lambda r:collect(r,day),targets))
-    priority_checkpoint(day,d,rows)
+    priority_checkpoint(day,d,rows,worker)
+    
+
+def finish_conditions(day,d,rows,dest):
     now=dt.datetime.now(JST)
     latest={}
     missing_early=[]
