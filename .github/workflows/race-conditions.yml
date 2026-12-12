@@ -19,6 +19,7 @@ on:
     paths: ['scripts/publish_integrated_ai.py','scripts/test_exhibition_coverage.py','scripts/test_publish_integrated_ai.py','race-conditions.js','scripts/test_official_tide_display.cjs','race-detail.html','scripts/collect_race_conditions.py','scripts/collect_official_tide.py','scripts/collect_wakamatsu_tide.py','scripts/test_collect_wakamatsu_tide.py','scripts/test_collect_official_tide.py','scripts/parse_official_tide.py','.github/workflows/race-conditions.yml']
 permissions:
   contents: write
+  actions: read
 jobs:
   test:
     # Validation must not wait behind or be replaced by scheduled writer jobs.
@@ -53,8 +54,9 @@ jobs:
     concurrency:
       group: official-race-data-publication
       cancel-in-progress: false
+      queue: max
     needs: test
-    if: always() && (needs.test.result == 'success' || needs.test.result == 'skipped') && github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success')) && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+    if: always() && (needs.test.result == 'success' || needs.test.result == 'skipped') && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_run') && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success')) && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -76,7 +78,10 @@ jobs:
         id: freshness
         env:
           EVENT_NAME: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          # Skip obsolete queued automatic requests only when another collector recently published.
+          export RUN_CREATED_AT="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at 2>/dev/null || true)"
           python - <<'PY'
           import datetime as dt, json, os
           from pathlib import Path
@@ -87,7 +92,14 @@ jobs:
               try:
                   d=json.loads(Path(f"data/exhibition-coverage/{now:%Y%m%d}.json").read_text())
                   age=(now-dt.datetime.fromisoformat(d["observed_at"])).total_seconds()
-                  print("Previous coverage age seconds:", age) # Do not skip a new continuous session solely because the previous session was fresh.
+                  print("Previous coverage age seconds:", age)
+                  created=os.environ.get("RUN_CREATED_AT","")
+                  if created:
+                      queued_age=(now-dt.datetime.fromisoformat(created.replace("Z","+00:00"))).total_seconds()
+                      print("Automatic trigger age seconds:",queued_age)
+                      if queued_age>1200 and 0<=age<=600:
+                          skip=True
+                          print("Obsolete queued automatic request; recent coverage already published")
               except (OSError,ValueError,KeyError,TypeError):
                   pass
           print("Fresh scheduled snapshot:",skip)
