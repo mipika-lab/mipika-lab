@@ -5,6 +5,11 @@ on:
     paths:
       - 'scripts/probe_withdrawals_v2.py'
       - '.github/workflows/probe-withdrawals-v2.yml'
+  pull_request:
+    paths:
+      - 'scripts/collect_race_conditions.py'
+      - 'scripts/official_zero_odds_v2.py'
+      - '.github/workflows/probe-withdrawals-v2.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,17 +17,50 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {venue: 13, race: 7, missing: '5'}
+          - {venue: 19, race: 4, missing: '2'}
+          - {venue: 19, race: 7, missing: '4,5'}
+          - {venue: 19, race: 8, missing: '6'}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: |
+      - run: pip install beautifulsoup4==4.13.4
+      - name: Verify historical official withdrawal evidence (read only)
+        env:
+          VENUE: ${{ matrix.venue }}
+          RACE: ${{ matrix.race }}
+          MISSING: ${{ matrix.missing }}
+        run: |
           set -o pipefail
-          python scripts/probe_withdrawals_v2.py | tee withdrawal-evidence.jsonl
+          PYTHONPATH=scripts python - <<'PY' | tee withdrawal-evidence.jsonl
+          import json
+          from collect_race_conditions import withdrawal_evidence
+          import os
+          program=dict(date="2026-12-12",venue=int(os.environ["VENUE"]),race=int(os.environ["RACE"]))
+          expected=list(map(int,os.environ["MISSING"].split(",")))
+          import time
+          evidence=None
+          for attempt in range(1,4):
+              print("Historical withdrawal probe attempt",attempt,flush=True)
+              evidence=withdrawal_evidence(program,timeout=25)
+              if evidence is not None:
+                  break
+              if attempt<3:
+                  time.sleep(3*attempt)
+          print(json.dumps(dict(program=program,evidence=evidence),ensure_ascii=False))
+          assert evidence is not None, "Official evidence unavailable or parser rejected"
+          assert evidence["lanes"] == expected, f"Official withdrawal differs from observed missing exhibition: {evidence['lanes']} vs {expected}"
+          assert evidence["source"] == "official_post_deadline"
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: withdrawal-evidence
+          name: withdrawal-evidence-${{ matrix.venue }}-${{ matrix.race }}
           path: withdrawal-evidence.jsonl
           retention-days: 3

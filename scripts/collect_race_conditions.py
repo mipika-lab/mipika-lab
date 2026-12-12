@@ -78,20 +78,67 @@ def save_changed_snapshot(dest, payload, indent=None):
     tmp.replace(dest)
     return True
 
-def save_partial(day,v,n,url,observed,entries,source):
-    """Keep incomplete measurements separate from evaluation inputs."""
+def withdrawal_evidence(program,deadline=None,timeout=5):
+    """Read explicit official markers only, with bounded request and race identity."""
+    from official_zero_odds_v2 import parse_zero, confirmed_withdrawals
+    if deadline is not None and dt.datetime.now(JST)>=deadline:
+        return None
+    day,v,n=program["date"],program["venue"],program["race"]
+    url=f'https://www.boatrace.jp/owpc/pc/race/odds3t?hd={day.replace("-","")}&jcd={v:02d}&rno={n}'
+    try:
+        with urlopen(Request(url,headers={"User-Agent":"MipikaLabWeather/1.0"}),timeout=timeout) as res:
+            if res.geturl()!=url:raise ValueError("redirect")
+            html=res.read(2000001)
+        if len(html)>2000000:raise ValueError("large response")
+        observed=dt.datetime.now(JST)
+        if deadline is not None and observed>=deadline:return None
+        verify_race_identity(html,program)
+        values={}
+        parse_zero(html.decode("utf-8"),"odds3t",values)
+        lanes=confirmed_withdrawals(values["trifecta"])
+        if not lanes:return None
+        return dict(lanes=lanes,source_url=url,observed_at=observed.isoformat(),
+                    source="official_pre_race" if deadline is not None else "official_post_deadline")
+    except (OSError,ValueError,KeyError,TypeError) as exc:
+        print("Withdrawal evidence unavailable",v,n,str(exc),flush=True)
+        return None
+
+def save_partial(day,v,n,url,observed,entries,source,entry=None,withdrawal=None):
+    """Preserve measurement provenance and independent confirmed withdrawal evidence."""
     count=sum(e["exhibition_time"] is not None for e in entries)
     if not 0<count<6:return
     key=day.replace("-","")
     dest=Path(f"data/exhibition-partial/{key}/{v:02}-{n:02}.json")
     dest.parent.mkdir(parents=True,exist_ok=True)
-    if dest.exists():
+    payload=dict(schema_version=1,date=day,venue=v,race=n,source=source,source_url=url,observed_at=observed.isoformat(),entries=entries,entry=entry if entry is not None else dict(status="unverified",order=None,slow_count=None))
+    old=None
+    try:
+        candidate=json.loads(dest.read_text())
+        if (candidate.get("date"),candidate.get("venue"),candidate.get("race"))==(day,v,n):
+            old_count=sum(e["exhibition_time"] is not None for e in candidate["entries"])
+            old_stamp=dt.datetime.fromisoformat(candidate["observed_at"])
+            old=candidate
+            if old_count>count or old_stamp>observed or (old_count==count and candidate.get("source")=="official_pre_race" and source=="official_post_deadline"):
+                payload=dict(candidate)
+    except (OSError,ValueError,KeyError,TypeError,AttributeError):pass
+    # Evidence carries its own source and timestamp, independently of the
+    # selected exhibition snapshot. Failed requests never erase it.
+    def checked(evidence):
         try:
-            old=json.loads(dest.read_text())
-            if sum(e["exhibition_time"] is not None for e in old["entries"])>count:return
-            if old.get("source")=="official_pre_race" and source=="official_post_deadline" and sum(e["exhibition_time"] is not None for e in old["entries"])==count:return
-        except (OSError,ValueError,KeyError,TypeError):pass
-    payload=dict(schema_version=1,date=day,venue=v,race=n,source=source,source_url=url,observed_at=observed.isoformat(),entries=entries,entry=dict(status="unverified",order=None,slow_count=None))
+            lanes=evidence["lanes"]
+            stamp=dt.datetime.fromisoformat(evidence["observed_at"])
+            expected=f'https://www.boatrace.jp/owpc/pc/race/odds3t?hd={key}&jcd={v:02d}&rno={n}'
+            if (evidence["source_url"]==expected and evidence["source"] in ("official_pre_race","official_post_deadline")
+                and stamp.utcoffset() is not None and stamp>=dt.datetime.fromisoformat(day+"T00:00:00+09:00")
+                and stamp<=dt.datetime.now(JST) and isinstance(lanes,list) and 1<=len(lanes)<=3
+                and all(type(lane) is int and 1<=lane<=6 for lane in lanes) and len(set(lanes))==len(lanes)):
+                return stamp,evidence
+        except (ValueError,KeyError,TypeError,AttributeError):pass
+        return None
+    candidates=[x for x in (checked(old.get("withdrawal")) if old else None,checked(withdrawal)) if x is not None]
+    payload.pop("withdrawal",None)
+    if candidates:
+        payload["withdrawal"]=max(candidates,key=lambda x:x[0])[1]
     if save_changed_snapshot(dest,payload):
         print("Partial exhibition saved",v,n,count,flush=True)
 
@@ -131,7 +178,10 @@ def collect(row,day,include_original=True):
                 entries=parse(html,p,allow_partial=True)
                 if dt.datetime.now(JST)>=deadline:raise ValueError("deadline passed")
                 if any(e["exhibition_time"] is None for e in entries):
-                    save_partial(day,v,n,url,now,entries,"official_pre_race")
+                    save_partial(day,v,n,url,now,entries,"official_pre_race",parse_start_order(html,allow_partial=True))
+                    evidence=withdrawal_evidence(p,deadline)
+                    if evidence is not None:
+                        save_partial(day,v,n,url,now,entries,"official_pre_race",parse_start_order(html,allow_partial=True),evidence)
                     raise ValueError("partial exhibition; complete snapshot unavailable")
                 dest=Path(f"data/exhibition/{day.replace('-','')}/{v:02}-{n:02}.json")
                 dest.parent.mkdir(parents=True,exist_ok=True)
@@ -218,7 +268,11 @@ def recover_missed(row,day):
         verify_race_identity(html,p)
         entries=parse(html,p,allow_partial=True)
         if any(e["exhibition_time"] is None for e in entries):
-            save_partial(day,v,n,url,dt.datetime.now(JST),entries,"official_post_deadline")
+            observed=dt.datetime.now(JST)
+            save_partial(day,v,n,url,observed,entries,"official_post_deadline",parse_start_order(html,allow_partial=True))
+            evidence=withdrawal_evidence(p,timeout=20)
+            if evidence is not None:
+                save_partial(day,v,n,url,observed,entries,"official_post_deadline",parse_start_order(html,allow_partial=True),evidence)
             return
         entry=parse_start_order(html)
         if not valid_order(entry):raise ValueError('entry unverified')
@@ -292,19 +346,37 @@ def report_coverage(day,d,rows):
     print("Exhibition coverage",json.dumps(coverage),flush=True)
     return coverage
 
-def priority_checkpoint(day,d,rows):
-    report_coverage(day,d,rows)
-    if os.environ.get('RACE_PRIORITY_CHECKPOINT')=='1':
-        # Publish verified exhibition data first, independently of AI availability.
-        subprocess.run(['bash','scripts/publish-race-priority.sh',day],check=True)
+class PriorityAI:
+    """One bounded worker; the collector alone owns git publication."""
+    def __init__(self):
+        self.pool=ThreadPoolExecutor(max_workers=1)
+        self.future=None
+
+    @staticmethod
+    def generate():
         try:
-            ai=subprocess.run(['python','scripts/publish_integrated_ai.py'],timeout=25,check=False)
+            ai=subprocess.run(['python','scripts/publish_integrated_ai.py','--refresh-timeout','8','--budget','20'],timeout=25,check=False)
             if ai.returncode:
                 print("AI checkpoint failed; retry at next checkpoint",flush=True)
         except (subprocess.TimeoutExpired,OSError) as exc:
             print("AI checkpoint unavailable; retry at next checkpoint",str(exc),flush=True)
-        # The AI script persists each completed prediction; publish even after a timeout.
+
+    def start(self):
+        if self.future is None or self.future.done():
+            if self.future is not None: self.future.result()
+            self.future=self.pool.submit(self.generate)
+
+    def finish(self):
+        self.pool.shutdown(wait=True)
+        if self.future is not None: self.future.result()
+
+
+def priority_checkpoint(day,d,rows,worker):
+    report_coverage(day,d,rows)
+    if os.environ.get('RACE_PRIORITY_CHECKPOINT')=='1':
+        # Only the collector runs git commands; AI writes atomic JSON snapshots.
         subprocess.run(['bash','scripts/publish-race-priority.sh',day],check=True)
+        worker.start()
 
 
 def main():
@@ -323,6 +395,17 @@ def main():
         if r["status"]=="cancelled":continue
         w=prev.get((r["venue"],r["race"]),{}).get("water_weather")
         if w:r["water_weather"]=w
+    worker=PriorityAI()
+    try:
+        collect_rounds(day,d,rows,worker)
+    finally:
+        worker.finish()
+    if os.environ.get('RACE_PRIORITY_CHECKPOINT')=='1':
+        subprocess.run(['bash','scripts/publish-race-priority.sh',day],check=True)
+    finish_conditions(day,d,rows,dest)
+
+
+def collect_rounds(day,d,rows,worker):
     # Bounded thirty-second retry rounds within the scheduled job; never backdate data.
     start=time.monotonic()
     for round_no in range(8):
@@ -331,7 +414,7 @@ def main():
         targets=[r for r in targets if exhibition_status(r,day,now)!='complete']
         print("Exhibition targets",round_no,len(targets),[(r["venue"],r["race"],r["deadline"]) for r in targets],flush=True)
         with ThreadPoolExecutor(max_workers=6) as pool:list(pool.map(lambda r:collect(r,day,include_original=False),targets))
-        priority_checkpoint(day,d,rows)
+        priority_checkpoint(day,d,rows,worker)
         if not targets and not any(r["status"]!="cancelled" and dt.datetime.fromisoformat(day+"T"+r["deadline"]+":00+09:00")>now for r in rows):break
         if round_no<7:
             remaining=start+(round_no+1)*30-time.monotonic()
@@ -340,7 +423,10 @@ def main():
     now=dt.datetime.now(JST)
     targets=select_targets(rows,day,now,weather=True)
     with ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(lambda r:collect(r,day),targets))
-    priority_checkpoint(day,d,rows)
+    priority_checkpoint(day,d,rows,worker)
+    
+
+def finish_conditions(day,d,rows,dest):
     now=dt.datetime.now(JST)
     latest={}
     missing_early=[]

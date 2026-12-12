@@ -2,6 +2,8 @@ name: AI training foundation checks
 on:
   push:
     paths:
+      - 'scripts/publish_integrated_ai.py'
+      - 'scripts/test_publish_integrated_ai.py'
       - 'scripts/build_ai_training_rows.py'
       - 'scripts/test_build_ai_training_rows.py'
       - '.github/workflows/ai-training-checks.yml'
@@ -21,6 +23,13 @@ on:
       - 'scripts/batch_live_ai_predictions.py'
       - 'scripts/run_ai_public_pipeline.py'
       - 'scripts/test_run_ai_public_pipeline.py'
+  pull_request:
+    paths:
+      - 'scripts/publish_integrated_ai.py'
+      - 'scripts/test_publish_integrated_ai.py'
+      - 'scripts/run_live_ai_prediction.py'
+      - 'scripts/test_run_ai_public_pipeline.py'
+      - '.github/workflows/ai-training-checks.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -43,3 +52,4 @@ jobs:
           python -m unittest discover -s scripts -p 'test_private_ai_performance.py' -v
           python -m unittest discover -s scripts -p 'test_build_live_ai_features.py' -v
           python -m unittest discover -s scripts -p 'test_run_ai_public_pipeline.py' -v
+          python -m unittest discover -s scripts -p 'test_publish_integrated_ai.py' -v

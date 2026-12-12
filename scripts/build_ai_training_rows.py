@@ -78,14 +78,19 @@ def build_rows(cards, min_history=0, window_days=365, motor_cycle_starts=None):
                 })
 
 
-def load_cards(root):
-    for path in sorted(root.glob("????????/??-??.json")):
-        try:
-            card = json.loads(path.read_text(encoding="utf-8"))
-            if path.parent.name == card.get("date", "").replace("-", ""):
-                yield card
-        except (ValueError, OSError, TypeError):
-            continue
+def load_cards(root, start_date=None, end_date=None):
+    # Filter directory dates BEFORE opening JSON; end_date is exclusive.
+    for directory in sorted(root.glob("????????")):
+        if not directory.is_dir(): continue
+        if start_date is not None and directory.name < start_date.replace("-", ""): continue
+        if end_date is not None and directory.name >= end_date.replace("-", ""): continue
+        for path in sorted(directory.glob("??-??.json")):
+            try:
+                card = json.loads(path.read_text(encoding="utf-8"))
+                if path.parent.name == card.get("date", "").replace("-", ""):
+                    yield card
+            except (ValueError, OSError, TypeError):
+                continue
 
 
 def main():

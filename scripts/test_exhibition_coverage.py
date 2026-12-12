@@ -129,23 +129,73 @@ class CoverageTest(unittest.TestCase):
         from unittest.mock import Mock
         calls=Mock()
         with patch.object(c,"report_coverage",calls.report), patch.object(c.subprocess,"run",calls.publish), patch.dict(os.environ,{"RACE_PRIORITY_CHECKPOINT":"1"}):
-            c.priority_checkpoint(DAY,{},[])
-        self.assertEqual([x[0] for x in calls.mock_calls],["report","publish","publish","publish"])
-        self.assertEqual(calls.publish.call_args_list[0].args[0],["bash","scripts/publish-race-priority.sh",DAY])
-        self.assertEqual(calls.publish.call_args_list[0].kwargs,{"check":True})
-        self.assertEqual(calls.publish.call_args_list[1].args[0],["python","scripts/publish_integrated_ai.py"])
-        self.assertEqual(calls.publish.call_args_list[1].kwargs,{"timeout":25,"check":False})
-        self.assertEqual(calls.publish.call_args_list[2].args[0],["bash","scripts/publish-race-priority.sh",DAY])
-        self.assertEqual(calls.publish.call_args_list[2].kwargs,{"check":True})
-    def test_ai_checkpoint_timeout_does_not_block_exhibition(self):
-        with patch.object(c,"report_coverage"), patch.object(c.subprocess,"run",side_effect=[None,c.subprocess.TimeoutExpired("ai",25),None]) as run, patch.dict(os.environ,{"RACE_PRIORITY_CHECKPOINT":"1"}):
-            c.priority_checkpoint(DAY,{},[])
-        self.assertEqual(run.call_count,3)
-        self.assertEqual(run.call_args_list[0].args[0],["bash","scripts/publish-race-priority.sh",DAY])
-        self.assertEqual(run.call_args_list[2].args[0],["bash","scripts/publish-race-priority.sh",DAY])
+            c.priority_checkpoint(DAY,{},[],calls.worker)
+        self.assertEqual([x[0] for x in calls.mock_calls],["report","publish","worker.start"])
+        calls.publish.assert_called_once_with(["bash","scripts/publish-race-priority.sh",DAY],check=True)
+
+    def test_ai_worker_does_not_block_or_duplicate(self):
+        from threading import Event
+        entered=Event()
+        release=Event()
+        worker=c.PriorityAI()
+        def slow():
+            entered.set()
+            if not release.wait(5): raise AssertionError("AI worker not released")
+        try:
+            with patch.object(worker,"generate",side_effect=slow) as generate:
+                worker.start()
+                self.assertTrue(entered.wait(2))
+                original=worker.future
+                worker.start()
+                self.assertIs(worker.future,original)
+                self.assertFalse(original.done())
+                self.assertEqual(generate.call_count,1)
+        finally:
+            release.set()
+            worker.finish()
+
+    def test_ai_worker_timeout_is_handled(self):
+        with patch.object(c.subprocess,"run",side_effect=c.subprocess.TimeoutExpired("ai",25)) as run:
+            c.PriorityAI.generate()
+        run.assert_called_once_with(["python","scripts/publish_integrated_ai.py","--refresh-timeout","8","--budget","20"],timeout=25,check=False)
+
     def test_priority_checkpoint_without_workflow_does_not_publish(self):
+        from unittest.mock import Mock
+        worker=Mock()
         with patch.object(c,"report_coverage") as report, patch.object(c.subprocess,"run") as publish, patch.dict(os.environ,{"RACE_PRIORITY_CHECKPOINT":"0"}):
-            c.priority_checkpoint(DAY,{},[])
+            c.priority_checkpoint(DAY,{},[],worker)
         report.assert_called_once()
         publish.assert_not_called()
+        worker.start.assert_not_called()
+    def test_partial_withdrawal_evidence_survives_failed_refresh_and_recovery(self):
+        previous=os.getcwd()
+        with tempfile.TemporaryDirectory() as temp:
+            try:
+                os.chdir(temp)
+                entries=[dict(lane=i,exhibition_time=None if i in (4,5) else 6.7) for i in range(1,7)]
+                dest=Path("data/exhibition-partial/20261202/19-07.json")
+                url="https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20261202&jcd=19&rno=7"
+                evidence=dict(lanes=[4,5],source="official_pre_race",source_url="https://www.boatrace.jp/owpc/pc/race/odds3t?hd=20261202&jcd=19&rno=7",observed_at=NOW.isoformat())
+                entry=dict(status="partial_order",order=[1,2,3,6],st_by_lane={"1":".12"})
+                c.save_partial(DAY,19,7,url,NOW,entries,"official_pre_race",entry,evidence)
+                self.assertEqual(json.loads(dest.read_text())["withdrawal"],evidence)
+                c.save_partial(DAY,19,7,url,NOW+dt.timedelta(seconds=10),entries,"official_pre_race",entry)
+                self.assertEqual(json.loads(dest.read_text())["withdrawal"],evidence)
+                c.save_partial(DAY,19,7,url,NOW+dt.timedelta(hours=1),entries,"official_post_deadline",entry)
+                before=json.loads(dest.read_text())
+                self.assertEqual(before["source"],"official_pre_race")
+                recovered=dict(evidence,source="official_post_deadline",observed_at=(NOW+dt.timedelta(hours=1)).isoformat())
+                c.save_partial(DAY,19,7,url,NOW+dt.timedelta(hours=1),entries,"official_post_deadline",entry,recovered)
+                after=json.loads(dest.read_text())
+                self.assertEqual(after["source"],before["source"])
+                self.assertEqual(after["observed_at"],before["observed_at"])
+                self.assertEqual(after["withdrawal"],recovered)
+                wrong=dict(recovered,source_url=evidence["source_url"].replace("rno=7","rno=8"),observed_at=(NOW+dt.timedelta(hours=2)).isoformat())
+                c.save_partial(DAY,19,7,url,NOW+dt.timedelta(hours=2),entries,"official_post_deadline",entry,wrong)
+                self.assertEqual(json.loads(dest.read_text())["withdrawal"],recovered)
+                c.save_partial(DAY,19,7,url,NOW,entries,"official_pre_race",entry,evidence)
+                self.assertEqual(json.loads(dest.read_text())["withdrawal"],recovered)
+            finally:
+                os.chdir(previous)
+
 if __name__=="__main__":unittest.main()

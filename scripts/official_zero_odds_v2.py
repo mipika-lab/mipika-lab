@@ -173,3 +173,23 @@ def build_supplement(missing,evidence):
                 entry.update(status='numeric',lower=lo,upper=hi)
             result.setdefault(kind,{})[key]=entry
     return result
+
+
+def confirmed_withdrawals(values):
+    """Require a complete trifecta matrix and consistent explicit withdrawal markers.
+    Zero or blank values alone are never evidence of withdrawal.
+    """
+    from itertools import permutations
+    boats=set("123456")
+    expected={"-".join(p) for p in permutations(sorted(boats),3)}
+    if set(values)!=expected:
+        raise ValueError("Incomplete withdrawal evidence")
+    marked={k for k,v in values.items() if v=="欠場"}
+    if not marked:
+        return []
+    withdrawn={b for b in boats if all(k in marked for k in expected if b in k.split("-"))}
+    if not withdrawn or len(boats-withdrawn)<3:
+        raise ValueError("Ambiguous withdrawal evidence")
+    if marked!={k for k in expected if withdrawn.intersection(k.split("-"))}:
+        raise ValueError("Inconsistent withdrawal evidence")
+    return sorted(map(int,withdrawn))

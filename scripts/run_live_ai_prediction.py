@@ -1,27 +1,20 @@
 """One-shot live prediction from saved official pre-deadline exhibition data."""
 import argparse
-import collections
 import datetime as dt
 import json
 import os
 import tempfile
 from pathlib import Path
-from build_ai_training_rows import load_cards,eligible
-from build_live_ai_features import features
+from build_ai_training_rows import load_cards
+from build_live_ai_features import features,HistoryIndex
 from create_ai_prediction import generate,JST
 
 def prepare_history(day,results_root,cycles_path):
     start=(day-dt.timedelta(days=365)).isoformat()
-    cards=[c for c in load_cards(results_root) if start<=c["date"]<day.isoformat()]
+    cards=load_cards(results_root,start_date=start,end_date=day.isoformat())
     cycles=json.loads(cycles_path.read_text()) if cycles_path.exists() else {}
-    starts=collections.Counter()
-    wins=collections.Counter()
-    for card in cards:
-        if not eligible(card):continue
-        for e in card["entries"]:
-            starts[e["lane"]]+=1
-            wins[e["lane"]]+=int(e["finish"]==1)
-    return cards,cycles,wins,starts
+    index=HistoryIndex(day,cards)
+    return index,cycles,index.wins,index.starts
 
 def run(program_path,snapshot_path,results_root,cycles_path,output_root,now,verified_deadline=None,history_context=None):
     program=json.loads(program_path.read_text())
@@ -30,8 +23,10 @@ def run(program_path,snapshot_path,results_root,cycles_path,output_root,now,veri
     if now.astimezone(JST).date()!=day:raise ValueError("Only today's live races allowed")
     if verified_deadline is not None:
         if not isinstance(verified_deadline,str): raise ValueError("Verified deadline must be HH:MM")
+        # The integrated caller validates the current official deadline feed.
+        # Published program times may be superseded by an official schedule change.
         if program.get("deadline") is not None and program["deadline"]!=verified_deadline:
-            raise ValueError("Program and verified deadline disagree")
+            print("Official deadline updated", program["venue"], program["race"], program["deadline"], verified_deadline, flush=True)
         deadline_text=verified_deadline
     else:
         deadline_text=program["deadline"]

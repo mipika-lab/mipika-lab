@@ -58,6 +58,54 @@ class ExhibitionTest(unittest.TestCase):
         html=self.html.replace('</span></td></tr>','</span></td><td>.12</td></tr>').replace('>6</span></td><td>.12','>6</span></td><td>F.03')
         result=parse_start_order(html)
         self.assertEqual(result["st_by_lane"],{str(i):"F.03" if i==6 else ".12" for i in range(1,7)})
+    def test_partial_order_preserves_st_without_declaring_withdrawal(self):
+        html=self.html.replace('</span></td></tr>','</span></td><td>.12</td></tr>')
+        html=re.sub(r'<tr><td><span class="table1_boatImage1Number">5</span></td><td>\.12</td></tr>','',html)
+        self.assertEqual(parse_start_order(html)["status"],"unverified")
+        result=parse_start_order(html,allow_partial=True)
+        self.assertEqual(result["status"],"partial_order")
+        self.assertEqual(result["order"],[1,6,2,3,4])
+        self.assertEqual(result["missing_lanes"],[5])
+        self.assertEqual(result["st_by_lane"],{str(i):".12" for i in (1,2,3,4,6)})
+        self.assertNotIn("withdrawn_lanes",result)
+
+    def test_partial_duplicate_lane_rejected(self):
+        html=self.html.replace('>6</span>','>1</span>')
+        self.assertEqual(parse_start_order(html,allow_partial=True)["status"],"unverified")
+
+    def test_official_withdrawal_matrix_all_venues(self):
+        from itertools import permutations
+        from official_zero_odds_v2 import confirmed_withdrawals
+        for venue in range(1,25):
+            for lane in range(1,7):
+                with self.subTest(venue=venue,lane=lane):
+                    values={"-".join(p):"欠場" if str(lane) in p else "12.3"
+                            for p in permutations("123456",3)}
+                    self.assertEqual(confirmed_withdrawals(values),[lane])
+                    self.assertEqual(confirmed_withdrawals(dict.fromkeys(values,"0.0")),[])
+                    self.assertEqual(confirmed_withdrawals(dict.fromkeys(values,"")),[])
+                    incomplete=dict(values)
+                    incomplete.pop(next(iter(incomplete)))
+                    with self.assertRaises(ValueError):
+                        confirmed_withdrawals(incomplete)
+                    inconsistent=dict(values)
+                    inconsistent[next(k for k,v in values.items() if v=="欠場")]=""
+                    with self.assertRaises(ValueError):
+                        confirmed_withdrawals(inconsistent)
+
+    def test_multiple_withdrawals_all_venues(self):
+        from itertools import combinations, permutations
+        from official_zero_odds_v2 import confirmed_withdrawals
+        keys=list(permutations("123456",3))
+        for venue in range(1,25):
+            for count in range(4):
+                for lanes in combinations("123456",count):
+                    with self.subTest(venue=venue,withdrawn=lanes):
+                        values={"-".join(p):"欠場" if set(lanes).intersection(p) else "12.3" for p in keys}
+                        self.assertEqual(confirmed_withdrawals(values),list(map(int,lanes)))
+        with self.assertRaises(ValueError):
+            confirmed_withdrawals({"-".join(p):"欠場" for p in keys})
+
     def test_unknown_order(self):
         self.assertEqual(parse_start_order("<html></html>")["status"],"unverified")
 

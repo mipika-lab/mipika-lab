@@ -1,5 +1,7 @@
 """Append verified pre-deadline predictions from shared exhibition snapshots."""
+import argparse
 import datetime as dt
+import time
 import json
 import subprocess
 from pathlib import Path
@@ -7,7 +9,43 @@ from run_live_ai_prediction import run, prepare_history
 from publish_ai_predictions import build
 from create_ai_prediction import JST
 
-def main():
+def refresh_deadlines(day, load_deadlines, now, refresh_timeout):
+    """Fail closed if a verified deadline feed cannot be refreshed within budget."""
+    try:
+        data,checked=load_deadlines()
+        if data["date"]==day and checked.tzinfo is not None and 0<=(now-checked).total_seconds()<=300:
+            return data,checked
+    except (OSError,ValueError,KeyError,TypeError):
+        pass
+    try:
+        subprocess.run(["python","scripts/collect_deadlines.py","--date",day,"--max-age-seconds","60"],check=True,timeout=refresh_timeout)
+        data,checked=load_deadlines()
+        now=dt.datetime.now(JST)
+        if data["date"]==day and checked.tzinfo is not None and 0<=(now-checked).total_seconds()<=300:
+            return data,checked
+    except (subprocess.SubprocessError,OSError,ValueError,KeyError,TypeError) as exc:
+        print("AI deadline refresh unavailable",str(exc),flush=True)
+    return None
+
+def newer_partial_blocks(snapshot, partial):
+    """Fail closed when a newer incomplete observation supersedes full exhibition."""
+    if not partial.exists():
+        return False
+    try:
+        full=json.loads(snapshot.read_text())
+        other=json.loads(partial.read_text())
+        if any(full[k]!=other[k] for k in ("date","venue","race")):
+            return True
+        if other.get("source")!="official_pre_race":
+            return True
+        if other.get("withdrawal"):
+            return True
+        return dt.datetime.fromisoformat(other["observed_at"])>=dt.datetime.fromisoformat(full["observed_at"])
+    except (OSError,ValueError,KeyError,TypeError):
+        return True
+
+def main(refresh_timeout=60, budget=None):
+    started=time.monotonic()
     now=dt.datetime.now(JST)
     day=now.date().isoformat()
     key=now.strftime("%Y%m%d")
@@ -15,13 +53,12 @@ def main():
         data=json.loads(Path(f"data/deadlines/{key}.json").read_text())
         stamp=dt.datetime.fromisoformat(data["collected_at"])
         return data,stamp
-    deadlines,checked=load_deadlines()
-    if deadlines["date"]!=day or not 0<=(now-checked).total_seconds()<=300:
-        subprocess.run(["python","scripts/collect_deadlines.py","--date",day,"--max-age-seconds","60"],check=True,timeout=60)
-        deadlines,checked=load_deadlines()
-        now=dt.datetime.now(JST)
-        if deadlines["date"]!=day or not 0<=(now-checked).total_seconds()<=300:
-            raise ValueError("Stale deadline data after refresh")
+    verified=refresh_deadlines(day,load_deadlines,now,refresh_timeout)
+    if verified is None:
+        print("AI checkpoint skipped: deadline feed unavailable or stale",flush=True)
+        return
+    deadlines,checked=verified
+    now=dt.datetime.now(JST)
     public=Path(f"data/ai-predictions/{key}.json")
     old=json.loads(public.read_text()) if public.exists() else {"date":day,"predictions":[]}
     if old["date"]!=day: raise ValueError("Feed date mismatch")
@@ -50,6 +87,9 @@ def main():
     history_context=None
     cycles=Path('config/motor-cycles-reviewed-20261202.json')
     for snapshot in snapshots:
+        if budget is not None and time.monotonic()-started>=budget:
+            print("AI checkpoint budget reached; resume next checkpoint",flush=True)
+            break
         v,n=map(int,snapshot.stem.split("-"))
         if (v,n) in items: continue
         info=deadlines["venues"].get(str(v),{})
@@ -71,6 +111,11 @@ def main():
                 counts["past_deadline"]+=1
                 print("AI skipped",snapshot.name,"deadline passed",flush=True)
                 continue
+            partial=Path(f"data/exhibition-partial/{key}")/snapshot.name
+            if newer_partial_blocks(snapshot,partial):
+                counts["unverified"]+=1
+                print("AI skipped",snapshot.name,"partial or withdrawal evidence",flush=True)
+                continue
             if not (private/key/snapshot.name).exists():
                 if history_context is None:
                     history_context=prepare_history(now.date(),results,cycles)
@@ -81,11 +126,18 @@ def main():
                 if now>=dt.datetime.combine(now.date(),dt.time.fromisoformat(deadline),JST):
                     counts["past_deadline"]+=1
                     continue
+                if newer_partial_blocks(snapshot,partial):
+                    counts["unverified"]+=1
+                    continue
                 created=run(Path(f"data/programs/{key}")/snapshot.name,snapshot,results,cycles,private,now,verified_deadline=deadline,history_context=history_context)
                 if dt.datetime.now(JST)>=dt.datetime.combine(now.date(),dt.time.fromisoformat(deadline),JST):
                     created.unlink(missing_ok=True)
                     counts["past_deadline"]+=1
                     print("AI skipped",snapshot.name,"generation completed after deadline",flush=True)
+                    continue
+                if newer_partial_blocks(snapshot,partial):
+                    created.unlink(missing_ok=True)
+                    counts["unverified"]+=1
                     continue
                 counts["generated"]+=1
                 flush_feed()
@@ -95,4 +147,11 @@ def main():
     flush_feed()
     print("AI generation summary:",json.dumps(dict(counts,total=len(items))))
 
-if __name__=="__main__": main()
+if __name__=="__main__":
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--refresh-timeout",type=float,default=60)
+    parser.add_argument("--budget",type=float,default=None)
+    args=parser.parse_args()
+    if args.refresh_timeout<=0 or (args.budget is not None and not 0<args.refresh_timeout<args.budget):
+        parser.error("refresh timeout must be positive and shorter than the checkpoint budget")
+    main(args.refresh_timeout,args.budget)
