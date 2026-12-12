@@ -78,7 +78,7 @@ def save_changed_snapshot(dest, payload, indent=None):
     tmp.replace(dest)
     return True
 
-def withdrawal_evidence(program,deadline=None):
+def withdrawal_evidence(program,deadline=None,timeout=5):
     """Read explicit official markers only, with bounded request and race identity."""
     from official_zero_odds_v2 import parse_zero, confirmed_withdrawals
     if deadline is not None and dt.datetime.now(JST)>=deadline:
@@ -86,7 +86,7 @@ def withdrawal_evidence(program,deadline=None):
     day,v,n=program["date"],program["venue"],program["race"]
     url=f'https://www.boatrace.jp/owpc/pc/race/odds3t?hd={day.replace("-","")}&jcd={v:02d}&rno={n}'
     try:
-        with urlopen(Request(url,headers={"User-Agent":"MipikaLabWeather/1.0"}),timeout=5) as res:
+        with urlopen(Request(url,headers={"User-Agent":"MipikaLabWeather/1.0"}),timeout=timeout) as res:
             if res.geturl()!=url:raise ValueError("redirect")
             html=res.read(2000001)
         if len(html)>2000000:raise ValueError("large response")
