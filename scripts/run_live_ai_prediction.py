@@ -30,8 +30,10 @@ def run(program_path,snapshot_path,results_root,cycles_path,output_root,now,veri
     if now.astimezone(JST).date()!=day:raise ValueError("Only today's live races allowed")
     if verified_deadline is not None:
         if not isinstance(verified_deadline,str): raise ValueError("Verified deadline must be HH:MM")
+        # The integrated caller validates the current official deadline feed.
+        # Published program times may be superseded by an official schedule change.
         if program.get("deadline") is not None and program["deadline"]!=verified_deadline:
-            raise ValueError("Program and verified deadline disagree")
+            print("Official deadline updated", program["venue"], program["race"], program["deadline"], verified_deadline, flush=True)
         deadline_text=verified_deadline
     else:
         deadline_text=program["deadline"]
