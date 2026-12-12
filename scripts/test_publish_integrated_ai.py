@@ -37,4 +37,32 @@ class DeadlineRefreshTests(unittest.TestCase):
                     clock.now.return_value=self.now
                     self.assertIsNone(refresh_deadlines(self.day,load,self.now,8))
 
+class PartialGuardTests(unittest.TestCase):
+    def test_guard_all_venues(self):
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from publish_integrated_ai import newer_partial_blocks
+        with TemporaryDirectory() as directory:
+            full=Path(directory)/"full.json"
+            partial=Path(directory)/"partial.json"
+            for venue in range(1,25):
+                base=dict(date="2026-12-12",venue=venue,race=7,source="official_pre_race",observed_at="2026-12-12T13:10:00+09:00")
+                full.write_text(json.dumps(base))
+                partial.unlink(missing_ok=True)
+                self.assertFalse(newer_partial_blocks(full,partial))
+                for changes,expected in [
+                    (dict(observed_at="2026-12-12T13:09:00+09:00"),False),
+                    ({},True),
+                    (dict(observed_at="2026-12-12T13:11:00+09:00"),True),
+                    (dict(observed_at="2026-12-12T13:09:00+09:00",withdrawal={"lanes":[5]}),True),
+                    (dict(venue=venue%24+1),True),
+                    (dict(source="official_post_deadline"),True),
+                    (dict(observed_at="invalid"),True)]:
+                    with self.subTest(venue=venue,changes=changes):
+                        partial.write_text(json.dumps(dict(base,**changes)))
+                        self.assertEqual(newer_partial_blocks(full,partial),expected)
+                partial.write_text("{")
+                self.assertTrue(newer_partial_blocks(full,partial))
+
 if __name__=="__main__":unittest.main()
