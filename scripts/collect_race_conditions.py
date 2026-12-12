@@ -104,20 +104,41 @@ def withdrawal_evidence(program,deadline=None,timeout=5):
         return None
 
 def save_partial(day,v,n,url,observed,entries,source,entry=None,withdrawal=None):
-    """Keep incomplete measurements separate from evaluation inputs."""
+    """Preserve measurement provenance and independent confirmed withdrawal evidence."""
     count=sum(e["exhibition_time"] is not None for e in entries)
     if not 0<count<6:return
     key=day.replace("-","")
     dest=Path(f"data/exhibition-partial/{key}/{v:02}-{n:02}.json")
     dest.parent.mkdir(parents=True,exist_ok=True)
-    if dest.exists():
-        try:
-            old=json.loads(dest.read_text())
-            if sum(e["exhibition_time"] is not None for e in old["entries"])>count:return
-            if old.get("source")=="official_pre_race" and source=="official_post_deadline" and sum(e["exhibition_time"] is not None for e in old["entries"])==count:return
-        except (OSError,ValueError,KeyError,TypeError):pass
     payload=dict(schema_version=1,date=day,venue=v,race=n,source=source,source_url=url,observed_at=observed.isoformat(),entries=entries,entry=entry if entry is not None else dict(status="unverified",order=None,slow_count=None))
-    if withdrawal is not None:payload["withdrawal"]=withdrawal
+    old=None
+    try:
+        candidate=json.loads(dest.read_text())
+        if (candidate.get("date"),candidate.get("venue"),candidate.get("race"))==(day,v,n):
+            old_count=sum(e["exhibition_time"] is not None for e in candidate["entries"])
+            old_stamp=dt.datetime.fromisoformat(candidate["observed_at"])
+            old=candidate
+            if old_count>count or old_stamp>observed or (old_count==count and candidate.get("source")=="official_pre_race" and source=="official_post_deadline"):
+                payload=dict(candidate)
+    except (OSError,ValueError,KeyError,TypeError,AttributeError):pass
+    # Evidence carries its own source and timestamp, independently of the
+    # selected exhibition snapshot. Failed requests never erase it.
+    def checked(evidence):
+        try:
+            lanes=evidence["lanes"]
+            stamp=dt.datetime.fromisoformat(evidence["observed_at"])
+            expected=f'https://www.boatrace.jp/owpc/pc/race/odds3t?hd={key}&jcd={v:02d}&rno={n}'
+            if (evidence["source_url"]==expected and evidence["source"] in ("official_pre_race","official_post_deadline")
+                and stamp.utcoffset() is not None and stamp>=dt.datetime.fromisoformat(day+"T00:00:00+09:00")
+                and stamp<=dt.datetime.now(JST) and isinstance(lanes,list) and 1<=len(lanes)<=3
+                and all(type(lane) is int and 1<=lane<=6 for lane in lanes) and len(set(lanes))==len(lanes)):
+                return stamp,evidence
+        except (ValueError,KeyError,TypeError,AttributeError):pass
+        return None
+    candidates=[x for x in (checked(old.get("withdrawal")) if old else None,checked(withdrawal)) if x is not None]
+    payload.pop("withdrawal",None)
+    if candidates:
+        payload["withdrawal"]=max(candidates,key=lambda x:x[0])[1]
     if save_changed_snapshot(dest,payload):
         print("Partial exhibition saved",v,n,count,flush=True)
 
@@ -247,7 +268,11 @@ def recover_missed(row,day):
         verify_race_identity(html,p)
         entries=parse(html,p,allow_partial=True)
         if any(e["exhibition_time"] is None for e in entries):
-            save_partial(day,v,n,url,dt.datetime.now(JST),entries,"official_post_deadline",parse_start_order(html,allow_partial=True))
+            observed=dt.datetime.now(JST)
+            save_partial(day,v,n,url,observed,entries,"official_post_deadline",parse_start_order(html,allow_partial=True))
+            evidence=withdrawal_evidence(p,timeout=20)
+            if evidence is not None:
+                save_partial(day,v,n,url,observed,entries,"official_post_deadline",parse_start_order(html,allow_partial=True),evidence)
             return
         entry=parse_start_order(html)
         if not valid_order(entry):raise ValueError('entry unverified')
