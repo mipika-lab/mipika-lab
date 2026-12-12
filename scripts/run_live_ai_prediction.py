@@ -10,7 +10,20 @@ from build_ai_training_rows import load_cards,eligible
 from build_live_ai_features import features
 from create_ai_prediction import generate,JST
 
-def run(program_path,snapshot_path,results_root,cycles_path,output_root,now,verified_deadline=None):
+def prepare_history(day,results_root,cycles_path):
+    start=(day-dt.timedelta(days=365)).isoformat()
+    cards=[c for c in load_cards(results_root) if start<=c["date"]<day.isoformat()]
+    cycles=json.loads(cycles_path.read_text()) if cycles_path.exists() else {}
+    starts=collections.Counter()
+    wins=collections.Counter()
+    for card in cards:
+        if not eligible(card):continue
+        for e in card["entries"]:
+            starts[e["lane"]]+=1
+            wins[e["lane"]]+=int(e["finish"]==1)
+    return cards,cycles,wins,starts
+
+def run(program_path,snapshot_path,results_root,cycles_path,output_root,now,verified_deadline=None,history_context=None):
     program=json.loads(program_path.read_text())
     snapshot=json.loads(snapshot_path.read_text())
     day=dt.date.fromisoformat(program["date"])
@@ -29,17 +42,8 @@ def run(program_path,snapshot_path,results_root,cycles_path,output_root,now,veri
         raise ValueError("Snapshot observation is future-dated or outside target day")
     if snapshot.get("source")!="official_pre_race":
         raise ValueError("Unverified exhibition source")
-    start=(day-dt.timedelta(days=365)).isoformat()
-    cards=[c for c in load_cards(results_root) if start<=c["date"]<program["date"]]
-    cycles=json.loads(cycles_path.read_text()) if cycles_path.exists() else {}
+    cards,cycles,wins,starts=history_context if history_context is not None else prepare_history(day,results_root,cycles_path)
     rows=features(program,cards,cycles)
-    starts=collections.Counter()
-    wins=collections.Counter()
-    for card in cards:
-        if not eligible(card):continue
-        for e in card["entries"]:
-            starts[e["lane"]]+=1
-            wins[e["lane"]]+=int(e["finish"]==1)
     result=generate(program,snapshot,rows,wins,starts,deadline)
     dest=output_root/day.strftime("%Y%m%d")/f'{program["venue"]:02}-{program["race"]:02}.json'
     dest.parent.mkdir(parents=True,exist_ok=True)
