@@ -56,7 +56,7 @@ jobs:
       cancel-in-progress: false
       queue: max
     needs: test
-    if: always() && (needs.test.result == 'success' || needs.test.result == 'skipped') && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_run') && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success')) && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+    if: ${{ !cancelled() && (needs.test.result == 'success' || needs.test.result == 'skipped') && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_run') && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success')) && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
