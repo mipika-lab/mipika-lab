@@ -152,9 +152,31 @@ jobs:
             echo "Cycle started: $(TZ=Asia/Tokyo date -Iseconds)"
             collected=false
             for attempt in 1 2 3; do
-              if python scripts/collect_deadlines.py --date "$day" --max-age-seconds 300 && [[ "$(TZ=Asia/Tokyo date +%F)" == "$day" ]] && python scripts/collect_race_conditions.py; then
-                collected=true
-                break
+              if python -u scripts/collect_deadlines.py --date "$day" --max-age-seconds 300 && [[ "$(TZ=Asia/Tokyo date +%F)" == "$day" ]]; then
+                if [[ "$PUBLICATION_APPROVED" == true ]]; then
+                  git add -- "data/deadlines/$key.json"
+                  if ! git diff --cached --quiet; then
+                    git commit -m "Publish deadline checkpoint $day"
+                    deadline_published=false
+                    for push_attempt in 1 2 3 4 5; do
+                      if ! git pull --rebase --autostash origin main; then
+                        git rebase --abort || true
+                        echo "::error::Deadline checkpoint conflict; refusing unsafe overwrite"
+                        exit 1
+                      fi
+                      if git push origin HEAD:main; then deadline_published=true; break; fi
+                      sleep "$((push_attempt * 2))"
+                    done
+                    if [[ "$deadline_published" != true ]]; then
+                      echo "::error::Deadline checkpoint publication failed"
+                      exit 1
+                    fi
+                  fi
+                fi
+                if [[ "$(TZ=Asia/Tokyo date +%F)" == "$day" ]] && python -u scripts/collect_race_conditions.py; then
+                  collected=true
+                  break
+                fi
               fi
               echo "::warning::Collection attempt $attempt failed"
               if (( attempt < 3 )); then
