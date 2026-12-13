@@ -1,0 +1,34 @@
+name: Recover stuck collector
+on:
+  workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
+jobs:
+  stop-old-collector:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Force cancel only the stuck collector
+        shell: bash
+        run: |
+          set -euo pipefail
+          target=49038208334
+          endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$target"
+          status=$(gh api "$endpoint" --jq .status)
+          if [[ "$status" == completed ]]; then
+            echo 'Old collector already completed'
+            exit 0
+          fi
+          gh api --method POST "$endpoint/force-cancel" --silent
+          echo 'Force cancellation accepted'
+          for attempt in {1..15}; do
+            status=$(gh api "$endpoint" --jq .status)
+            echo "Old collector status: $status"
+            if [[ "$status" == completed ]]; then exit 0; fi
+            sleep 10
+          done
+          echo 'Cancellation not yet confirmed' >&2
+          exit 1
