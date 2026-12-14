@@ -16,7 +16,7 @@ on:
     types: [completed]
     branches: [main]
   pull_request:
-    paths: ['scripts/publish_integrated_ai.py','scripts/test_exhibition_coverage.py','scripts/test_publish_integrated_ai.py','scripts/collect_deadlines.py','scripts/test_deadline_budget.py','race-conditions.js','scripts/test_official_tide_display.cjs','race-detail.html','scripts/collect_race_conditions.py','scripts/collect_official_tide.py','scripts/collect_wakamatsu_tide.py','scripts/test_collect_wakamatsu_tide.py','scripts/test_collect_official_tide.py','scripts/parse_official_tide.py','.github/workflows/race-conditions.yml']
+    paths: ['scripts/publish_integrated_ai.py','scripts/test_exhibition_coverage.py','scripts/test_publish_integrated_ai.py','scripts/collect_live_results.py','scripts/test_live_result_cycle.py','scripts/collect_deadlines.py','scripts/test_deadline_budget.py','race-conditions.js','scripts/test_official_tide_display.cjs','race-detail.html','scripts/collect_race_conditions.py','scripts/collect_official_tide.py','scripts/collect_wakamatsu_tide.py','scripts/test_collect_wakamatsu_tide.py','scripts/test_collect_official_tide.py','scripts/parse_official_tide.py','.github/workflows/race-conditions.yml']
 permissions:
   contents: write
   actions: read
@@ -46,6 +46,7 @@ jobs:
       - run: python -m unittest discover -s scripts -p "test_publish_integrated_ai.py" -v
       - run: bash -n scripts/publish-race-priority.sh
       - run: python scripts/test_deadline_budget.py
+      - run: python scripts/test_live_result_cycle.py
       - run: python scripts/test_exhibition.py
       - run: python scripts/test_exhibition_weather_bridge.py
       - run: python scripts/test_exhibition_coverage.py
@@ -188,7 +189,7 @@ jobs:
                 timeout --kill-after=10 180 bash scripts/publish-race-priority.sh "$day"
               fi
               rm -rf .local/public-preview/data/shared-result-outputs/"$key"
-              if timeout 180 python scripts/collect_live_results.py "$day" --programs data/programs --due-only; then
+              if timeout 180 python scripts/collect_live_results.py "$day" --programs data/programs --due-only --defer-unconfirmed; then
                 timeout 120 python scripts/build_shared_result_outputs.py "$day" --programs data/programs --public-preview .local/public-preview || echo "::warning::Shared results unavailable"
               fi
               if [[ "$(TZ=Asia/Tokyo date +%F)" != "$day" ]]; then break; fi
