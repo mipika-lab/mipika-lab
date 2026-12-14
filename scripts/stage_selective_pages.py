@@ -15,11 +15,11 @@ def stage(root,as_of,days):
     source=root/"data"/"analysis"
     dest=root/"data"/"analysis-selective"
     if not source.is_dir() or dest.exists():raise ValueError("invalid staging root")
-    earliest=as_of-dt.timedelta(days=days-1)
+    earliest=as_of-dt.timedelta(days=days-1) if days else dt.date.min
     paths=[]
     for p in sorted(source.glob("[0-9]"*8+"/??-??.json")):
         day=dt.date.fromisoformat(p.parent.name)
-        if earliest<=day<=as_of+dt.timedelta(days=1):paths.append(p)
+        if not days or earliest<=day<=as_of+dt.timedelta(days=1):paths.append(p)
     if not paths:return {"files":0,"bytes":0,"legacy_retained":True}
     with tempfile.TemporaryDirectory(dir=root/"data",prefix=".selective-") as temp:
         target=Path(temp)/"output"
@@ -53,7 +53,7 @@ def stage(root,as_of,days):
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("root",type=Path)
-    p.add_argument("--days",type=int,default=2,choices=range(1,8))
+    p.add_argument("--days",type=int,default=2,choices=range(0,8))
     p.add_argument("--as-of",type=dt.date.fromisoformat,default=dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date())
     p.add_argument("--report",type=Path,required=True)
     a=p.parse_args()

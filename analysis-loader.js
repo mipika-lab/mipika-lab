@@ -30,10 +30,11 @@ function valid(doc,ctx){
 }
 async function read(ctx,opt={}){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(ctx.date)||!Number.isInteger(ctx.venue)||ctx.venue<1||ctx.venue>24||!Number.isInteger(ctx.race)||ctx.race<1||ctx.race>12)throw Error("invalid race");
+ const prefix=opt.prefix==="\u002e\u002e/"?"../":"./";
  const suffix=ctx.date.replaceAll("-","")+"/"+String(ctx.venue).padStart(2,"0")+"-"+String(ctx.race).padStart(2,"0")+".json";
  if(opt.enabled){
    try{
-     const base="./data/analysis-selective/";
+     const base=prefix+"data/analysis-selective/";
      const packed=await json(base+suffix,{cache:"no-store",signal:AbortSignal.timeout(5000)});
      if(!isObject(packed)||!Array.isArray(packed.entries)||packed.entries.length!==6)throw Error("invalid packed analysis");
      const entries=await Promise.all(packed.entries.map(async pair=>{
@@ -48,7 +49,7 @@ async function read(ctx,opt={}){
      return valid({...packed,entries},ctx);
    }catch(e){if(opt.onFallback)opt.onFallback(e);}
  }
- return valid(await json("./data/analysis/"+suffix,{cache:"no-store"}),ctx);
+ return valid(await json(prefix+"data/analysis/"+suffix,{cache:"no-store"}),ctx);
 }
 root.MipikaAnalysis={read,enabled:()=>new URLSearchParams(root.location.search).get("analysis_preview")==="1"};
 })(globalThis);
