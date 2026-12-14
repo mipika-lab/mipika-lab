@@ -1,0 +1,25 @@
+name: Analysis shard comparison
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/compare_analysis_shards.py'
+      - '.github/workflows/analysis-shard-comparison.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: python scripts/compare_analysis_shards.py data/analysis "$RUNNER_TEMP/shards.json"
+      - run: git diff --exit-code
+      - uses: actions/upload-artifact@v5
+        with:
+          name: shard-comparison
+          path: ${{ runner.temp }}/shards.json
+          if-no-files-found: error
+          retention-days: 7
