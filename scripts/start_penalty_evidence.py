@@ -22,6 +22,20 @@ def pending_counts(registration, target, evidence):
             return {'F': None, 'L': None}
     return result
 
+def preserve_verified_pending(entries, previous, target, venue, race):
+    """Retain dated verified counts on refresh, never treat missing evidence as zero."""
+    if (previous.get("date"),previous.get("venue"),previous.get("race"))!=(target,venue,race):
+        return entries
+    for reg, counts in entries.items():
+        old=previous.get("entries",{}).get(reg,{})
+        for kind in ("F","L"):
+            prior=old.get(kind,{})
+            value=prior.get("pending")
+            if (counts[kind]["pending"] is None and type(value) is int and value>=0
+                and prior.get("current")==counts[kind]["current"]):
+                counts[kind]["pending"]=value
+    return entries
+
 def attach(entries, target, evidence):
     for registration, counts in entries.items():
         pending = pending_counts(registration, target, evidence)
@@ -39,4 +53,10 @@ if __name__ == '__main__':
     assert pending_counts('9999', day, e) == {'F': None, 'L': None}
     e['1234']['incidents'].append(incident('prior-term-L', 'pending', 'L'))
     assert pending_counts('1234', day, e) == {'F': 1, 'L': 1}
+    old={'date':day,'venue':13,'race':1,'entries':{'1234':{'F':{'current':2,'pending':1},'L':{'current':0,'pending':0}}}}
+    fresh=lambda: {'1234':{'F':{'current':2,'pending':None},'L':{'current':0,'pending':None}}}
+    assert preserve_verified_pending(fresh(),old,day,13,1)['1234']['F']['pending']==1
+    assert preserve_verified_pending(fresh(),old,'2026-12-04',13,1)['1234']['F']['pending'] is None
+    changed=fresh();changed['1234']['F']['current']=3
+    assert preserve_verified_pending(changed,old,day,13,1)['1234']['F']['pending'] is None
     print('Synthetic reconciliation checks passed')

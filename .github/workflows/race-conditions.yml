@@ -16,7 +16,7 @@ on:
     types: [completed]
     branches: [main]
   pull_request:
-    paths: ['scripts/accumulate_fl_incidents.py','scripts/publish_integrated_ai.py','scripts/test_exhibition_coverage.py','scripts/test_publish_integrated_ai.py','scripts/collect_live_results.py','scripts/test_live_result_cycle.py','scripts/collect_deadlines.py','scripts/test_deadline_budget.py','race-conditions.js','scripts/test_official_tide_display.cjs','race-detail.html','scripts/collect_race_conditions.py','scripts/collect_official_tide.py','scripts/collect_wakamatsu_tide.py','scripts/test_collect_wakamatsu_tide.py','scripts/test_collect_official_tide.py','scripts/parse_official_tide.py','.github/workflows/race-conditions.yml']
+    paths: ['scripts/start_penalty_evidence.py','scripts/collect_start_penalties.py','scripts/accumulate_fl_incidents.py','scripts/publish_integrated_ai.py','scripts/test_exhibition_coverage.py','scripts/test_publish_integrated_ai.py','scripts/collect_live_results.py','scripts/test_live_result_cycle.py','scripts/collect_deadlines.py','scripts/test_deadline_budget.py','race-conditions.js','scripts/test_official_tide_display.cjs','race-detail.html','scripts/collect_race_conditions.py','scripts/collect_official_tide.py','scripts/collect_wakamatsu_tide.py','scripts/test_collect_wakamatsu_tide.py','scripts/test_collect_official_tide.py','scripts/parse_official_tide.py','.github/workflows/race-conditions.yml']
 permissions:
   contents: write
   actions: read
@@ -48,6 +48,9 @@ jobs:
       - run: python scripts/test_deadline_budget.py
       - run: python scripts/test_live_result_cycle.py
       - run: python scripts/accumulate_fl_incidents.py --self-test
+      - run: python scripts/start_penalty_evidence.py
+      - run: python scripts/test_fl_classification.py
+      - run: python scripts/apply_start_penalty_evidence.py --self-test
       - run: python scripts/test_exhibition.py
       - run: python scripts/test_exhibition_weather_bridge.py
       - run: python scripts/test_exhibition_coverage.py
