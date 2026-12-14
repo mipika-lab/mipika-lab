@@ -1,0 +1,51 @@
+name: Targeted official FL history diagnostics
+on:
+  pull_request:
+    paths:
+      - 'scripts/collect_targeted_fl_history.py'
+      - 'scripts/test_targeted_fl_history.py'
+      - '.github/workflows/targeted-fl-history.yml'
+  workflow_dispatch:
+    inputs:
+      start:
+        description: First completed date (YYYY-MM-DD)
+        required: true
+        type: string
+      end:
+        description: Last completed date (max 31 days)
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/test_targeted_fl_history.py
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+        with:
+          name: official-fl-period-diagnostics
+          run-id: 49226779876
+          github-token: ${{ github.token }}
+          path: .local/fl-period-diagnostics
+      - name: Read bounded official completed-date archives
+        if: github.event_name == 'workflow_dispatch' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+        env:
+          START: ${{ inputs.start }}
+          END: ${{ inputs.end }}
+        run: |
+          python scripts/collect_targeted_fl_history.py --start "$START" --end "$END" --periods .local/fl-period-diagnostics --output .local/fl-history/report.json --allow-download
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name == 'workflow_dispatch'
+        with:
+          name: targeted-fl-history
+          path: .local/fl-history/
+          retention-days: 3
+          if-no-files-found: ignore
