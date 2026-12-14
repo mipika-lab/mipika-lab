@@ -1,0 +1,35 @@
+name: Nationwide FL source audit
+on:
+  pull_request:
+    paths:
+      - 'scripts/audit_fl_sources.py'
+      - 'scripts/test_audit_fl_sources.py'
+      - '.github/workflows/nationwide-fl-source-audit.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_fl_sources.py'
+      - '.github/workflows/nationwide-fl-source-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install beautifulsoup4==4.13.4
+      - run: python scripts/test_audit_fl_sources.py
+      - name: Audit all 24 candidate venue indexes
+        if: github.event_name != 'pull_request' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+        run: python scripts/audit_fl_sources.py --output .local/fl-source-audit/report.json
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name != 'pull_request'
+        with:
+          name: nationwide-fl-source-audit
+          path: .local/fl-source-audit/
+          retention-days: 7
