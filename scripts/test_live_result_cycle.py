@@ -39,6 +39,14 @@ class LiveCycleTest(unittest.TestCase):
                     with patch.object(sys,"argv",args),patch.object(live,"collect",side_effect=response) as collect:
                         live.main()
                         self.assertEqual(collect.call_count,3)
+                    Path(f"data/deadlines/{key}.json").write_text(json.dumps(dict(date=day,collected_at=(fixed-dt.timedelta(minutes=8)).isoformat(),venues={"1":dict(status="parsed",races={"1":"11:40","2":"11:50"})})))
+                    with patch.object(sys,"argv",args+["--defer-unconfirmed","--cycle-snapshot"]),patch.object(live,"collect",return_value="collected") as collect:
+                        live.main()
+                        self.assertEqual(collect.call_count,1)
+                        self.assertEqual(collect.call_args.args[0].name,"01-01.json")
+                    with patch.object(sys,"argv",args),patch.object(live,"collect") as collect:
+                        with self.assertRaises(SystemExit): live.main()
+                        collect.assert_not_called()
             finally:
                 os.chdir(old)
 
