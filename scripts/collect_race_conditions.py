@@ -327,6 +327,9 @@ def report_coverage(day,d,rows):
         c=coverage[str(k)]
         c["recovered_races"]=[int(n) for n,state in c["races"].items() if state=="missed" and Path(f"data/exhibition-recovered/{key}/{k:02}-{int(n):02}.json").is_file()]
         c["recovered"]=len(c["recovered_races"])
+        # Preserve historical pre-race misses while exposing outstanding gaps.
+        c["unresolved_missed_races"]=[int(n) for n,state in c["races"].items() if state=="missed" and int(n) not in c["recovered_races"]]
+        c["unresolved_missed"]=len(c["unresolved_missed_races"])
         c["partial_races"]=[int(n) for n,state in c["races"].items() if state in ("missed","pending") and int(n) not in c["recovered_races"] and Path(f"data/exhibition-partial/{key}/{k:02}-{int(n):02}.json").is_file()]
     report=Path(f"data/exhibition-coverage/{key}.json")
     report.parent.mkdir(parents=True,exist_ok=True)
