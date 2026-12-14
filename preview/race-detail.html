@@ -110,7 +110,7 @@ async function refreshExhibition(){
 }
 async function attachAnalysis(entries){
  const a=await window.MipikaAnalysis.read({date,venue,race,entries},{enabled:window.MipikaAnalysis.enabled(),prefix:"../"});
- if(a.schema_version!==1||a.date!==date||a.venue!==venue||a.race!==race||a.history_end_exclusive!==date||typeof a.history_start!=="string"||a.history_start>=date||a.course_basis!=="scheduled_lane_not_actual_entry"||!Number.isInteger(a.available_result_days)||a.available_result_days<0||!Array.isArray(a.entries)||a.entries.length!==6||new Set(a.entries.map(x=>x.lane)).size!==6)throw Error("invalid analysis");
+ if(a.schema_version!==1||a.date!==date||a.venue!==venue||a.race!==race||a.history_end_exclusive!==date||typeof a.history_start!=="string"||a.history_start>=date||!["actual_result_course","scheduled_lane_not_actual_entry"].includes(a.course_basis)||!Number.isInteger(a.available_result_days)||a.available_result_days<0||!Array.isArray(a.entries)||a.entries.length!==6||new Set(a.entries.map(x=>x.lane)).size!==6)throw Error("invalid analysis");
  const merged=mergeAnalysis(entries,a);programEntries=entries;analysisData=a;
  draw(merged);drawAIRating(merged);ratingEntries=merged;showEntry();refreshExhibition();
  el("status").textContent+="｜独自集計 "+a.history_start+"〜"+date+"（当日除外・保存結果 "+a.available_result_days+"日分）";
