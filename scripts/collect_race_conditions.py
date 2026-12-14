@@ -387,7 +387,7 @@ def report_coverage(day,d,rows):
         previous=json.loads(report.read_text())
         previous_time=dt.datetime.fromisoformat(previous["observed_at"])
         age=(now-previous_time).total_seconds()
-        unchanged=(0 <= age < 900 and
+        unchanged=(0 <= age < 600 and
                    {k:v for k,v in previous.items() if k!="observed_at"} ==
                    {k:v for k,v in snapshot.items() if k!="observed_at"})
     except (OSError,ValueError,KeyError,TypeError,AttributeError):
@@ -464,7 +464,7 @@ def collect_rounds(day,d,rows,worker):
     for round_no in range(8):
         now=dt.datetime.now(JST)
         targets=select_targets(rows,day,now,weather=False)
-        targets=[r for r in targets if exhibition_status(r,day,now)!='complete']
+        targets=[r for r in targets if exhibition_status(r,day,now)!='complete' and not withdrawal_complete(r,day,now)]
         print("Exhibition targets",round_no,len(targets),[(r["venue"],r["race"],r["deadline"]) for r in targets],flush=True)
         with ThreadPoolExecutor(max_workers=6) as pool:list(pool.map(lambda r:collect(r,day,include_original=False),targets))
         priority_checkpoint(day,d,rows,worker)
@@ -496,10 +496,12 @@ def finish_conditions(day,d,rows,dest):
     with ThreadPoolExecutor(max_workers=4) as pool:
         list(pool.map(lambda r:collect_result_weather(r,day),weather_targets.values()))
     fill_weather_from_prior(rows,day,now)
-    recover_and_report(day,d,rows)
+    coverage=recover_and_report(day,d,rows)
+    # Prioritize today's outstanding races over yesterday's historical gaps.
+    today_unresolved=any(v['unresolved_missed'] for v in coverage.values())
     yesterday=(dt.date.fromisoformat(day)-dt.timedelta(days=1)).isoformat()
     previous=Path(f"data/deadlines/{yesterday.replace('-','')}.json")
-    if previous.is_file():
+    if previous.is_file() and not today_unresolved:
         try:
             past=json.loads(previous.read_text())
             if past.get("date")==yesterday:
