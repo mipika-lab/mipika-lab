@@ -53,7 +53,9 @@ jobs:
           git diff --name-only -z | python -c 'import sys,re; paths=sys.stdin.buffer.read().split(bytes([0])); assert all(re.fullmatch(rb"data/(analysis|programs|exhibition|results)/[0-9]{8}/[^/]+[.]json", p) for p in paths if p)'
           git config user.name "mipika-lab automation"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- data/analysis data/programs data/exhibition data/results
+          # Only stage tracked modifications, after the path allowlist check above.
+          git add -u -- data/
+          git diff --cached --quiet && exit 0
           git commit -m "Compact verified historical race JSON"
           branch="historical-compaction-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           gh auth setup-git
