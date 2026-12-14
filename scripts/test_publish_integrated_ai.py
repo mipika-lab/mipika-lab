@@ -111,4 +111,37 @@ class NoPendingRefreshTests(unittest.TestCase):
             finally:
                 os.chdir(previous)
 
+class NewPredictionCycleTests(unittest.TestCase):
+    def test_real_new_prediction_and_immutable_existing_feed(self):
+        import os,json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from collections import Counter
+        import publish_integrated_ai as ai
+        previous=Path.cwd()
+        fixed=dt.datetime(2026,12,14,12,tzinfo=JST)
+        day="2026-12-14"
+        with TemporaryDirectory() as temp:
+            try:
+                os.chdir(temp)
+                entries=[dict(lane=i,registration=str(5000+i),motor_number=i) for i in range(1,7)]
+                def put(path,data):
+                    p=Path(path);p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(data))
+                put("data/programs/20261214/01-01.json",dict(date=day,venue=1,race=1,deadline="12:30",entries=entries))
+                put("data/exhibition/20261214/01-01.json",dict(date=day,venue=1,race=1,source="official_pre_race",observed_at=day+"T11:55:00+09:00",entries=[dict(e,exhibition_time=6.7) for e in entries]))
+                put("data/deadlines/20261214.json",dict(date=day,collected_at=fixed.isoformat(),venues={"1":dict(status="parsed",races={"1":"12:30"},cancelled_races=[])}))
+                with patch.object(ai.dt,"datetime",wraps=dt.datetime) as clock,patch.object(ai,"prepare_history",return_value=([],{},Counter(),Counter())):
+                    clock.now.return_value=fixed
+                    ai.main(1,75,False)
+                    public=Path("data/ai-predictions/20261214.json")
+                    self.assertTrue(public.exists())
+                    first=public.read_bytes()
+                    rows=json.loads(first)["predictions"]
+                    self.assertEqual(len(rows),1)
+                    self.assertEqual(len(set(rows[0]["main"]+rows[0]["upset"])),10)
+                    ai.main(1,75,False)
+                    self.assertEqual(public.read_bytes(),first)
+            finally:
+                os.chdir(previous)
+
 if __name__=="__main__":unittest.main()
