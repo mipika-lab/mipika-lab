@@ -10,7 +10,7 @@ on:
     branches: [main]
     paths: ['.github/workflows/race-conditions.yml', 'scripts/publish-race-priority.sh', 'scripts/collect_race_conditions.py', 'scripts/publish_integrated_ai.py', 'scripts/collect_deadlines.py', 'scripts/test_exhibition_coverage.py']
   schedule:
-    - cron: '7,22,37,52 0-14,22-23 * * *' # JST daytime recovery checkpoints
+    - cron: '3,13,23,33,43,53 0-14,22-23 * * *' # JST 07:03–23:53; window guard below
   workflow_run:
     workflows: [Daily program build]
     types: [completed]
@@ -57,7 +57,7 @@ jobs:
     needs: test
     if: ${{ !cancelled() && (needs.test.result == 'success' || needs.test.result == 'skipped') && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_run') && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success')) && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 360 || 20 }}
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 360 || 18 }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -118,13 +118,15 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           while true; do
             cycle=$SECONDS
-            git pull --rebase --autostash origin main
+            timeout --kill-after=10 90 git pull --rebase --autostash origin main
             day=$(TZ=Asia/Tokyo date +%F)
             if [[ "$day" != "$session_day" ]]; then break; fi
             key=${day//-/}
             echo "Cycle started: $(TZ=Asia/Tokyo date -Iseconds)"
             collected=false
-            for attempt in 1 2 3; do
+            attempts=3
+            if (( minutes == 0 )); then attempts=1; fi
+            for ((attempt=1; attempt<=attempts; attempt++)); do
               if timeout 120 python -u scripts/collect_deadlines.py --date "$day" --max-age-seconds 300 && [[ "$(TZ=Asia/Tokyo date +%F)" == "$day" ]]; then
                 if [[ "$PUBLICATION_APPROVED" == true ]]; then
                   git add -- "data/deadlines/$key.json"
@@ -132,12 +134,12 @@ jobs:
                     git commit -m "Publish deadline checkpoint $day"
                     deadline_published=false
                     for push_attempt in 1 2 3 4 5; do
-                      if ! git pull --rebase --autostash origin main; then
+                      if ! timeout --kill-after=10 90 git pull --rebase --autostash origin main; then
                         git rebase --abort || true
                         echo "::error::Deadline checkpoint conflict; refusing unsafe overwrite"
                         exit 1
                       fi
-                      if git push origin HEAD:main; then deadline_published=true; break; fi
+                      if timeout --kill-after=10 90 git push origin HEAD:main; then deadline_published=true; break; fi
                       sleep "$((push_attempt * 2))"
                     done
                     if [[ "$deadline_published" != true ]]; then
@@ -152,7 +154,7 @@ jobs:
                 fi
               fi
               echo "::warning::Collection attempt $attempt failed"
-              if (( attempt < 3 )); then
+              if (( attempt < attempts )); then
                 sleep $((attempt * 30))
               fi
               if [[ "$(TZ=Asia/Tokyo date +%F)" != "$day" ]]; then
@@ -166,6 +168,14 @@ jobs:
             fi
             if [ "$collected" = true ]; then
               mkdir -p "data/exhibition/$key"
+              # Publish weather and all completed exhibition checkpoints before optional AI/results work.
+              if [[ "$PUBLICATION_APPROVED" == true ]]; then
+                git add -- "data/race-conditions/$key.json" "data/exhibition-coverage/$key.json"
+                for dir in data/exhibition-recovered data/exhibition-equipment; do
+                  if [[ -d "$dir" ]]; then git add -- "$dir"; fi
+                done
+                timeout --kill-after=10 180 bash scripts/publish-race-priority.sh "$day"
+              fi
               # Final catch-up only; the collector's bounded checkpoints publish urgent predictions first.
               if ! timeout 180 python scripts/publish_integrated_ai.py; then
                 echo "::warning::AI prediction unavailable; continuing exhibition publication"
@@ -194,12 +204,12 @@ jobs:
                   git commit -m "Update race weather and reference tide"
                   published=false
                   for attempt in 1 2 3 4 5; do
-                    if ! git pull --rebase --autostash origin main; then
+                    if ! timeout --kill-after=10 90 git pull --rebase --autostash origin main; then
                       git rebase --abort || true
                       echo "::error::Conflicting race data; refusing unsafe overwrite"
                       exit 1
                     fi
-                    if git push origin HEAD:main; then published=true; break; fi
+                    if timeout --kill-after=10 90 git push origin HEAD:main; then published=true; break; fi
                     sleep "$((attempt * 2))"
                   done
                   if [ "$published" != true ]; then echo "::error::Publication retries exhausted"; exit 1; fi
@@ -213,10 +223,6 @@ jobs:
               if (( minutes == 0 )); then exit 1; fi
               git reset --hard HEAD
               git clean -fd -- data/race-conditions/ data/exhibition-coverage/ data/deadlines/ data/exhibition/ data/exhibition-recovered/ data/exhibition-partial/ data/entry-alerts/
-            fi
-            if [[ "$TRIGGER_EVENT" == schedule || "$TRIGGER_EVENT" == workflow_run ]]; then
-              : # Keep collecting results and qualification until the session boundary.
-                :
             fi
             if (( minutes == 0 || SECONDS >= end )); then break; fi
             hour=$(TZ=Asia/Tokyo date +%H)
