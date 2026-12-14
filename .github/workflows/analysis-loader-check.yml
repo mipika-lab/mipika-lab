@@ -1,0 +1,21 @@
+name: Analysis loader checks
+on:
+  pull_request:
+    paths:
+      - 'analysis-loader.js'
+      - 'race-detail.html'
+      - 'motor-detail.html'
+      - 'scripts/test_analysis_loader.cjs'
+      - '.github/workflows/analysis-loader-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - run: node scripts/test_analysis_loader.cjs
