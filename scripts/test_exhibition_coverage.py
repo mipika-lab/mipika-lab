@@ -148,9 +148,24 @@ class CoverageTest(unittest.TestCase):
                     c.report_coverage(DAY,data,[])
                     changed=report.read_bytes()
                     self.assertNotEqual(first,changed)
-                    clock.now.return_value=NOW+dt.timedelta(minutes=16)
+                    clock.now.return_value=NOW+dt.timedelta(minutes=10)
                     c.report_coverage(DAY,data,[])
                     self.assertNotEqual(changed,report.read_bytes())
+            finally:
+                os.chdir(previous)
+    def test_today_recovery_precedes_yesterday(self):
+        from unittest.mock import Mock
+        with tempfile.TemporaryDirectory() as temp:
+            previous=os.getcwd()
+            try:
+                os.chdir(temp)
+                past=Path("data/deadlines/20261201.json")
+                past.parent.mkdir(parents=True)
+                past.write_text(json.dumps({"date":"2026-12-01","venues":{}}))
+                dest=Path("data/race-conditions/20261202.json")
+                with patch.object(c,"recover_and_report",return_value={"18":{"unresolved_missed":1}}) as recovery, patch.object(c,"attach_tides",side_effect=lambda x:x), patch.object(c,"attach_official",side_effect=lambda x:x):
+                    c.finish_conditions(DAY,{"venues":{}},[],dest)
+                    recovery.assert_called_once_with(DAY,{"venues":{}},[])
             finally:
                 os.chdir(previous)
     def test_snapshot_ignores_only_timestamp(self):
