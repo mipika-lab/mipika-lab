@@ -453,9 +453,19 @@ def finish_conditions(day,d,rows,dest):
                 recover_and_report(yesterday,past,schedule_rows(past),limit=8)
         except (OSError,ValueError,KeyError,TypeError) as exc:
             print("Previous day recovery unavailable",str(exc),flush=True)
-    out=attach_tides(dict(schema_version=1,date=day,races=rows))
-    out=attach_official(out)
+    # Persist verified weather before optional tide enrichment, so a failed source cannot erase it.
+    out=dict(schema_version=1,date=day,races=rows)
     dest.parent.mkdir(parents=True,exist_ok=True)
-    dest.write_text(json.dumps(out,ensure_ascii=False,indent=2)+"\n")
+    try:
+        out=attach_tides(out)
+    except Exception as exc:
+        print("Reference tide unavailable",type(exc).__name__,str(exc),flush=True)
+    try:
+        out=attach_official(out)
+    except Exception as exc:
+        print("Official tide unavailable",type(exc).__name__,str(exc),flush=True)
+    tmp=dest.with_suffix('.tmp')
+    tmp.write_text(json.dumps(out,ensure_ascii=False,indent=2)+"\n")
+    tmp.replace(dest)
     print("weather",sum("water_weather" in r for r in rows),"tide",sum("tide_context" in r for r in rows))
 if __name__=="__main__":main()
