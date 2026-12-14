@@ -50,6 +50,20 @@ class LiveCycleTest(unittest.TestCase):
             finally:
                 os.chdir(old)
 
+class BudgetTest(unittest.TestCase):
+    def test_budget_keeps_completed_batch(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            day="2026-12-14"
+            programs=root/"20261214"
+            programs.mkdir()
+            for race in range(1,5):
+                (programs/f"01-{race:02}.json").write_text("{}")
+            args=["collect",day,"--programs",str(root),"--defer-unconfirmed","--budget","60"]
+            with patch.object(sys,"argv",args),patch.object(live,"collect",return_value="collected") as fetch,patch.object(live.time,"monotonic",side_effect=[0,0,61]):
+                live.main()
+            self.assertEqual(fetch.call_count,2)
+
 class RestoredResultTest(unittest.TestCase):
     def test_verified_cache_reused_and_wrong_roster_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
