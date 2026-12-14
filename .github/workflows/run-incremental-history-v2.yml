@@ -111,15 +111,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           python scripts/commit_incremental_bundle_v2.py --allow-production
           if test "$(git rev-parse HEAD)" != "$base"; then
-            for attempt in 1 2 3 4 5; do
-              if git push origin HEAD:refs/heads/main; then exit 0; fi
-              git fetch origin main
-              # Never rebase a prepared history bundle across changes to its inputs.
-              git diff --quiet "$base" origin/main -- index.html data/field-analysis-v2.json data/winner-course-analysis-v2.json data/weather-condition-analysis-v2.json || exit 1
-              git rebase origin/main
-              sleep "$attempt"
-            done
-            exit 1
+            bash scripts/publish-validated-commit.sh index.html data/field-analysis-v2.json data/winner-course-analysis-v2.json data/weather-condition-analysis-v2.json
           fi
   schedule-preview:
     if: github.ref == 'refs/heads/main' && (inputs.unified == true || vars.UNIFIED_RACE_OPERATIONS != 'true' || github.event_name != 'schedule')
