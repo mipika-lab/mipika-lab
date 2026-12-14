@@ -21,12 +21,12 @@ if ! git diff --cached --quiet; then
   # A concurrent rating or program commit can land between rebase and push.
   # Never force-push or resolve a genuine overlapping data conflict silently.
   for attempt in 1 2 3 4 5; do
-    if ! git pull --rebase --autostash origin main; then
+    if ! timeout --kill-after=10 45 git pull --rebase --autostash origin main; then
       git rebase --abort || true
       echo "::error::Priority publication has a rebase conflict; refusing to overwrite data"
       exit 1
     fi
-    if git push origin HEAD:main; then
+    if timeout --kill-after=10 45 git push origin HEAD:main; then
       exit 0
     fi
     if [[ "$attempt" != 5 ]]; then sleep "$attempt"; fi
