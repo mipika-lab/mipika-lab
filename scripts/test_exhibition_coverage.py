@@ -203,7 +203,7 @@ class CoverageTest(unittest.TestCase):
         with patch.object(c,"report_coverage",calls.report), patch.object(c.subprocess,"run",calls.publish), patch.dict(os.environ,{"RACE_PRIORITY_CHECKPOINT":"1"}):
             c.priority_checkpoint(DAY,{},[],calls.worker)
         self.assertEqual([x[0] for x in calls.mock_calls],["report","worker.start","publish"])
-        calls.publish.assert_called_once_with(["bash","scripts/publish-race-priority.sh",DAY],check=True)
+        calls.publish.assert_called_once_with(["bash","scripts/publish-race-priority.sh",DAY],check=True,env={**os.environ,"RACE_PRIORITY_CHECKPOINT":"1","PRIORITY_ROUTINE_CHECKPOINT":"1"})
 
     def test_ai_worker_does_not_block_or_duplicate(self):
         from threading import Event
@@ -270,4 +270,15 @@ class CoverageTest(unittest.TestCase):
             finally:
                 os.chdir(previous)
 
+    def test_priority_batch_policy(self):
+        from priority_publication_due import due
+        last=NOW.timestamp()-30
+        deadlines={"venues":{"21":{"status":"parsed","races":{"2":"12:15","3":"12:02"}}}}
+        routine=["data/exhibition/20261202/21-02.json"]
+        self.assertFalse(due(NOW,last,routine,DAY,deadlines))
+        self.assertTrue(due(NOW,None,routine,DAY,deadlines))
+        self.assertTrue(due(NOW,last-90,routine,DAY,deadlines))
+        self.assertTrue(due(NOW,last,["data/exhibition/20261202/21-03.json"],DAY,deadlines))
+        self.assertTrue(due(NOW,last,["data/ai-predictions/20261202.json"],DAY,deadlines))
+        self.assertTrue(due(NOW,last,["data/deadlines/20261202.json"],DAY,deadlines))
 if __name__=="__main__":unittest.main()
