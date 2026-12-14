@@ -1,0 +1,55 @@
+name: Coalesced Pages preview
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/coalesced-pages-preview.yml'
+permissions:
+  contents: read
+# Only the newest pending snapshot matters: it includes every earlier main commit.
+# Never interrupt the running snapshot. No deployment or branch write in this workflow.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pages-preview-pr-{0}', github.event.pull_request.number) || 'pages-preview-main' }}
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.sha || 'main' }}
+          persist-credentials: false
+      - name: Package committed static snapshot
+        run: |
+          set -euo pipefail
+          dest="$RUNNER_TEMP/site-preview"
+          mkdir -p "$dest"
+          git archive HEAD | tar -x -C "$dest"
+          # Exclude repository internals, retaining all public assets and nested site routes.
+          rm -rf "$dest/.github" "$dest/scripts" "$dest/tests" "$dest/deploy"
+          test -s "$dest/index.html"
+          test -s "$dest/race-board.html"
+          test -s "$dest/race-detail.html"
+          test -s "$dest/sw.js"
+          test -s "$dest/manifest.webmanifest"
+          test -d "$dest/data"
+          test -d "$dest/gallery"
+          python - "$dest" <<'PY'
+          import json, pathlib, subprocess, sys
+          root=pathlib.Path(sys.argv[1])
+          files=[p for p in root.rglob("*") if p.is_file()]
+          report={"source_sha":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
+                  "files":len(files),"bytes":sum(p.stat().st_size for p in files),
+                  "data_json":sum(p.suffix==".json" for p in (root/"data").rglob("*")),
+                  "deployment":False}
+          assert report["data_json"]>0
+          print(json.dumps(report))
+          (root.parent/"snapshot-report.json").write_text(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pages-snapshot-report
+          path: ${{ runner.temp }}/snapshot-report.json
+          if-no-files-found: error
+          retention-days: 3
