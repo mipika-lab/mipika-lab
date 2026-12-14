@@ -20,5 +20,5 @@ assert not busy([{**run,"status":"completed"}],now)
 assert busy([{**run,"status":"completed","created_at":(now-dt.timedelta(minutes=4)).isoformat()}],now)
 print("PASS stale collection recovery, window and duplicate guards")
 
-assert recovery_target(True)==("unified-race-operations.yml",{"mode":"live","scope":"live_races"})
+assert recovery_target(True)==("unified-race-operations.yml",{"mode":"live","scope":"live_races","watchdog":"true"})
 assert recovery_target(False)==("race-conditions.yml",{"watchdog":"true"})
