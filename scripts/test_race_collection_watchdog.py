@@ -8,7 +8,7 @@ with TemporaryDirectory() as tmp:
     root=Path(tmp)
     assert stale(now,root)
     f=root/"20261214.json"
-    for minutes,expected in [(5,False),(20,False),(21,True)]:
+    for minutes,expected in [(5,False),(9,False),(10,True),(20,True)]:
         f.write_text(json.dumps({"date":"2026-12-14","observed_at":(now-dt.timedelta(minutes=minutes)).isoformat()}))
         assert stale(now,root)==expected
     assert not stale(now.replace(hour=23,minute=30),root)
