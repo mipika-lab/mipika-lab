@@ -27,8 +27,7 @@ def plan(now,event,mode,scope,enabled,approved,schedule=""):
         result["programs"]=True
     elif schedule=="35 9,12,14,21 * * *":
         result["top3"]=True
-        result["fl_cards"]=hour in (6,21,23)
-    elif schedule=="35 23,3,7 * * *":
+    elif schedule=="35 21,23,3,7,12,14 * * *":
         result["fl_cards"]=True
     elif schedule=="20 22 * * *":
         result["fl_periods"]=True
