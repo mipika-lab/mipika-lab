@@ -480,7 +480,7 @@ def main():
     if not records: raise ValueError("no program races for requested date")
     dest=a.output/a.date.strftime("%Y%m%d");dest.mkdir(parents=True,exist_ok=True)
     for d in records:
-        (dest/f'{d["venue"]:02}-{d["race"]:02}.json').write_text(json.dumps(d,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+        (dest/f'{d["venue"]:02}-{d["race"]:02}.json').write_text(json.dumps(d,ensure_ascii=False,separators=(",",":"))+"\n",encoding="utf-8")
     print(f"{len(records)} analysis files")
 
 if __name__=="__main__":

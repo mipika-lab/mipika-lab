@@ -71,6 +71,6 @@ def main():
                     if all(a.get(k)==b.get(k) for k in ("starts","classified","wins","patterns")):
                         a["other_course_finishes"]=b["other_course_finishes"]
         d["course_detail_cache_coverage"]={"available_days":len(available),"expected_days":365}
-        atomic(p,(json.dumps(d,ensure_ascii=False)+"\n").encode())
+        atomic(p,(json.dumps(d,ensure_ascii=False,separators=(",",":"))+"\n").encode())
     print("Updated cards",len(files))
 if __name__=="__main__":main()

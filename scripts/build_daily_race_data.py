@@ -50,7 +50,7 @@ def run(source,day,root,cycles_path=None):
         unexpected={p.name for p in dest.glob("??-??.json")}-expected
         if unexpected: raise ValueError(f"unexpected old snapshots in {folder}: {sorted(unexpected)}")
     for (v,r),d in parsed.items():
-        atomic(root/"programs"/day.strftime("%Y%m%d")/f"{v:02}-{r:02}.json",(json.dumps(d,ensure_ascii=False,indent=2)+"\n").encode())
+        atomic(root/"programs"/day.strftime("%Y%m%d")/f"{v:02}-{r:02}.json",(json.dumps(d,ensure_ascii=False,separators=(",",":"))+"\n").encode())
     for d in records:
         dest=root/"analysis"/day.strftime("%Y%m%d")/f'{d["venue"]:02}-{d["race"]:02}.json'
         atomic(dest,(json.dumps(d,ensure_ascii=False,separators=(",",":"))+"\n").encode())
