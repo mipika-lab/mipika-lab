@@ -192,7 +192,7 @@ jobs:
           if test -d data/live_v2; then git add -- data/live_v2; fi
           if ! git diff --cached --quiet; then
             git commit -m "Update validated daily race schedule"
-            git push origin HEAD:refs/heads/main
+            bash "$GITHUB_WORKSPACE/scripts/publish-validated-commit.sh"
           fi
   publish-assignment:
     if: (inputs.assignment == true || (github.event_name == 'schedule' && github.event.schedule == '0 10 * * 5' && vars.UNIFIED_RACE_OPERATIONS != 'true')) && github.ref == 'refs/heads/main' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
@@ -236,5 +236,5 @@ jobs:
           git add -- data/assignment-v2.json
           if ! git diff --cached --quiet; then
             git commit -m "Update official assignment section status"
-            git push origin HEAD:refs/heads/main
+            bash "$GITHUB_WORKSPACE/scripts/publish-validated-commit.sh"
           fi
