@@ -1,0 +1,36 @@
+name: Legacy collector retirement checks
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/collect-odds.yml'
+      - '.github/workflows/collect-csv-odds.yml'
+      - 'scripts/collect_odds.py'
+      - 'scripts/collect_csv_odds.py'
+      - '.github/workflows/legacy-retirement-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Verify retired callers and protected data
+        run: |
+          python - <<'PY'
+          import pathlib,subprocess
+          paths=subprocess.check_output(['git','ls-files','-z']).decode().split('\0')
+          retired=['collect_odds.py','collect_csv_odds.py','collect-odds.yml','collect-csv-odds.yml']
+          for p in paths:
+              if not p:continue
+              assert pathlib.Path(p).name not in retired,p
+              if p.startswith(('data/','gallery/','docs/')) or p=='.github/workflows/legacy-retirement-check.yml':continue
+              if pathlib.Path(p).suffix in ('.py','.yml','.yaml','.js','.mjs','.cjs','.html','.sh','.php'):
+                  s=pathlib.Path(p).read_text(errors='replace')
+                  for name in retired:assert name not in s,(p,name)
+          for group in ('historical_odds','csv_odds','boatcast_odds'):
+              assert any(p.startswith('data/'+group+'/') for p in paths),group
+          for p in ('odds.html','odds-status.html','odds-verify.html','race-detail.html','scripts/collect_boatcast.php'):
+              assert p in paths,p
+          print('retired collectors absent; protected data and routes present')
+          PY
