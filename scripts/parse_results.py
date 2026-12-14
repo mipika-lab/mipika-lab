@@ -13,6 +13,7 @@ def parse(raw, date, rejected=None):
     meeting_title = None
     title_pending = False
     records = {}
+    unmatched_rows = {}
     for raw_line in raw.decode('cp932').splitlines():
         line = unicodedata.normalize('NFKC', raw_line).strip()
         m = re.fullmatch(r'(\d{2})KBGN', line)
@@ -75,6 +76,8 @@ def parse(raw, date, rejected=None):
             status,lane,reg,name,motor,boat=missing.groups()
             current['entries'].append(dict(lane=int(lane),registration=reg,name=''.join(name.split()),finish=None,finish_status=status,motor_number=int(motor),boat_number=int(boat),exhibition_time=None,course=None,st=None,start_status='absent',start_raw=None,race_time=None))
             continue
+        if re.match(r'^(?:\d{2}|[A-Z][A-Z0-9]?|[転落妨欠失不])\s+[1-6]\s+\d{4}\s+', line):
+            unmatched_rows.setdefault((venue,current['race']), []).append(line)
         if line == '3連単   不成立' or re.fullmatch(r'3連単\s+不成立',line):
             current['trifecta']=dict(status='not_established',combination=None,payout=None,popularity=None)
             continue
@@ -92,7 +95,7 @@ def parse(raw, date, rejected=None):
         if reason:
             if rejected is None:
                 raise ValueError(f'{reason} {key[0]}-{key[1]}')
-            rejected.append(dict(date=date,venue=key[0],race=key[1],reason=reason,lanes=[e['lane'] for e in d['entries']]))
+            rejected.append(dict(date=date,venue=key[0],race=key[1],reason=reason,lanes=[e['lane'] for e in d['entries']],unmatched_rows=unmatched_rows.get(key,[])))
             del records[key]
     if not records:
         raise ValueError('no valid results')
