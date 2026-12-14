@@ -312,8 +312,15 @@ def recover_and_report(day,d,rows,limit=8):
     key=day.replace("-","")
     now=dt.datetime.now(JST)
     missed=[r for r in rows if exhibition_status(r,day,now)=='missed']
-    missed.sort(key=lambda r:r['deadline'],reverse=True)
-    with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(lambda r:recover_missed(r,day),[r for r in missed if not Path(f"data/exhibition-recovered/{key}/{r['venue']:02}-{r['race']:02}.json").exists()][:limit]))
+    # Rotate unresolved candidates by ten-minute slot so persistent failures
+    # cannot monopolize the bounded recovery budget across scheduled runs.
+    missed.sort(key=lambda r:(r['deadline'],r['venue'],r['race']),reverse=True)
+    candidates=[r for r in missed if not Path(f"data/exhibition-recovered/{key}/{r['venue']:02}-{r['race']:02}.json").exists()]
+    if candidates and limit>0:
+        slot=int(now.timestamp())//600
+        offset=(slot*limit)%len(candidates)
+        candidates=candidates[offset:]+candidates[:offset]
+    with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(lambda r:recover_missed(r,day),candidates[:max(0,limit)]))
     return report_coverage(day,d,rows)
 
 def report_coverage(day,d,rows):
