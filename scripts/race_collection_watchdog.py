@@ -15,7 +15,7 @@ def stale(now,folder):
         data=json.loads((folder/(now.strftime("%Y%m%d")+".json")).read_text())
         stamp=dt.datetime.fromisoformat(data["observed_at"])
         if data["date"]!=now.date().isoformat() or stamp.utcoffset() is None:return True
-        return (now-stamp).total_seconds()>1200 or stamp>now
+        return (now-stamp).total_seconds()>=600 or stamp>now
     except (OSError,ValueError,KeyError,TypeError):return True
 
 def busy(runs,now):
