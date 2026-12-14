@@ -192,8 +192,8 @@ jobs:
               fi
               # Final catch-up only; the collector's bounded checkpoints publish urgent predictions first.
               # Do not let optional AI work hold the shared writer lock for six minutes.
-              # Retain fresh-deadline verification and allow a bounded refresh.
-              if ! timeout --kill-after=5 90 python scripts/publish_integrated_ai.py --refresh-timeout 45 --budget 75; then
+              # Reuse verified deadlines only; full venue refresh belongs to the collector.
+              if ! timeout --kill-after=5 90 python scripts/publish_integrated_ai.py --shared-deadlines-only --refresh-timeout 1 --budget 75; then
                 echo "::warning::AI prediction unavailable; continuing exhibition publication"
               fi
               if [[ "$(TZ=Asia/Tokyo date +%F)" != "$day" ]]; then break; fi
