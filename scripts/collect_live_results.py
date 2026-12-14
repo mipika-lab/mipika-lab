@@ -34,6 +34,7 @@ def main():
     a.add_argument("--output",type=Path,default=Path(".local/live-results"))
     a.add_argument("--limit",type=int,default=0)
     a.add_argument("--due-only",action="store_true")
+    a.add_argument("--defer-unconfirmed",action="store_true",help="Retry on the next scheduled cycle instead of immediately")
     p=a.parse_args()
     dt.date.fromisoformat(p.date)
     paths=sorted((p.programs/p.date.replace("-","")).glob("??-??.json"))
@@ -60,7 +61,7 @@ def main():
     if p.limit: paths=paths[:p.limit]
     with ThreadPoolExecutor(max_workers=2) as pool:
         states=list(pool.map(lambda path:collect(path,p.output),paths))
-    if p.due_only:
+    if p.due_only and not p.defer_unconfirmed:
         pending=[path for path,state in zip(paths,states) if state=="unconfirmed"]
         if pending:
             print("Retrying unconfirmed results:",len(pending),flush=True)
