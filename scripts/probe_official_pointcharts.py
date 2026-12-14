@@ -16,7 +16,7 @@ def capture(card,root):
     out=dict(venue=v,race=r,date=card["date"],url=url,observed_at=datetime.now(JST).isoformat())
     try:
         with urlopen(Request(url,headers={"User-Agent":"Mozilla/5.0 (MipikaLab research)"}),timeout=12) as res:
-            if urlparse(res.geturl()).hostname!="www.boatrace.jp":raise ValueError("unexpected host")
+            if res.geturl()!=url:raise ValueError("unexpected redirect")
             raw=res.read(1500001)
             if len(raw)>1500000:raise ValueError("large response")
         p=Text();p.feed(raw.decode("utf-8"));plain=" ".join(p.parts)
