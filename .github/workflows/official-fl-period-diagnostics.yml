@@ -2,6 +2,9 @@ name: Official FL period diagnostics
 on:
   workflow_call:
     inputs:
+      pilot:
+        type: boolean
+        default: false
       unified:
         type: boolean
         default: false
@@ -54,7 +57,7 @@ jobs:
         if: always() && (inputs.unified == true || vars.UNIFIED_RACE_OPERATIONS != 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request') && github.event_name != 'pull_request' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
         run: python scripts/build_fl_unserved_flags.py "$(TZ=Asia/Tokyo date +%F)" --reports .local/fl-period-diagnostics --output .local/fl-flags
       - name: Publish dated positive flags
-        if: always() && (inputs.unified == true || vars.UNIFIED_RACE_OPERATIONS != 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request') && github.event_name != 'pull_request' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
+        if: inputs.pilot != true && always() && (inputs.unified == true || vars.UNIFIED_RACE_OPERATIONS != 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request') && github.event_name != 'pull_request' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
         run: |
           test -d .local/fl-flags || exit 0
           git fetch origin main
