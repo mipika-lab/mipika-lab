@@ -20,9 +20,10 @@ def plan(now,event,mode,scope,enabled,approved,schedule=""):
     if event!="schedule":return result
     if schedule=="3-58/5 0-14,22-23 * * *":
         result["live_races"]=7<=hour<23 or hour==23 and minute<30
-        result["qualification"]=result["live_races"]
+    elif schedule=="4-59/5 0-14,22-23 * * *":
+        result["qualification"]=7<=hour<23 or hour==23 and minute<30
 
-    elif schedule=="7,22,37,52 9-16,19-21 * * *":
+    elif schedule in ("7,22,37,52 9-16 * * *","7,22,37,52 19-21 * * *"):
         result["programs"]=hour>=18 or hour<=1 or 4<=hour<=6
     elif schedule=="15 9,12,14,21 * * *":
         result["programs"]=True

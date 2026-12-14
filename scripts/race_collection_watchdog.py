@@ -28,21 +28,43 @@ def busy(runs,now):
         except (KeyError,ValueError,TypeError):continue
     return False
 
+def recovery_target(unified):
+    if unified:
+        return "unified-race-operations.yml", {"mode":"live","scope":"live_races"}
+    return "race-conditions.yml", {"watchdog":"true"}
+
 def main():
     now=dt.datetime.now(JST)
     if not stale(now,Path("data/exhibition-coverage")):
         print("Coverage current or outside window");return
     repo=os.environ["GITHUB_REPOSITORY"]
-    url=f"https://api.github.com/repos/{repo}/actions/workflows/race-conditions.yml"
+    unified=os.getenv("UNIFIED_RECOVERY")=="true"
+    workflow,inputs=recovery_target(unified)
+    url=f"https://api.github.com/repos/{repo}/actions/workflows/{workflow}"
     headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}
     # Query each real collection event separately so a burst of push/PR tests
     # cannot hide an active collector from the first page.
     for event in sorted(EVENTS):
         with urlopen(Request(url+"/runs?branch=main&event="+event+"&per_page=30",headers=headers),timeout=15) as res:
             runs=json.load(res)["workflow_runs"]
+        if unified:
+            # Only count actual live collection jobs, not unrelated lanes or this watchdog itself.
+            live=[]
+            for run in runs:
+                if run.get("head_branch")!="main":continue
+                try:
+                    recent=(now-dt.datetime.fromisoformat(run["created_at"].replace("Z","+00:00"))).total_seconds()<600
+                except (KeyError,ValueError,TypeError):continue
+                if not recent and run.get("status") not in ACTIVE:continue
+                with urlopen(Request(f"https://api.github.com/repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100",headers=headers),timeout=15) as res:
+                    jobs=json.load(res)["jobs"]
+                for job in jobs:
+                    if job["name"].startswith("live_races /") and job.get("conclusion")!="skipped":
+                        live.append({**run,"status":job["status"]})
+            runs=live
         if busy(runs,now):
             print("Collection already active or recently attempted");return
-    body=json.dumps({"ref":"main","inputs":{"watchdog":"true"}}).encode()
+    body=json.dumps({"ref":"main","inputs":inputs}).encode()
     with urlopen(Request(url+"/dispatches",data=body,headers={**headers,"Content-Type":"application/json"},method="POST"),timeout=15) as res:
         if res.status not in (200,204):raise RuntimeError("Dispatch rejected")
     print("Requested stale race collection recovery")

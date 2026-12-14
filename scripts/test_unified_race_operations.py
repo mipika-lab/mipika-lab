@@ -13,8 +13,10 @@ class PlanTest(unittest.TestCase):
         self.assertEqual([k for k in LANES if p[k]],["live_races"])
     def test_schedule(self):
         p=plan(self.now,"schedule","scheduled","all",True,True,"3-58/5 0-14,22-23 * * *")
-        self.assertEqual([k for k in LANES if p[k]],["live_races","qualification"])
-        p=plan(self.now.replace(hour=18,minute=7),"schedule","scheduled","all",True,True,"7,22,37,52 9-16,19-21 * * *")
+        self.assertEqual([k for k in LANES if p[k]],["live_races"])
+        p=plan(self.now,"schedule","scheduled","all",True,True,"4-59/5 0-14,22-23 * * *")
+        self.assertEqual([k for k in LANES if p[k]],["qualification"])
+        p=plan(self.now.replace(hour=18,minute=7),"schedule","scheduled","all",True,True,"7,22,37,52 9-16 * * *")
         self.assertTrue(p["programs"])
         self.assertEqual(p["target"],"tomorrow")
     def test_dedicated_schedules(self):
