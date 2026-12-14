@@ -10,6 +10,7 @@ from urllib.request import Request, urlopen
 from bs4 import BeautifulSoup
 from urllib.parse import urlparse, parse_qs
 from start_penalty_evidence import attach, preserve_verified_pending
+from build_fl_ledger_evidence import build as build_ledger_evidence
 
 def parse(html, day, venue, race, registrations):
     soup = BeautifulSoup(html, 'html.parser')
@@ -39,7 +40,20 @@ def parse(html, day, venue, race, registrations):
         raise ValueError('Incomplete race')
     return entries
 
-def collect(program, output):
+def load_evidence(day, root=Path("data")):
+    """Use only complete snapshots explicitly verified for the card date."""
+    merged={}
+    ledger=root/"fl-ledger.json"
+    if ledger.exists():
+        merged.update(build_ledger_evidence(json.loads(ledger.read_text(encoding="utf-8")),day)["entries"])
+    dated=root/"start-penalty-evidence"/(day.replace("-","")+".json")
+    if dated.exists():
+        data=json.loads(dated.read_text(encoding="utf-8"))
+        if data.get("date")==day and isinstance(data.get("entries"),dict):
+            merged.update(data["entries"])
+    return merged
+
+def collect(program, output, evidence=None):
     d = json.loads(program.read_text(encoding='utf-8'))
     day, venue, race = d['date'], d['venue'], d['race']
     regs = [str(e['registration']) for e in d['entries']]
@@ -50,11 +64,7 @@ def collect(program, output):
         if response.geturl() != url:
             raise ValueError('Race card redirect')
         entries = parse(response.read().decode('utf-8'), day, venue, race, regs)
-    evidence_path = Path('data/start-penalty-evidence') / (day.replace('-', '') + '.json')
-    if evidence_path.exists():
-        evidence = json.loads(evidence_path.read_text(encoding='utf-8'))
-        if evidence.get('date') == day and isinstance(evidence.get('entries'), dict):
-            attach(entries, day, evidence['entries'])
+    attach(entries, day, load_evidence(day) if evidence is None else evidence)
     previous = Path('data/start-penalties') / day.replace('-', '') / program.name
     if previous.exists():
         try:
@@ -78,10 +88,11 @@ def main():
         raise SystemExit('No programs')
     if a.limit > 0:
         paths = paths[:a.limit]
+    evidence = load_evidence(a.date)
     failures = []
     def run(path):
         try:
-            collect(path, a.output)
+            collect(path, a.output, evidence)
             print('OK', path.name, flush=True)
         except Exception as exc:
             failures.append(path.name)
