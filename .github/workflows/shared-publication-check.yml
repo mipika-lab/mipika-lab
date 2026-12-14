@@ -1,0 +1,17 @@
+name: Shared publication conflict checks
+on:
+  pull_request:
+    paths:
+      - 'scripts/publish-validated-commit.sh'
+      - 'scripts/test_shared_publication_retry.py'
+      - '.github/workflows/shared-publication-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash -n scripts/publish-validated-commit.sh
+      - run: python scripts/test_shared_publication_retry.py
