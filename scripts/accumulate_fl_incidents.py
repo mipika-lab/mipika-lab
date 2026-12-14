@@ -57,6 +57,7 @@ if __name__=="__main__":
     p.add_argument("--results",type=Path,default=Path(".local/results"))
     p.add_argument("--ledger",type=Path,required=False)
     p.add_argument("--baseline",default="2026-12-03")
+    p.add_argument("--day",help="Restrict incident ledger to this official result date")
     a=p.parse_args()
     if a.self_test:
         self_test()
@@ -68,6 +69,11 @@ if __name__=="__main__":
         if ledger.get("baseline")!=a.baseline:
             raise ValueError("baseline mismatch")
         records=[json.loads(f.read_text()) for f in sorted(a.results.glob("????????/??-??.json"))]
+        if a.day:
+            date.fromisoformat(a.day)
+            if ledger.get("date",a.day)!=a.day: raise ValueError("ledger date mismatch")
+            ledger["date"]=a.day
+            records=[r for r in records if r["date"]==a.day]
         accumulate(ledger,records,a.baseline)
         a.ledger.parent.mkdir(parents=True,exist_ok=True)
         tmp=a.ledger.with_suffix(".tmp")
