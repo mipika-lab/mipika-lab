@@ -5,6 +5,12 @@ on:
       - 'scripts/reconcile_fl_candidates.py'
       - 'scripts/test_reconcile_fl_candidates.py'
       - '.github/workflows/fl-candidate-reconciliation.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/reconcile_fl_candidates.py'
+      - 'scripts/collect_targeted_fl_history.py'
+      - '.github/workflows/fl-candidate-reconciliation.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,3 +25,44 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/test_reconcile_fl_candidates.py
+      - uses: actions/download-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: official-fl-period-diagnostics
+          run-id: 49226779876
+          github-token: ${{ github.token }}
+          path: .local/fl-replay/periods
+      - uses: actions/download-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: targeted-fl-history
+          run-id: 49229027261
+          github-token: ${{ github.token }}
+          path: .local/fl-replay/oct
+      - uses: actions/download-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: targeted-fl-history
+          run-id: 49227935996
+          github-token: ${{ github.token }}
+          path: .local/fl-replay/nov
+      - uses: actions/download-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: targeted-fl-history
+          run-id: 49229122908
+          github-token: ${{ github.token }}
+          path: .local/fl-replay/dec
+      - name: Replay actual 74-day evidence
+        if: github.event_name != 'pull_request'
+        run: python scripts/reconcile_fl_candidates.py --periods .local/fl-replay/periods --histories .local/fl-replay/oct/report.json .local/fl-replay/nov/report.json .local/fl-replay/dec/report.json --output .local/fl-replay/result/reconciliation.json
+      - name: Identify three rejected official race cards
+        if: github.event_name != 'pull_request' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+        run: python scripts/collect_targeted_fl_history.py --start 2026-10-14 --end 2026-12-11 --dates 2026-10-14 2026-11-09 2026-12-11 --periods .local/fl-replay/periods --output .local/fl-replay/result/rejected.json --allow-download
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name != 'pull_request'
+        with:
+          name: fl-reconciliation-replay
+          path: .local/fl-replay/result/
+          retention-days: 3
+          if-no-files-found: ignore
