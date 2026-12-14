@@ -34,6 +34,12 @@ def self_test():
     assert set(build(ledger,day)["entries"]) == {"1234"}
     assert not build(ledger,"2026-12-04")["entries"]
     assert not build(dict(entries={"1234":dict(row, incidents=row["incidents"]*2)}),day)["entries"]
+    carry=dict(entries={"1234":dict(row,incidents=[
+        dict(id="prior-term",kind="F",source_url="https://example.org/old",status="pending"),
+        dict(id="current-term",kind="F",source_url="https://example.org/new",status="served")])})
+    from start_penalty_evidence import pending_counts
+    assert pending_counts("1234",day,build(carry,day)["entries"])=={"F":1,"L":0}
+    assert pending_counts("1234","2026-12-04",build(carry,"2026-12-04")["entries"])=={"F":None,"L":None}
     print("Verified ledger adapter checks passed")
 
 if __name__ == "__main__":
