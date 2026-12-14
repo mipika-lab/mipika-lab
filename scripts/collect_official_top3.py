@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from urllib.request import Request,urlopen
 from urllib.parse import urlencode
 from stage_official_pointcharts import Tables,norm
+from collect_start_penalties import parse as parse_fl
 JST=timezone(timedelta(hours=9))
 def signature(e):
     return (str(e["registration"]),*(e.get(k) for k in ("national_win","national_top2","local_win","local_top2")))
@@ -42,7 +43,16 @@ def fetch(card):
         if res.geturl()!=url:raise ValueError("redirect")
         raw=res.read(1500001)
     if len(raw)>1500000:raise ValueError("response size")
-    return parse(raw,card),url
+    rows=parse(raw,card)
+    try:
+        entries=parse_fl(raw.decode("utf-8"),card["date"],card["venue"],card["race"],[e["registration"] for e in card["entries"]])
+        for row in rows.values():
+            counts=entries[row["registration"]]
+            row["official_fl_current"]={k:counts[k]["current"] for k in ("F","L")}
+            row["official_fl_observed_at"]=datetime.now(JST).isoformat()
+    except (ValueError,KeyError,TypeError) as exc:
+        print("Shared F/L parse unavailable",card["venue"],card["race"],str(exc),flush=True)
+    return rows,url
 def collect(group,out):
     cache={}
     for card in group:
