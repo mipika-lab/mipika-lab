@@ -33,6 +33,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          persist-credentials: ${{ inputs.pilot != true }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -69,6 +70,15 @@ jobs:
           path: .local/fl-*.json
           include-hidden-files: true
           if-no-files-found: warn
+      - name: Save pilot race card evidence
+        if: always() && inputs.pilot == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: fl-card-pilot-evidence
+          path: .local/start-penalties/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
       - name: Publish verified records only
         if: inputs.pilot != true && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
         run: |
