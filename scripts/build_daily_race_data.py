@@ -53,7 +53,7 @@ def run(source,day,root,cycles_path=None):
         atomic(root/"programs"/day.strftime("%Y%m%d")/f"{v:02}-{r:02}.json",(json.dumps(d,ensure_ascii=False,indent=2)+"\n").encode())
     for d in records:
         dest=root/"analysis"/day.strftime("%Y%m%d")/f'{d["venue"]:02}-{d["race"]:02}.json'
-        atomic(dest,(json.dumps(d,ensure_ascii=False,indent=2)+"\n").encode())
+        atomic(dest,(json.dumps(d,ensure_ascii=False,separators=(",",":"))+"\n").encode())
     # Count distinct motors, not repeated race entries; retain reasons for missing scores.
     coverage={str(v):{"races":0,"motors":0,"rated":0,"insufficient_samples":0,"exchange_date_unverified":0,"other_unrated":0,"lap_used":0,"straight_used":0,"lap_available":0,"straight_available":0,"lap_samples":0,"straight_samples":0} for v in range(1,25)}
     seen=set()
