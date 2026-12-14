@@ -2,6 +2,9 @@ name: Race weather and reference tide
 on:
   workflow_call:
     inputs:
+      pilot:
+        type: boolean
+        default: false
       unified:
         type: boolean
         default: false
@@ -142,7 +145,7 @@ jobs:
           CONTINUOUS_MINUTES: ${{ inputs.continuous_minutes || '0' }}
           TRIGGER_EVENT: ${{ github.event_name }}
           RACE_PRIORITY_CHECKPOINT: '1'
-          PUBLICATION_APPROVED: ${{ vars.OFFICIAL_DATA_PUBLICATION_APPROVED }}
+          PUBLICATION_APPROVED: ${{ inputs.pilot != true && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -273,7 +276,7 @@ jobs:
             if (( SECONDS >= end )) || [[ "$(TZ=Asia/Tokyo date +%F)" != "$session_day" ]]; then break; fi
           done
       - name: Save verified live results
-        if: ${{ always() && !cancelled() && steps.live-cache.outputs.day != '' }}
+        if: ${{ always() && !cancelled() && inputs.pilot != true && steps.live-cache.outputs.day != '' }}
         uses: actions/cache/save@v4
         continue-on-error: true
         with:
