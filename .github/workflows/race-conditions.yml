@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       continuous_minutes:
-        description: 'Manual continuous collection minutes (0 = one cycle, max 330)'
+        description: 'Legacy duration input (all runs now execute one bounded cycle)'
         type: number
         default: 0
   push:
@@ -60,7 +60,7 @@ jobs:
     needs: test
     if: ${{ !cancelled() && (needs.test.result == 'success' || needs.test.result == 'skipped') && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_run') && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success')) && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 360 || 30 }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -119,13 +119,14 @@ jobs:
           set -euo pipefail
           minutes="$CONTINUOUS_MINUTES"
           [[ "$minutes" =~ ^[0-9]+$ ]] && (( minutes <= 330 )) || { echo "Invalid duration"; exit 1; }
-          if [[ "$TRIGGER_EVENT" == schedule || "$TRIGGER_EVENT" == workflow_run ]]; then
-            # One bounded collection cycle per scheduled trigger; release writer lock.
-            minutes=0
-            end=$SECONDS
-          else
-            end=$((SECONDS + minutes * 60))
+          # All triggers release the shared writer lock after one cycle.
+          # Legacy manual duration inputs remain accepted, but cannot monopolize
+          # publication or displace scheduled jobs for hours.
+          if (( minutes > 0 )); then
+            echo "::notice::Continuous duration requested; running one bounded cycle to protect scheduled publication"
           fi
+          minutes=0
+          end=$SECONDS
           session_day=$(TZ=Asia/Tokyo date +%F)
           git config user.name "mipika-lab automation"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
