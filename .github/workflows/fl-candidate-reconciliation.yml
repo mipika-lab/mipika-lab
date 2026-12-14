@@ -57,22 +57,23 @@ jobs:
           run-id: 49229122908
           github-token: ${{ github.token }}
           path: .local/fl-replay/dec
-      - name: Replay actual 74-day evidence
+      - uses: actions/download-artifact@v4
         if: github.event_name != 'pull_request'
-        run: python scripts/reconcile_fl_candidates.py --periods .local/fl-replay/periods --histories .local/fl-replay/oct/report.json .local/fl-replay/nov/report.json .local/fl-replay/dec/report.json --output .local/fl-replay/result/reconciliation.json
-      - name: Identify three rejected official race cards
-        if: github.event_name != 'pull_request' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
-        run: python scripts/collect_targeted_fl_history.py --start 2026-10-14 --end 2026-12-11 --dates 2026-10-14 2026-11-09 2026-12-11 --periods .local/fl-replay/periods --output .local/fl-replay/result/rejected.json --allow-download
-      - name: Verify replay repaired all three days
-        if: github.event_name != 'pull_request' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+        with:
+          name: fl-reconciliation-replay
+          run-id: 49238752308
+          github-token: ${{ github.token }}
+          path: .local/fl-replay/repair
+      - name: Merge verified repairs and reconcile all 74 days
+        if: github.event_name != 'pull_request'
         run: |
+          python scripts/reconcile_fl_candidates.py --periods .local/fl-replay/periods --histories .local/fl-replay/oct/report.json .local/fl-replay/nov/report.json .local/fl-replay/dec/report.json --repair .local/fl-replay/repair/rejected.json --merged-history .local/fl-replay/result/history.json --output .local/fl-replay/result/reconciliation.json
           python - <<'PY'
           import json
           from pathlib import Path
-          r=json.loads(Path('.local/fl-replay/result/rejected.json').read_text())
-          assert len(r['coverage'])==3
-          assert all(d['status']=='parsed' and d['rejected']==0 for d in r['coverage']),r['coverage']
-          print('All three previously incomplete dates now fully parsed')
+          r=json.loads(Path('.local/fl-replay/result/reconciliation.json').read_text())
+          assert r['coverage_days']==74 and not r['incomplete_days'],r
+          print('Integrated 74-day coverage; zero incomplete days; official rest links remain unverified')
           PY
       - uses: actions/upload-artifact@v4
         if: always() && github.event_name != 'pull_request'
