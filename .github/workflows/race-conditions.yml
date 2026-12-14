@@ -147,6 +147,7 @@ jobs:
           TRIGGER_EVENT: ${{ github.event_name }}
           RACE_PRIORITY_CHECKPOINT: '1'
           PUBLICATION_APPROVED: ${{ inputs.pilot != true && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true' }}
+          PILOT_MODE: ${{ inputs.pilot == true }}
         shell: bash
         run: |
           set -euo pipefail
@@ -215,6 +216,7 @@ jobs:
               # Reuse verified deadlines only; full venue refresh belongs to the collector.
               if ! timeout --kill-after=5 90 python scripts/publish_integrated_ai.py --shared-deadlines-only --refresh-timeout 1 --budget 75; then
                 echo "::warning::AI prediction unavailable; continuing exhibition publication"
+                if [[ "$PILOT_MODE" == true ]]; then exit 1; fi
               fi
               if [[ "$(TZ=Asia/Tokyo date +%F)" != "$day" ]]; then break; fi
               # Commit newly verified predictions before optional result aggregation.
@@ -226,9 +228,11 @@ jobs:
                 if ! timeout 120 python scripts/build_shared_result_outputs.py "$day" --programs data/programs --public-preview .local/public-preview; then
                   echo "::warning::Shared results unavailable; discarding incomplete preview"
                   rm -rf .local/public-preview/data/shared-result-outputs/"$key"
+                  if [[ "$PILOT_MODE" == true ]]; then exit 1; fi
                 fi
               else
                 echo "::warning::Live result collection incomplete; verified atomic cache retained for next cycle"
+                if [[ "$PILOT_MODE" == true ]]; then exit 1; fi
               fi
               if [[ "$(TZ=Asia/Tokyo date +%F)" != "$day" ]]; then break; fi
               if [ "$PUBLICATION_APPROVED" = true ]; then
@@ -258,6 +262,16 @@ jobs:
                   bash scripts/publish-validated-commit.sh --autostash
                 fi
               else
+                if [[ "$PILOT_MODE" == true ]]; then
+                  if compgen -G ".local/live-results/$key/??-??.json" >/dev/null; then
+                    timeout 20 python scripts/accumulate_fl_incidents.py --results .local/live-results --day "$day" --ledger "data/fl-live-incidents/$key.json"
+                  fi
+                  if [ -d ".local/public-preview/data/shared-result-outputs/$key" ]; then
+                    python scripts/merge_shared_publication.py .local/public-preview/data/shared-result-outputs data/shared-result-outputs
+                  fi
+                  node scripts/build_entry_alerts.mjs "$day" "data/deadlines/$key.json" "data/exhibition/$key" "data/entry-alerts/$key.json"
+                  python scripts/audit_pilot_cycle.py "$day"
+                fi
                 echo "::warning::Publication disabled; stopping after one cycle"
                 break
               fi
@@ -276,6 +290,18 @@ jobs:
             if (( delay > 0 )); then sleep "$delay"; fi
             if (( SECONDS >= end )) || [[ "$(TZ=Asia/Tokyo date +%F)" != "$session_day" ]]; then break; fi
           done
+      - name: Store isolated pilot evidence
+        if: always() && inputs.pilot == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: unified-live-pilot-evidence
+          path: |
+            .local/pilot-cycle-report.json
+            .local/public-preview/data/shared-result-outputs/
+            data/exhibition-coverage/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 3
       - name: Save verified live results
         if: ${{ always() && !cancelled() && inputs.pilot != true && steps.live-cache.outputs.day != '' }}
         uses: actions/cache/save@v4
