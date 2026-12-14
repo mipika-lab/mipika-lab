@@ -6,6 +6,12 @@ on:
       - '.github/workflows/collect-csv-odds.yml'
       - 'scripts/collect_odds.py'
       - 'scripts/collect_csv_odds.py'
+      - '.github/workflows/build-preview-v2.yml'
+      - '.github/workflows/hourly-history-review-v2.yml'
+      - '.github/workflows/collect-boatcast-all.yml'
+      - '.github/workflows/collect-boatcast.yml'
+      - 'scripts/collect_boatcast_all.php'
+      - '.github/workflows/run-incremental-history-v2.yml'
       - '.github/workflows/legacy-retirement-check.yml'
   workflow_dispatch:
 permissions:
@@ -20,7 +26,7 @@ jobs:
           python - <<'PY'
           import pathlib,subprocess
           paths=subprocess.check_output(['git','ls-files','-z']).decode().split('\0')
-          retired=['collect_odds.py','collect_csv_odds.py','collect-odds.yml','collect-csv-odds.yml']
+          retired=["collect_odds.py","collect_csv_odds.py","collect-odds.yml","collect-csv-odds.yml","build-preview-v2.yml","hourly-history-review-v2.yml","collect-boatcast-all.yml","collect-boatcast.yml","collect_boatcast_all.php","collect_boatcast.php"]
           for p in paths:
               if not p:continue
               assert pathlib.Path(p).name not in retired,p
