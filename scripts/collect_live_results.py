@@ -2,6 +2,7 @@
 import argparse
 import json
 import datetime as dt
+import time
 from pathlib import Path
 from urllib.request import Request,urlopen
 from concurrent.futures import ThreadPoolExecutor
@@ -46,10 +47,12 @@ def main():
     a.add_argument("--programs",type=Path,default=Path(".local/programs"))
     a.add_argument("--output",type=Path,default=Path(".local/live-results"))
     a.add_argument("--limit",type=int,default=0)
+    a.add_argument("--budget",type=float,default=None,help="Stop starting new batches after this many seconds; finish in-flight work")
     a.add_argument("--due-only",action="store_true")
     a.add_argument("--defer-unconfirmed",action="store_true",help="Retry on the next scheduled cycle instead of immediately")
     a.add_argument("--cycle-snapshot",action="store_true",help="Use same-cycle schedule only for races already due at snapshot time")
     p=a.parse_args()
+    if p.budget is not None and (p.budget<=0 or not p.defer_unconfirmed): a.error("--budget requires a positive duration and --defer-unconfirmed")
     dt.date.fromisoformat(p.date)
     paths=sorted((p.programs/p.date.replace("-","")).glob("??-??.json"))
     if not paths: raise SystemExit("No programs")
@@ -76,8 +79,16 @@ def main():
             print("No results due yet")
             return
     if p.limit: paths=paths[:p.limit]
+    started=time.monotonic()
+    states=[]
     with ThreadPoolExecutor(max_workers=2) as pool:
-        states=list(pool.map(lambda path:collect(path,p.output),paths))
+        for offset in range(0,len(paths),2):
+            if p.budget is not None and time.monotonic()-started>=p.budget:
+                print("Live result budget reached; resume next cycle",flush=True)
+                break
+            states.extend(pool.map(lambda path:collect(path,p.output),paths[offset:offset+2]))
+    if len(states)<len(paths):
+        print("Live result deferred:",len(paths)-len(states),flush=True)
     if p.due_only and not p.defer_unconfirmed:
         pending=[path for path,state in zip(paths,states) if state=="unconfirmed"]
         if pending:
