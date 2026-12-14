@@ -359,7 +359,7 @@ class PriorityAI:
     @staticmethod
     def generate():
         try:
-            ai=subprocess.run(['python','scripts/publish_integrated_ai.py','--refresh-timeout','8','--budget','20'],timeout=25,check=False)
+            ai=subprocess.run(['python','scripts/publish_integrated_ai.py','--shared-deadlines-only','--refresh-timeout','1','--budget','45'],timeout=50,check=False)
             if ai.returncode:
                 print("AI checkpoint failed; retry at next checkpoint",flush=True)
         except (subprocess.TimeoutExpired,OSError) as exc:
