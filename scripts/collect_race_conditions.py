@@ -428,8 +428,9 @@ def priority_checkpoint(day,d,rows,worker):
     report_coverage(day,d,rows)
     if os.environ.get('RACE_PRIORITY_CHECKPOINT')=='1':
         # Only the collector runs git commands; AI writes atomic JSON snapshots.
-        subprocess.run(['bash','scripts/publish-race-priority.sh',day],check=True)
+        # AI reads atomic local snapshots; do not wait for network publication.
         worker.start()
+        subprocess.run(['bash','scripts/publish-race-priority.sh',day],check=True)
 
 
 def main():
