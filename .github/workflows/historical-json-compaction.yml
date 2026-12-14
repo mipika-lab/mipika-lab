@@ -41,14 +41,14 @@ jobs:
           set -euo pipefail
           cutoff=$(TZ=Asia/Tokyo date +%F)
           echo "CUTOFF=$cutoff" >> "$GITHUB_ENV"
-          python scripts/compact_race_json.py --before "$cutoff" | tee "$RUNNER_TEMP/historical-report.json"
+          python scripts/compact_race_json.py --before "$cutoff" --max-changes 100 --max-bytes 20000000 | tee "$RUNNER_TEMP/historical-report.json"
       - name: Create isolated review branch
         if: inputs.create_review_branch
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python scripts/compact_race_json.py --before "$CUTOFF" --apply | tee "$RUNNER_TEMP/historical-applied.json"
+          python scripts/compact_race_json.py --before "$CUTOFF" --max-changes 100 --max-bytes 20000000 --apply | tee "$RUNNER_TEMP/historical-applied.json"
           git diff --quiet && exit 0
           git diff --name-only -z | python -c 'import sys,re; paths=sys.stdin.buffer.read().split(bytes([0])); assert all(re.fullmatch(rb"data/(analysis|programs|exhibition|results)/[0-9]{8}/[^/]+[.]json", p) for p in paths if p)'
           git config user.name "mipika-lab automation"
