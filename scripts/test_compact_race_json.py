@@ -34,5 +34,16 @@ class CompactionTest(unittest.TestCase):
             self.assertEqual(new.read_bytes(), b'{ "x": 1 }\n')
             self.assertEqual(run(root, cutoff)["changed_files"], 0)
 
+    def test_bounded_batch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for i in range(3):
+                p = root / "data/analysis/20261201" / f"01-0{i+1}.json"
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(b'{ "x": 1 }\n')
+            self.assertEqual(run(root, max_changes=2)["changed_files"], 2)
+            self.assertEqual(run(root, apply=True, max_changes=2)["changed_files"], 2)
+            self.assertEqual(run(root)["changed_files"], 1)
+
 if __name__ == "__main__":
     unittest.main()
