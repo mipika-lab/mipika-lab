@@ -15,14 +15,16 @@ class DeadlineBudgetTests(unittest.TestCase):
         worst = ((24 + workers - 1) // workers) * (sum(timeouts) + 1)
         cutoff = int(re.search(r"timeout --kill-after=10 (\d+) python -u scripts/collect_deadlines.py", workflow)[1])
         self.assertGreaterEqual(cutoff, worst + 30)
-        outer, refresh, budget = map(int, re.search(r"timeout --kill-after=10 (\d+) python scripts/publish_integrated_ai.py --refresh-timeout (\d+) --budget (\d+)", workflow).groups())
-        self.assertGreaterEqual(refresh, cutoff)
-        self.assertGreaterEqual(budget - refresh, 30)
+        # Optional AI must not start a second full venue fetch under the writer lock.
+        outer, refresh, budget = map(int, re.search(r"timeout --kill-after=5 (\d+) python scripts/publish_integrated_ai.py --shared-deadlines-only --refresh-timeout (\d+) --budget (\d+)", workflow).groups())
+        self.assertEqual(refresh, 1)
+        self.assertGreaterEqual(budget, 30)
         self.assertGreater(outer, budget)
+        self.assertLessEqual(outer, 90)
 
     def test_ai_published_before_optional_results(self):
         workflow = (ROOT / ".github/workflows/race-conditions.yml").read_text()
-        ai = workflow.index("python scripts/publish_integrated_ai.py --refresh-timeout")
+        ai = workflow.index("python scripts/publish_integrated_ai.py --shared-deadlines-only")
         results = workflow.index("python scripts/collect_live_results.py", ai)
         self.assertIn("bash scripts/publish-race-priority.sh", workflow[ai:results])
 
