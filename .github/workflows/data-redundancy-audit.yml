@@ -1,0 +1,25 @@
+name: Data redundancy audit
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/audit_data_redundancy.py'
+      - '.github/workflows/data-redundancy-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: python scripts/audit_data_redundancy.py "$RUNNER_TEMP/data-redundancy.json"
+      - run: git diff --exit-code
+      - uses: actions/upload-artifact@v5
+        with:
+          name: data-redundancy-report
+          path: ${{ runner.temp }}/data-redundancy.json
+          if-no-files-found: error
+          retention-days: 7
