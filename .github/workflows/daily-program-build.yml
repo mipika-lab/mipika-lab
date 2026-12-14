@@ -1,5 +1,13 @@
 name: Daily program build
 on:
+  workflow_call:
+    inputs:
+      unified:
+        type: boolean
+        default: false
+      target:
+        type: string
+        default: tomorrow
   schedule:
     - cron: '15 9 * * *' # 18:15 JST, next-day daytime programs
     - cron: '15 12 * * *' # 21:15 JST, next-day night programs
@@ -21,7 +29,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+    if: (inputs.unified == true || vars.UNIFIED_RACE_OPERATIONS != 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request') && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:

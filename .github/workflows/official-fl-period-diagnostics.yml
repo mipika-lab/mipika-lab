@@ -1,5 +1,10 @@
 name: Official FL period diagnostics
 on:
+  workflow_call:
+    inputs:
+      unified:
+        type: boolean
+        default: false
   pull_request:
     paths:
       - 'scripts/collect_karatsu_fl_evidence.py'
@@ -38,18 +43,18 @@ jobs:
       - run: python scripts/test_fl_pdf_evidence.py
       - run: python scripts/test_build_fl_unserved_flags.py
       - name: Inspect official Karatsu source
-        if: github.event_name != 'pull_request' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+        if: (inputs.unified == true || vars.UNIFIED_RACE_OPERATIONS != 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request') && github.event_name != 'pull_request' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
         run: python scripts/collect_karatsu_fl_evidence.py --output .local/fl-period-diagnostics
       - name: Inspect official Fukuoka and Tsu PDFs
-        if: github.event_name != 'pull_request' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+        if: (inputs.unified == true || vars.UNIFIED_RACE_OPERATIONS != 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request') && github.event_name != 'pull_request' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
         run: |
           command -v pdftotext || (sudo apt-get update && sudo apt-get install -y poppler-utils)
           python scripts/collect_fl_pdf_evidence.py "$(TZ=Asia/Tokyo date +%F)" --output .local/fl-period-diagnostics
       - name: Build positive flags
-        if: always() && github.event_name != 'pull_request' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+        if: always() && (inputs.unified == true || vars.UNIFIED_RACE_OPERATIONS != 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request') && github.event_name != 'pull_request' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
         run: python scripts/build_fl_unserved_flags.py "$(TZ=Asia/Tokyo date +%F)" --reports .local/fl-period-diagnostics --output .local/fl-flags
       - name: Publish dated positive flags
-        if: always() && github.event_name != 'pull_request' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
+        if: always() && (inputs.unified == true || vars.UNIFIED_RACE_OPERATIONS != 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request') && github.event_name != 'pull_request' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
         run: |
           test -d .local/fl-flags || exit 0
           git fetch origin main

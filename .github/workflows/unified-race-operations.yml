@@ -1,0 +1,88 @@
+name: Unified race operations
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'plan = read-only; live = execute approved operations after cutover'
+        type: choice
+        options: [plan, live]
+        default: plan
+      scope:
+        description: 'Run one lane or all lanes'
+        type: choice
+        options: [all, live_races, programs, supplements]
+        default: all
+  schedule:
+    - cron: '3-58/5 0-14,22-23 * * *'
+    - cron: '7,22,37,52 9-16,19-21 * * *'
+  pull_request:
+    paths:
+      - '.github/workflows/unified-race-operations.yml'
+      - 'scripts/plan_unified_race_operations.py'
+      - 'scripts/test_unified_race_operations.py'
+permissions:
+  contents: write
+  actions: write
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      live_races: ${{ steps.plan.outputs.live_races }}
+      programs: ${{ steps.plan.outputs.programs }}
+      top3: ${{ steps.plan.outputs.top3 }}
+      qualification: ${{ steps.plan.outputs.qualification }}
+      fl_cards: ${{ steps.plan.outputs.fl_cards }}
+      fl_periods: ${{ steps.plan.outputs.fl_periods }}
+      target: ${{ steps.plan.outputs.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/test_unified_race_operations.py
+      - id: plan
+        env:
+          MODE: ${{ inputs.mode || 'scheduled' }}
+          SCOPE: ${{ inputs.scope || 'all' }}
+          EVENT: ${{ github.event_name }}
+          ENABLED: ${{ vars.UNIFIED_RACE_OPERATIONS }}
+          APPROVED: ${{ vars.OFFICIAL_DATA_DOWNLOAD_APPROVED }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: python scripts/plan_unified_race_operations.py
+  live_races:
+    needs: plan
+    if: needs.plan.outputs.live_races == 'true'
+    uses: ./.github/workflows/race-conditions.yml
+    with:
+      unified: true
+  programs:
+    needs: plan
+    if: needs.plan.outputs.programs == 'true'
+    uses: ./.github/workflows/daily-program-build.yml
+    with:
+      unified: true
+      target: ${{ needs.plan.outputs.target }}
+  qualification:
+    needs: plan
+    if: needs.plan.outputs.qualification == 'true'
+    uses: ./.github/workflows/qualification-validation.yml
+    with:
+      unified: true
+  top3:
+    needs: [plan, programs]
+    if: ${{ !cancelled() && needs.plan.outputs.top3 == 'true' && (needs.programs.result == 'success' || needs.programs.result == 'skipped') }}
+    uses: ./.github/workflows/official-top3.yml
+    with:
+      unified: true
+  fl_cards:
+    needs: [plan, programs]
+    if: ${{ !cancelled() && needs.plan.outputs.fl_cards == 'true' && (needs.programs.result == 'success' || needs.programs.result == 'skipped') }}
+    uses: ./.github/workflows/start-penalties.yml
+    with:
+      unified: true
+  fl_periods:
+    needs: plan
+    if: needs.plan.outputs.fl_periods == 'true'
+    uses: ./.github/workflows/official-fl-period-diagnostics.yml
+    with:
+      unified: true
