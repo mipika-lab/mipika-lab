@@ -1,4 +1,5 @@
 name: Unified race operations
+run-name: Unified ${{ inputs.mode || 'scheduled' }} / ${{ inputs.scope || 'all' }}
 on:
   workflow_dispatch:
     inputs:
@@ -12,6 +13,10 @@ on:
         type: choice
         options: [all, live_races, programs, supplements, history]
         default: all
+      watchdog:
+        description: Recheck stale coverage before automatic recovery
+        type: boolean
+        default: false
   schedule:
     - cron: '3-58/5 0-14,22-23 * * *'
     - cron: '4-59/5 0-14,22-23 * * *'
@@ -68,6 +73,7 @@ jobs:
     with:
       unified: true
       pilot: ${{ inputs.mode == 'pilot' }}
+      watchdog: ${{ inputs.watchdog == true }}
   programs:
     needs: plan
     if: needs.plan.outputs.programs == 'true'
