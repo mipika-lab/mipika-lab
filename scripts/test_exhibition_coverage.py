@@ -80,6 +80,21 @@ class CoverageTest(unittest.TestCase):
                 self.assertGreater(dt.datetime.fromisoformat(report["observed_at"]),dt.datetime.fromisoformat("2026-12-03T00:00:00+09:00"))
             finally:
                 os.chdir(previous)
+    def test_recovery_rotates_persistent_failures(self):
+        rows=[row(v,1,"11:00") for v in range(1,17)]
+        data={"venues":{str(v):{"status":"parsed"} for v in range(1,17)}}
+        with patch.object(c,"exhibition_status",return_value="missed"), patch.object(c,"report_coverage"), patch.object(c.Path,"exists",return_value=False), patch.object(c,"recover_missed") as recover, patch.object(c.dt,"datetime",wraps=dt.datetime) as clock:
+            clock.now.return_value=NOW
+            c.recover_and_report(DAY,data,rows,limit=8)
+            first={call.args[0]["venue"] for call in recover.call_args_list}
+            recover.reset_mock()
+            clock.now.return_value=NOW+dt.timedelta(minutes=10)
+            c.recover_and_report(DAY,data,rows,limit=8)
+            second={call.args[0]["venue"] for call in recover.call_args_list}
+        self.assertEqual(len(first),8)
+        self.assertEqual(len(second),8)
+        self.assertFalse(first & second)
+        self.assertEqual(first | second,set(range(1,17)))
     def test_latest_weather_for_upcoming_races_only(self):
         weather=dict(date=DAY,venue=21,observation_race=1,requested_race=1,collected_at=DAY+"T11:59:00+09:00",wind_speed_mps=3)
         rows=[row(21,1,"11:45"),row(21,2,"12:15"),row(21,3,"12:45"),row(22,2,"12:15"),row(21,4,None,"cancelled")]
