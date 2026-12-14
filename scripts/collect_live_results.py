@@ -35,6 +35,7 @@ def main():
     a.add_argument("--limit",type=int,default=0)
     a.add_argument("--due-only",action="store_true")
     a.add_argument("--defer-unconfirmed",action="store_true",help="Retry on the next scheduled cycle instead of immediately")
+    a.add_argument("--cycle-snapshot",action="store_true",help="Use same-cycle schedule only for races already due at snapshot time")
     p=a.parse_args()
     dt.date.fromisoformat(p.date)
     paths=sorted((p.programs/p.date.replace("-","")).glob("??-??.json"))
@@ -43,8 +44,11 @@ def main():
         now=dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
         feed=json.loads((Path("data/deadlines")/(p.date.replace("-","")+".json")).read_text())
         age=(now-dt.datetime.fromisoformat(feed["collected_at"])).total_seconds()
-        if feed["date"]!=p.date or not 0<=age<=300:
+        if feed["date"]!=p.date or not 0<=age<=(900 if p.cycle_snapshot else 300):
             raise SystemExit("Missing fresh deadline schedule")
+        # An older schedule is only a candidate filter; never infer a result from it.
+        # The strict official result parser still verifies identity, roster and payout.
+        reference=min(now,dt.datetime.fromisoformat(feed["collected_at"])) if p.cycle_snapshot and age>300 else now
         due=[]
         for path in paths:
             card=json.loads(path.read_text())
@@ -52,7 +56,7 @@ def main():
             stamp=venue.get("races",{}).get(str(card["race"]))
             if venue.get("status")!="parsed" or not stamp or card["race"] in venue.get("cancelled_races",[]): continue
             cutoff=dt.datetime.combine(dt.date.fromisoformat(p.date),dt.time.fromisoformat(stamp),now.tzinfo)
-            if now>=cutoff+dt.timedelta(minutes=5): due.append(path)
+            if reference>=cutoff+dt.timedelta(minutes=5): due.append(path)
         print("Due result candidates:",len(due),"of",len(paths))
         paths=due
         if not paths:
