@@ -55,6 +55,21 @@ def main(refresh_timeout=120, budget=None, allow_refresh=True):
         data=json.loads(Path(f"data/deadlines/{key}.json").read_text())
         stamp=dt.datetime.fromisoformat(data["collected_at"])
         return data,stamp
+    # No network refresh is needed when every exhibition already has a public pick.
+    # Do not bypass verification for any new candidate or private unpublished pick.
+    public=Path(f"data/ai-predictions/{key}.json")
+    snapshots_dir=Path(f"data/exhibition/{key}")
+    try:
+        old=json.loads(public.read_text()) if public.exists() else {"date":day,"predictions":[]}
+        if old["date"]==day:
+            published={(x["venue"],x["race"]) for x in old["predictions"]}
+            candidates={tuple(map(int,p.stem.split("-"))) for p in snapshots_dir.glob("??-??.json")}
+            private_candidates={tuple(map(int,p.stem.split("-"))) for p in Path(f".local/ai-predictions/{key}").glob("??-??.json")}
+            if (candidates | private_candidates)<=published:
+                print("AI checkpoint: no unpublished snapshots; deadline refresh unnecessary",flush=True)
+                return
+    except (OSError,ValueError,KeyError,TypeError):
+        pass
     verified=refresh_deadlines(day,load_deadlines,now,refresh_timeout,allow_refresh)
     if verified is None:
         print("AI checkpoint skipped: deadline feed unavailable or stale",flush=True)
