@@ -233,7 +233,7 @@ jobs:
           git add data/fl-incidents.json
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Accumulate verified F/L result incidents"
-          git push origin HEAD:main
+          bash "$GITHUB_WORKSPACE/scripts/publish-validated-commit.sh"
       - name: Check qualification sources for active venues
         if: steps.recovery.outputs.skip != 'true' && (steps.program.outputs.ready == 'true')
         continue-on-error: true
@@ -283,7 +283,7 @@ jobs:
           git add "data/qualification/$day"
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Publish verified qualification standings $day"
-          git push origin HEAD:main
+          bash "$GITHUB_WORKSPACE/scripts/publish-validated-commit.sh"
       - name: Store qualification source diagnostics
         if: steps.program.outputs.ready == 'true'
         continue-on-error: true
