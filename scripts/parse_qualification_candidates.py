@@ -89,7 +89,7 @@ def extract(html, expanded=False):
                 v={k:cells[i] for k,i in mapping.items()}
                 regs=re.findall(r"(?<!\d)\d{4}(?!\d)",v["registration"])
                 if len(regs)!=1 or not re.fullmatch(r"\d+",v["starts"]): raise ValueError()
-                if v["rate"] in {"賞除","賞典除外","帰郷"} or "賞典除外" in cells:
+                if v["rate"] in {"賞除","賞典除外","帰郷"} or "賞典除外" in cells or ("途中帰郷" in cells and v["rate"] in {"--","-"} and v["points"] in {"--","-"}):
                     rows.append(dict(registration=int(regs[0]),points=None,starts=int(v["starts"]),published_rate=None,excluded_candidate=True)); continue
                 if not re.fullmatch(r"-?\d+",v["points"]): raise ValueError()
                 v["registration"]=regs[0]
@@ -123,6 +123,32 @@ def extract(html, expanded=False):
                 headers.append([c[:60] for c in cells[:25]])
     return {"status":"candidate" if len(candidates)==1 and candidates[0]["rows"] else "ambiguous" if candidates else "no_matching_table","candidates":candidates,"header_diagnostics":headers[:12],"complete":False,"rules_verified":False}
 
+def extract_paired_results(html):
+    """Recognize the explicit two-row Tokoname standings layout only."""
+    p=Tables(); p.feed(html)
+    candidates=[]
+    for table in p.tables:
+        if len(table)<3 or table[0]!=["順位","級別/登録番号/支部選手名","得点率","得点","減点","早見"] or table[1]!=["節間成績"]: continue
+        rows=[]; rejected=0; samples=[]
+        data=table[2:]
+        for i in range(0,len(data),2):
+            try:
+                rank,regcell,rate_raw,points_raw,penalty,*early=data[i]
+                if len(early)!=2 or not re.fullmatch(r"\\d+",rank):raise ValueError()
+                match=re.match(r"^[AB][12](\\d{4})/",regcell)
+                if not match:raise ValueError()
+                results=data[i+1]
+                if len(results)!=1 or not re.fullmatch(r"[1-6]+",results[0]):raise ValueError()
+                starts=len(results[0]); points=int(points_raw); rate=Decimal(rate_raw)
+                if not 1<=starts<=30 or not rate.is_finite() or abs(rate-Decimal(points)/starts)>Decimal("0.0101"):raise ValueError()
+                if penalty and (not penalty.isdigit() or int(penalty)<0):raise ValueError()
+                rows.append(dict(registration=int(match.group(1)),points=points,starts=starts,published_rate=str(rate)))
+            except (ValueError,IndexError,InvalidOperation,TypeError):
+                rejected+=1
+                if len(samples)<4:samples.append(data[i][:12])
+        candidates.append(dict(rows=rows,rejected=rejected,rejected_samples=samples,duplicate_ids=len({r["registration"] for r in rows})!=len(rows)))
+    return {"status":"candidate" if len(candidates)==1 and candidates[0]["rows"] else "no_matching_table","candidates":candidates,"header_diagnostics":[],"complete":False,"rules_verified":False}
+
 def main():
     p=argparse.ArgumentParser(); p.add_argument("folder",type=Path); a=p.parse_args()
     report={}
@@ -134,7 +160,7 @@ def main():
         else:
             report[f.stem]={"status":"encoding_error"}; continue
         try:
-            report[f.stem]=extract(html)
+            report[f.stem]=extract_paired_results(html) if f.stem=="08" else extract(html)
             if report[f.stem]["status"]!="candidate" or any(c["rejected"] or c["duplicate_ids"] for c in report[f.stem]["candidates"]):
                 alternate=extract(html,expanded=True)
                 if alternate["status"]=="candidate": report[f.stem]=alternate
