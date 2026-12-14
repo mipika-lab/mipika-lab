@@ -2,7 +2,7 @@ import datetime as dt
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from race_collection_watchdog import stale,busy,JST
+from race_collection_watchdog import stale,busy,JST,recovery_target
 now=dt.datetime(2026,12,14,13,45,tzinfo=JST)
 with TemporaryDirectory() as tmp:
     root=Path(tmp)
@@ -19,3 +19,6 @@ assert not busy([{**run,"event":"push"}],now)
 assert not busy([{**run,"status":"completed"}],now)
 assert busy([{**run,"status":"completed","created_at":(now-dt.timedelta(minutes=4)).isoformat()}],now)
 print("PASS stale collection recovery, window and duplicate guards")
+
+assert recovery_target(True)==("unified-race-operations.yml",{"mode":"live","scope":"live_races"})
+assert recovery_target(False)==("race-conditions.yml",{"watchdog":"true"})
