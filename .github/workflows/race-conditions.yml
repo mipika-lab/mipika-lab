@@ -1,5 +1,16 @@
 name: Race weather and reference tide
 on:
+  workflow_call:
+    inputs:
+      unified:
+        type: boolean
+        default: false
+      continuous_minutes:
+        type: number
+        default: 0
+      watchdog:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       continuous_minutes:
@@ -72,7 +83,7 @@ jobs:
       group: official-race-data-publication
       cancel-in-progress: false
     needs: test
-    if: ${{ !cancelled() && (needs.test.result == 'success' || needs.test.result == 'skipped') && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_run') && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success')) && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true' }}
+    if: ${{ !cancelled() && (needs.test.result == 'success' || needs.test.result == 'skipped') && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_run') && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success')) && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true' && (inputs.unified == true || vars.UNIFIED_RACE_OPERATIONS != 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
