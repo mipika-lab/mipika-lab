@@ -84,6 +84,8 @@ def extract(html, expanded=False):
                 penalty_index=cells.index("減点") if "減点" in cells else None
                 continue
             if mapping is None or not cells: continue
+            # Kojima has a second header row under its combined gross/penalty/net column.
+            if combined and cells[:3]==["得点","減点","計"] and all(re.fullmatch(r"初日|\d+日目|最終日",c) for c in cells[3:]): continue
             if all(re.fullmatch(r"\d+日目|得点|減点|計|得点計|(?:初日|\d+日目)+",c) for c in cells): continue
             try:
                 v={k:cells[i] for k,i in mapping.items()}
