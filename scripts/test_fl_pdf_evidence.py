@@ -4,7 +4,9 @@ class TestPDF(unittest.TestCase):
     def test_date(self):
         html='<a href="/uploads/syussou_pdf/honjyo/20261214_22_1.pdf?d=1">出走表</a>'
         self.assertIn("20261214",pdf_link(html,22,"2026-12-14"))
-        with self.assertRaises(ValueError):pdf_link(html,22,"2026-12-15")
+        with self.assertRaises(FileNotFoundError):pdf_link(html,22,"2026-12-15")
+        duplicate=html+html.replace("?d=1","?d=2")
+        self.assertIn("20261214_22_1.pdf",pdf_link(duplicate,22,"2026-12-14"))
     def test_fukuoka(self):
         r=parse_fukuoka(["Ｆ・Ｌ未消化選手","◎３０日間","３８４３ 上之 晃弘"])
         self.assertEqual(r,[dict(registration="3843",days=30,kind=None,incident_count=None)])

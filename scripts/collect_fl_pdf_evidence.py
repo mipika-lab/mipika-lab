@@ -28,8 +28,9 @@ def pdf_link(html,venue,day):
         u=urlsplit(url)
         if u.scheme=="https" and u.netloc==urlsplit(index).netloc and u.path==expected:
             links.add(url)
-    if len(links)!=1:raise ValueError("dated official PDF not uniquely available")
-    return links.pop()
+    if not links:raise FileNotFoundError("dated official PDF not listed")
+    # Identical host/path, differing only in cache-busting query parameters.
+    return sorted(links)[-1]
 
 def get(url,limit):
     with urlopen(Request(url,headers={"User-Agent":"MipikaLabResearch/1.0"}),timeout=20) as res:
@@ -115,10 +116,12 @@ def main():
             rows=parse_fukuoka(crop_fukuoka(content)) if venue==22 else parse_tsu(content)
             if not rows or len({r["registration"] for r in rows})!=len(rows):raise ValueError("no unique positive evidence")
             report.update(status="collected",rows=rows,basis="dated_card" if venue==22 else "pre_inspection_snapshot")
+        except FileNotFoundError as exc:
+            report.update(status="not_listed",error=str(exc)[:300])
         except Exception as exc:
             report.update(status="unverified",error=str(exc)[:300])
         reports.append(report)
         print(venue,report["status"],len(report.get("rows",[])),report.get("error",""),flush=True)
     (a.output/"pdf-report.json").write_text(json.dumps(reports,ensure_ascii=False,indent=2)+"\n")
-    if not all(r["status"]=="collected" for r in reports):raise SystemExit(1)
+    if any(r["status"]=="unverified" for r in reports):raise SystemExit(1)
 if __name__=="__main__":main()
