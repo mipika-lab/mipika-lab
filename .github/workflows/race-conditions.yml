@@ -6,6 +6,10 @@ on:
         description: 'Legacy duration input (all runs now execute one bounded cycle)'
         type: number
         default: 0
+      watchdog:
+        description: 'Automatic stale-publication recovery; recheck freshness before collecting'
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ['.github/workflows/race-conditions.yml', 'scripts/publish-race-priority.sh', 'scripts/collect_race_conditions.py', 'scripts/publish_integrated_ai.py', 'scripts/collect_deadlines.py', 'scripts/test_exhibition_coverage.py']
@@ -16,7 +20,7 @@ on:
     types: [completed]
     branches: [main]
   pull_request:
-    paths: ['race-board.html','.github/workflows/qualification-validation.yml','scripts/probe_official_pointcharts.py','scripts/test_qualification_isolation.py','scripts/build_fl_ledger_evidence.py','scripts/test_fl_evidence_refresh.py','scripts/start_penalty_evidence.py','scripts/collect_start_penalties.py','scripts/accumulate_fl_incidents.py','scripts/publish_integrated_ai.py','scripts/test_exhibition_coverage.py','scripts/test_publish_integrated_ai.py','scripts/collect_live_results.py','scripts/test_live_result_cycle.py','scripts/collect_deadlines.py','scripts/test_deadline_budget.py','race-conditions.js','scripts/test_official_tide_display.cjs','race-detail.html','scripts/collect_race_conditions.py','scripts/collect_official_tide.py','scripts/collect_wakamatsu_tide.py','scripts/test_collect_wakamatsu_tide.py','scripts/test_collect_official_tide.py','scripts/parse_official_tide.py','.github/workflows/race-conditions.yml']
+    paths: ['scripts/race_collection_watchdog.py','scripts/test_race_collection_watchdog.py','race-board.html','.github/workflows/qualification-validation.yml','scripts/probe_official_pointcharts.py','scripts/test_qualification_isolation.py','scripts/build_fl_ledger_evidence.py','scripts/test_fl_evidence_refresh.py','scripts/start_penalty_evidence.py','scripts/collect_start_penalties.py','scripts/accumulate_fl_incidents.py','scripts/publish_integrated_ai.py','scripts/test_exhibition_coverage.py','scripts/test_publish_integrated_ai.py','scripts/collect_live_results.py','scripts/test_live_result_cycle.py','scripts/collect_deadlines.py','scripts/test_deadline_budget.py','race-conditions.js','scripts/test_official_tide_display.cjs','race-detail.html','scripts/collect_race_conditions.py','scripts/collect_official_tide.py','scripts/collect_wakamatsu_tide.py','scripts/test_collect_wakamatsu_tide.py','scripts/test_collect_official_tide.py','scripts/parse_official_tide.py','.github/workflows/race-conditions.yml']
 permissions:
   contents: write
   actions: read
@@ -52,6 +56,7 @@ jobs:
       - run: python scripts/build_fl_ledger_evidence.py --self-test
       - run: python scripts/test_fl_evidence_refresh.py
       - run: python scripts/test_qualification_isolation.py
+      - run: python scripts/test_race_collection_watchdog.py
       - run: python scripts/test_fl_classification.py
       - run: python scripts/apply_start_penalty_evidence.py --self-test
       - run: python scripts/test_exhibition.py
@@ -97,6 +102,7 @@ jobs:
         id: freshness
         env:
           EVENT_NAME: ${{ github.event_name }}
+          WATCHDOG: ${{ inputs.watchdog || false }}
           GH_TOKEN: ${{ github.token }}
         run: |
           # Outside the collection window automatic requests are harmless no-ops.
@@ -105,8 +111,11 @@ jobs:
           from pathlib import Path
           now=dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
           skip=False
-          if os.environ["EVENT_NAME"] in ("schedule","workflow_run"):
+          if os.environ["EVENT_NAME"] in ("schedule","workflow_run") or os.environ.get("WATCHDOG")=="true":
               if not dt.time(7,0)<=now.time()<dt.time(23,30): skip=True
+          if os.environ.get("WATCHDOG")=="true" and not skip:
+              from scripts.race_collection_watchdog import stale
+              skip=not stale(now,Path("data/exhibition-coverage"))
           print("Fresh scheduled snapshot:",skip)
           with open(os.environ["GITHUB_OUTPUT"],"a") as out:
               out.write("skip="+str(skip).lower()+"\n")
