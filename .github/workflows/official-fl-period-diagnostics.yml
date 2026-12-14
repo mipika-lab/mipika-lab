@@ -67,13 +67,7 @@ jobs:
           git add data/fl-unserved
           git diff --cached --quiet && exit 0
           git commit -m "Update dated verified FL unserved flags"
-          for attempt in 1 2 3 4 5; do
-            if git push origin HEAD:main; then exit 0; fi
-            if [ "$attempt" = 5 ]; then exit 1; fi
-            sleep "$((attempt * 3))"
-            git fetch origin main
-            git rebase origin/main || { git rebase --abort; exit 1; }
-          done
+          bash "$GITHUB_WORKSPACE/scripts/publish-validated-commit.sh"
       - uses: actions/upload-artifact@v4
         if: always() && github.event_name != 'pull_request'
         with:
