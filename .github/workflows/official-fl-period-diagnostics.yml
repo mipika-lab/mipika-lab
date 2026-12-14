@@ -4,12 +4,16 @@ on:
     paths:
       - 'scripts/collect_karatsu_fl_evidence.py'
       - 'scripts/test_karatsu_fl_evidence.py'
+      - 'scripts/collect_fl_pdf_evidence.py'
+      - 'scripts/test_fl_pdf_evidence.py'
       - '.github/workflows/official-fl-period-diagnostics.yml'
   push:
     branches: [main]
     paths:
       - 'scripts/collect_karatsu_fl_evidence.py'
       - 'scripts/test_karatsu_fl_evidence.py'
+      - 'scripts/collect_fl_pdf_evidence.py'
+      - 'scripts/test_fl_pdf_evidence.py'
       - '.github/workflows/official-fl-period-diagnostics.yml'
   workflow_dispatch:
 permissions:
@@ -25,9 +29,15 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install beautifulsoup4==4.13.4
       - run: python scripts/test_karatsu_fl_evidence.py
+      - run: python scripts/test_fl_pdf_evidence.py
       - name: Inspect official Karatsu source
         if: github.event_name != 'pull_request' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
         run: python scripts/collect_karatsu_fl_evidence.py --output .local/fl-period-diagnostics
+      - name: Inspect official Fukuoka and Tsu PDFs
+        if: github.event_name != 'pull_request' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+        run: |
+          command -v pdftotext || (sudo apt-get update && sudo apt-get install -y poppler-utils)
+          python scripts/collect_fl_pdf_evidence.py "$(TZ=Asia/Tokyo date +%F)" --output .local/fl-period-diagnostics
       - uses: actions/upload-artifact@v4
         if: always() && github.event_name != 'pull_request'
         with:
