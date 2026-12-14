@@ -2,6 +2,9 @@ name: Daily program build
 on:
   workflow_call:
     inputs:
+      pilot:
+        type: boolean
+        default: false
       unified:
         type: boolean
         default: false
@@ -191,7 +194,7 @@ jobs:
           python scripts/validate_race_pairs.py "$TARGET_ISO"
           echo "ready=true" >> "$GITHUB_OUTPUT"
       - name: Publish validated race data to production branch
-        if: steps.recovery.outputs.skip != 'true' && (steps.program.outputs.ready == 'true' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true')
+        if: inputs.pilot != true && steps.recovery.outputs.skip != 'true' && (steps.program.outputs.ready == 'true' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true')
         run: |
           set -euo pipefail
           for attempt in 1 2 3 4 5; do
@@ -220,7 +223,7 @@ jobs:
       - name: Accumulate official F/L incidents
         continue-on-error: true
         timeout-minutes: 5
-        if: steps.recovery.outputs.skip != 'true' && (vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true')
+        if: inputs.pilot != true && steps.recovery.outputs.skip != 'true' && (vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true')
         run: |
           set -euo pipefail
           python scripts/accumulate_fl_incidents.py --self-test
@@ -250,7 +253,7 @@ jobs:
         timeout-minutes: 2
         run: python scripts/stage_venue_qualification_results.py --rules data/qualification-reviewed
       - name: Publish reviewed qualification feeds
-        if: steps.recovery.outputs.skip != 'true' && (steps.program.outputs.ready == 'true' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true')
+        if: inputs.pilot != true && steps.recovery.outputs.skip != 'true' && (steps.program.outputs.ready == 'true' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true')
         continue-on-error: true
         timeout-minutes: 2
         run: |

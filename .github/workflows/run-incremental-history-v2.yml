@@ -2,6 +2,9 @@ name: V2 Verified History Update
 on:
   workflow_call:
     inputs:
+      pilot:
+        type: boolean
+        default: false
       unified:
         type: boolean
         default: false
@@ -64,7 +67,7 @@ jobs:
           name: verified-history-bundle
           path: incremental-bundle/
   publish-development:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish == true && github.ref == 'refs/heads/redesign-v2'
+    if: inputs.pilot != true && github.event_name == 'workflow_dispatch' && inputs.publish == true && github.ref == 'refs/heads/redesign-v2'
     needs: prepare
     runs-on: ubuntu-latest
     permissions:
@@ -86,7 +89,7 @@ jobs:
           python scripts/commit_incremental_bundle_v2.py
           git push origin HEAD:refs/heads/redesign-v2
   publish-production:
-    if: (inputs.unified == true || (github.event_name == 'schedule' && vars.UNIFIED_RACE_OPERATIONS != 'true')) && github.ref == 'refs/heads/main' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+    if: inputs.pilot != true && (inputs.unified == true || (github.event_name == 'schedule' && vars.UNIFIED_RACE_OPERATIONS != 'true')) && github.ref == 'refs/heads/main' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
     needs: prepare
     runs-on: ubuntu-latest
     permissions:
@@ -137,7 +140,7 @@ jobs:
           path: isolated-preview/data/live_v2/
           if-no-files-found: error
   publish-schedule:
-    if: (inputs.unified == true || (github.event_name == 'schedule' && vars.UNIFIED_RACE_OPERATIONS != 'true')) && github.ref == 'refs/heads/main' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+    if: inputs.pilot != true && (inputs.unified == true || (github.event_name == 'schedule' && vars.UNIFIED_RACE_OPERATIONS != 'true')) && github.ref == 'refs/heads/main' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
     needs: [schedule-preview, publish-production]
     runs-on: ubuntu-latest
     permissions:
@@ -187,7 +190,7 @@ jobs:
             bash "$GITHUB_WORKSPACE/scripts/publish-validated-commit.sh"
           fi
   publish-assignment:
-    if: (inputs.assignment == true || (github.event_name == 'schedule' && github.event.schedule == '0 10 * * 5' && vars.UNIFIED_RACE_OPERATIONS != 'true')) && github.ref == 'refs/heads/main' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+    if: inputs.pilot != true && (inputs.assignment == true || (github.event_name == 'schedule' && github.event.schedule == '0 10 * * 5' && vars.UNIFIED_RACE_OPERATIONS != 'true')) && github.ref == 'refs/heads/main' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
     needs: publish-schedule
     runs-on: ubuntu-latest
     permissions:

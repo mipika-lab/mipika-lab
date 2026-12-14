@@ -2,6 +2,9 @@ name: Race weather and reference tide
 on:
   workflow_call:
     inputs:
+      pilot:
+        type: boolean
+        default: false
       unified:
         type: boolean
         default: false
@@ -90,6 +93,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          persist-credentials: ${{ inputs.pilot != true }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -142,7 +146,7 @@ jobs:
           CONTINUOUS_MINUTES: ${{ inputs.continuous_minutes || '0' }}
           TRIGGER_EVENT: ${{ github.event_name }}
           RACE_PRIORITY_CHECKPOINT: '1'
-          PUBLICATION_APPROVED: ${{ vars.OFFICIAL_DATA_PUBLICATION_APPROVED }}
+          PUBLICATION_APPROVED: ${{ inputs.pilot != true && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -161,7 +165,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           while true; do
             cycle=$SECONDS
-            timeout --kill-after=10 90 git pull --rebase --autostash origin main
+            if [[ "$PUBLICATION_APPROVED" == true ]]; then timeout --kill-after=10 90 git pull --rebase --autostash origin main; fi
             day=$(TZ=Asia/Tokyo date +%F)
             if [[ "$day" != "$session_day" ]]; then break; fi
             key=${day//-/}
@@ -273,7 +277,7 @@ jobs:
             if (( SECONDS >= end )) || [[ "$(TZ=Asia/Tokyo date +%F)" != "$session_day" ]]; then break; fi
           done
       - name: Save verified live results
-        if: ${{ always() && !cancelled() && steps.live-cache.outputs.day != '' }}
+        if: ${{ always() && !cancelled() && inputs.pilot != true && steps.live-cache.outputs.day != '' }}
         uses: actions/cache/save@v4
         continue-on-error: true
         with:

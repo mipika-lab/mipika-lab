@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'plan = read-only; live = execute approved operations after cutover'
+        description: 'plan = inspect only; pilot = read-only integrated trial; live = approved production'
         type: choice
-        options: [plan, live]
+        options: [plan, pilot, live]
         default: plan
       scope:
         description: 'Run one lane or all lanes'
@@ -57,6 +57,7 @@ jobs:
           SCOPE: ${{ inputs.scope || 'all' }}
           EVENT: ${{ github.event_name }}
           ENABLED: ${{ vars.UNIFIED_RACE_OPERATIONS }}
+          REF: ${{ github.ref }}
           APPROVED: ${{ vars.OFFICIAL_DATA_DOWNLOAD_APPROVED }}
           SCHEDULE: ${{ github.event.schedule }}
         run: python scripts/plan_unified_race_operations.py
@@ -66,12 +67,14 @@ jobs:
     uses: ./.github/workflows/race-conditions.yml
     with:
       unified: true
+      pilot: ${{ inputs.mode == 'pilot' }}
   programs:
     needs: plan
     if: needs.plan.outputs.programs == 'true'
     uses: ./.github/workflows/daily-program-build.yml
     with:
       unified: true
+      pilot: ${{ inputs.mode == 'pilot' }}
       target: ${{ needs.plan.outputs.target }}
   qualification:
     needs: plan
@@ -79,28 +82,33 @@ jobs:
     uses: ./.github/workflows/qualification-validation.yml
     with:
       unified: true
+      pilot: ${{ inputs.mode == 'pilot' }}
   top3:
     needs: [plan, programs]
     if: ${{ !cancelled() && needs.plan.outputs.top3 == 'true' && (needs.programs.result == 'success' || needs.programs.result == 'skipped') }}
     uses: ./.github/workflows/official-top3.yml
     with:
       unified: true
+      pilot: ${{ inputs.mode == 'pilot' }}
   fl_cards:
     needs: [plan, programs]
     if: ${{ !cancelled() && needs.plan.outputs.fl_cards == 'true' && (needs.programs.result == 'success' || needs.programs.result == 'skipped') }}
     uses: ./.github/workflows/start-penalties.yml
     with:
       unified: true
+      pilot: ${{ inputs.mode == 'pilot' }}
   fl_periods:
     needs: plan
     if: needs.plan.outputs.fl_periods == 'true'
     uses: ./.github/workflows/official-fl-period-diagnostics.yml
     with:
       unified: true
+      pilot: ${{ inputs.mode == 'pilot' }}
   history:
     needs: plan
     if: needs.plan.outputs.history == 'true'
     uses: ./.github/workflows/run-incremental-history-v2.yml
     with:
       unified: true
+      pilot: ${{ inputs.mode == 'pilot' }}
       assignment: ${{ needs.plan.outputs.assignment == 'true' }}

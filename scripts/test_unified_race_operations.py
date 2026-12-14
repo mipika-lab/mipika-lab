@@ -30,4 +30,11 @@ class PlanTest(unittest.TestCase):
             self.assertEqual(p["assignment"],assignment)
             self.assertFalse(p["live_races"])
         self.assertFalse(plan(self.now,"schedule","scheduled","all",False,True,"0 10 * * 5")["history"])
+    def test_pilot_main_only_and_approval(self):
+        p=plan(self.now,"workflow_dispatch","pilot","all",False,True)
+        self.assertTrue(all(p[k] for k in LANES))
+        self.assertTrue(p["assignment"])
+        for approved,ref in [(False,"refs/heads/main"),(True,"refs/heads/feature")]:
+            self.assertFalse(any(plan(self.now,"workflow_dispatch","pilot","all",False,approved,ref=ref)[k] for k in LANES))
+        self.assertFalse(any(plan(self.now,"workflow_dispatch","live","all",False,True)[k] for k in LANES))
 if __name__=="__main__":unittest.main()
