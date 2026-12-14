@@ -480,6 +480,12 @@ def collect_rounds(day,d,rows,worker):
     
 
 def finish_conditions(day,d,rows,dest):
+    # Save today's verified recovered snapshots before slower optional weather/tides.
+    coverage=recover_and_report(day,d,rows)
+    # Prioritize today's outstanding races over yesterday's historical gaps.
+    today_unresolved=any(v['unresolved_missed'] for v in coverage.values())
+    if os.environ.get('RACE_PRIORITY_CHECKPOINT')=='1':
+        subprocess.run(['bash','scripts/publish-race-priority.sh',day],check=True)
     now=dt.datetime.now(JST)
     latest={}
     missing_early=[]
@@ -496,9 +502,6 @@ def finish_conditions(day,d,rows,dest):
     with ThreadPoolExecutor(max_workers=4) as pool:
         list(pool.map(lambda r:collect_result_weather(r,day),weather_targets.values()))
     fill_weather_from_prior(rows,day,now)
-    coverage=recover_and_report(day,d,rows)
-    # Prioritize today's outstanding races over yesterday's historical gaps.
-    today_unresolved=any(v['unresolved_missed'] for v in coverage.values())
     yesterday=(dt.date.fromisoformat(day)-dt.timedelta(days=1)).isoformat()
     previous=Path(f"data/deadlines/{yesterday.replace('-','')}.json")
     if previous.is_file() and not today_unresolved:
