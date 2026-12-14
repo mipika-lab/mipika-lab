@@ -95,6 +95,31 @@ class CoverageTest(unittest.TestCase):
         self.assertEqual(len(second),8)
         self.assertFalse(first & second)
         self.assertEqual(first | second,set(range(1,17)))
+    def test_confirmed_withdrawal_explains_only_matching_missing_lanes(self):
+        previous=os.getcwd()
+        with tempfile.TemporaryDirectory() as temp:
+            try:
+                os.chdir(temp)
+                r=row(18,8,"11:50")
+                entries=[dict(lane=i,registration=str(5000+i),motor_number=i,exhibition_time=None if i==6 else 6.7) for i in range(1,7)]
+                p=Path("data/programs/20261202/18-08.json")
+                p.parent.mkdir(parents=True)
+                p.write_text(json.dumps(dict(schema_version=1,date=DAY,venue=18,race=8,entries=entries)))
+                q=Path("data/exhibition-partial/20261202/18-08.json")
+                q.parent.mkdir(parents=True)
+                d=dict(schema_version=1,date=DAY,venue=18,race=8,source="official_pre_race",source_url="https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20261202&jcd=18&rno=8",observed_at=DAY+"T11:40:00+09:00",entries=entries,entry=dict(status="partial_order",order=[1,2,3,4,5],st_by_lane={str(i):".12" for i in range(1,6)}),withdrawal=dict(lanes=[6],source="official_post_deadline",source_url="https://www.boatrace.jp/owpc/pc/race/odds3t?hd=20261202&jcd=18&rno=8",observed_at=NOW.isoformat()))
+                q.write_text(json.dumps(d))
+                self.assertTrue(c.withdrawal_complete(r,DAY,NOW))
+                with patch.object(c,"recover_missed") as recover:
+                    result=c.recover_and_report(DAY,{"venues":{"18":{"status":"parsed"}}},[r])
+                    recover.assert_not_called()
+                self.assertEqual(result["18"]["withdrawal_complete_races"],[8])
+                self.assertEqual(result["18"]["unresolved_missed"],0)
+                d["entries"][4]["exhibition_time"]=None
+                q.write_text(json.dumps(d))
+                self.assertFalse(c.withdrawal_complete(r,DAY,NOW))
+            finally:
+                os.chdir(previous)
     def test_latest_weather_for_upcoming_races_only(self):
         weather=dict(date=DAY,venue=21,observation_race=1,requested_race=1,collected_at=DAY+"T11:59:00+09:00",wind_speed_mps=3)
         rows=[row(21,1,"11:45"),row(21,2,"12:15"),row(21,3,"12:45"),row(22,2,"12:15"),row(21,4,None,"cancelled")]

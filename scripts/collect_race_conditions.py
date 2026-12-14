@@ -308,6 +308,43 @@ def schedule_rows(d):
             if cancelled or deadline:rows.append(dict(venue=int(k),race=n,deadline=deadline,status="cancelled" if cancelled else "scheduled"))
     return rows
 
+def withdrawal_complete(row,day,now):
+    """Only suppress recovery when official withdrawal explains every missing measurement."""
+    import math
+    v,n=row["venue"],row["race"]
+    key=day.replace("-","")
+    try:
+        p=json.loads(Path(f"data/programs/{key}/{v:02}-{n:02}.json").read_text())
+        d=json.loads(Path(f"data/exhibition-partial/{key}/{v:02}-{n:02}.json").read_text())
+        if (p.get("schema_version"),p.get("date"),p.get("venue"),p.get("race"))!=(1,day,v,n):return False
+        if (d.get("schema_version"),d.get("date"),d.get("venue"),d.get("race"))!=(1,day,v,n):return False
+        if d["source_url"]!=f"https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd={key}&jcd={v:02}&rno={n}":return False
+        start=dt.datetime.fromisoformat(day+"T00:00:00+09:00")
+        cutoff=dt.datetime.fromisoformat(day+"T"+row["deadline"]+":00+09:00")
+        stamp=dt.datetime.fromisoformat(d["observed_at"])
+        evidence=d["withdrawal"]
+        checked=dt.datetime.fromisoformat(evidence["observed_at"])
+        if not start<=stamp<=now or not start<=checked<=now:return False
+        for src,at in ((d["source"],stamp),(evidence["source"],checked)):
+            if src not in ("official_pre_race","official_post_deadline") or (src=="official_pre_race")!=(at<cutoff):return False
+        if evidence["source_url"]!=f"https://www.boatrace.jp/owpc/pc/race/odds3t?hd={key}&jcd={v:02}&rno={n}":return False
+        roster=lambda entries:{(e["lane"],str(e["registration"]),e["motor_number"]) for e in entries}
+        entries=d["entries"]
+        if len(entries)!=6 or {e["lane"] for e in entries}!=set(range(1,7)) or roster(entries)!=roster(p["entries"]):return False
+        lanes=evidence["lanes"]
+        if not isinstance(lanes,list) or not 1<=len(lanes)<=3 or any(type(i) is not int or not 1<=i<=6 for i in lanes) or len(set(lanes))!=len(lanes):return False
+        missing={e["lane"] for e in entries if e["exhibition_time"] is None}
+        if missing!=set(lanes):return False
+        if not all(type(e["exhibition_time"]) in (int,float) and math.isfinite(e["exhibition_time"]) and e["exhibition_time"]>0 for e in entries if e["lane"] not in missing):return False
+        entry=d["entry"]
+        active=set(range(1,7))-missing
+        order=entry["order"]
+        st=entry["st_by_lane"]
+        import re
+        return (entry["status"]=="partial_order" and len(order)==len(active) and set(order)==active
+                and set(st)=={str(i) for i in active} and all(isinstance(x,str) and re.fullmatch(r"(?:F|L)?\.\d{2}",x) for x in st.values()))
+    except (OSError,ValueError,KeyError,TypeError,AttributeError):return False
+
 def recover_and_report(day,d,rows,limit=8):
     key=day.replace("-","")
     now=dt.datetime.now(JST)
@@ -315,7 +352,7 @@ def recover_and_report(day,d,rows,limit=8):
     # Rotate unresolved candidates by ten-minute slot so persistent failures
     # cannot monopolize the bounded recovery budget across scheduled runs.
     missed.sort(key=lambda r:(r['deadline'],r['venue'],r['race']),reverse=True)
-    candidates=[r for r in missed if not Path(f"data/exhibition-recovered/{key}/{r['venue']:02}-{r['race']:02}.json").exists()]
+    candidates=[r for r in missed if not Path(f"data/exhibition-recovered/{key}/{r['venue']:02}-{r['race']:02}.json").exists() and not withdrawal_complete(r,day,now)]
     if candidates and limit>0:
         slot=int(now.timestamp())//600
         offset=(slot*limit)%len(candidates)
@@ -335,7 +372,9 @@ def report_coverage(day,d,rows):
         c["recovered_races"]=[int(n) for n,state in c["races"].items() if state=="missed" and Path(f"data/exhibition-recovered/{key}/{k:02}-{int(n):02}.json").is_file()]
         c["recovered"]=len(c["recovered_races"])
         # Preserve historical pre-race misses while exposing outstanding gaps.
-        c["unresolved_missed_races"]=[int(n) for n,state in c["races"].items() if state=="missed" and int(n) not in c["recovered_races"]]
+        c["withdrawal_complete_races"]=[r["race"] for r in rows if r["venue"]==k and c["races"].get(str(r["race"]))=="missed" and r["race"] not in c["recovered_races"] and withdrawal_complete(r,day,now)]
+        c["withdrawal_complete"]=len(c["withdrawal_complete_races"])
+        c["unresolved_missed_races"]=[int(n) for n,state in c["races"].items() if state=="missed" and int(n) not in c["recovered_races"] and int(n) not in c["withdrawal_complete_races"]]
         c["unresolved_missed"]=len(c["unresolved_missed_races"])
         c["partial_races"]=[int(n) for n,state in c["races"].items() if state in ("missed","pending") and int(n) not in c["recovered_races"] and Path(f"data/exhibition-partial/{key}/{k:02}-{int(n):02}.json").is_file()]
     report=Path(f"data/exhibition-coverage/{key}.json")
