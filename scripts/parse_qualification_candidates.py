@@ -89,7 +89,7 @@ def extract(html, expanded=False):
                 v={k:cells[i] for k,i in mapping.items()}
                 regs=re.findall(r"(?<!\d)\d{4}(?!\d)",v["registration"])
                 if len(regs)!=1 or not re.fullmatch(r"\d+",v["starts"]): raise ValueError()
-                if v["rate"] in {"賞除","賞典除外","帰郷"} or "賞典除外" in cells:
+                if v["rate"] in {"賞除","賞典除外","帰郷"} or "賞典除外" in cells or ("途中帰郷" in cells and v["rate"] in {"--","-"} and v["points"] in {"--","-"}):
                     rows.append(dict(registration=int(regs[0]),points=None,starts=int(v["starts"]),published_rate=None,excluded_candidate=True)); continue
                 if not re.fullmatch(r"-?\d+",v["points"]): raise ValueError()
                 v["registration"]=regs[0]
