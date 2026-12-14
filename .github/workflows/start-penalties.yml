@@ -2,6 +2,9 @@ name: F and L race card collection
 on:
   workflow_call:
     inputs:
+      pilot:
+        type: boolean
+        default: false
       unified:
         type: boolean
         default: false
@@ -67,7 +70,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
       - name: Publish verified records only
-        if: vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
+        if: inputs.pilot != true && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
         run: |
           set -euo pipefail
           if [ ! -d .local/start-penalties ]; then exit 0; fi
