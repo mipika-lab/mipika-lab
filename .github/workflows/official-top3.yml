@@ -1,5 +1,10 @@
 name: Official top-three rates
 on:
+  workflow_call:
+    inputs:
+      unified:
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -19,7 +24,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   collect:
-    if: (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+    if: (inputs.unified == true || vars.UNIFIED_RACE_OPERATIONS != 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
