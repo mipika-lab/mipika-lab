@@ -39,6 +39,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          persist-credentials: ${{ inputs.pilot != true }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -57,7 +58,7 @@ jobs:
       - name: Install archive library
         run: sudo apt-get update && sudo apt-get install -y libarchive13t64
       - name: Restore completed-day archive cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: .local/k-archives
           key: results-${{ github.run_id }}
@@ -296,6 +297,13 @@ jobs:
           path: .local/qualification-probes/
           retention-days: 3
           if-no-files-found: ignore
+      - name: Save completed-day archive cache
+        if: always() && !cancelled() && inputs.pilot != true
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: .local/k-archives
+          key: results-${{ github.run_id }}
       - name: Store validated build for review
         if: always() && steps.program.outputs.ready == 'true'
         uses: actions/upload-artifact@v4

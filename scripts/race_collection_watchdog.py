@@ -30,7 +30,7 @@ def busy(runs,now):
 
 def recovery_target(unified):
     if unified:
-        return "unified-race-operations.yml", {"mode":"live","scope":"live_races"}
+        return "unified-race-operations.yml", {"mode":"live","scope":"live_races","watchdog":"true"}
     return "race-conditions.yml", {"watchdog":"true"}
 
 def main():
@@ -51,7 +51,7 @@ def main():
             # Only count actual live collection jobs, not unrelated lanes or this watchdog itself.
             live=[]
             for run in runs:
-                if run.get("head_branch")!="main":continue
+                if run.get("head_branch")!="main" or run.get("display_title","").startswith("Unified pilot /"):continue
                 try:
                     recent=(now-dt.datetime.fromisoformat(run["created_at"].replace("Z","+00:00"))).total_seconds()<600
                 except (KeyError,ValueError,TypeError):continue
@@ -59,7 +59,7 @@ def main():
                 with urlopen(Request(f"https://api.github.com/repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100",headers=headers),timeout=15) as res:
                     jobs=json.load(res)["jobs"]
                 for job in jobs:
-                    if job["name"].startswith("live_races /") and job.get("conclusion")!="skipped":
+                    if job["name"]=="live_races / collect" and job.get("conclusion")!="skipped":
                         live.append({**run,"status":job["status"]})
             runs=live
         if busy(runs,now):
