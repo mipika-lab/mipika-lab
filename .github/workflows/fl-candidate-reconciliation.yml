@@ -4,6 +4,8 @@ on:
     paths:
       - 'scripts/reconcile_fl_candidates.py'
       - 'scripts/test_reconcile_fl_candidates.py'
+      - 'scripts/test_late_archive_rows.py'
+      - 'scripts/parse_results.py'
       - '.github/workflows/fl-candidate-reconciliation.yml'
   push:
     branches: [main]
@@ -26,6 +28,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/test_reconcile_fl_candidates.py
+      - run: python scripts/test_late_archive_rows.py
       - uses: actions/download-artifact@v4
         if: github.event_name != 'pull_request'
         with:
@@ -60,6 +63,17 @@ jobs:
       - name: Identify three rejected official race cards
         if: github.event_name != 'pull_request' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
         run: python scripts/collect_targeted_fl_history.py --start 2026-10-14 --end 2026-12-11 --dates 2026-10-14 2026-11-09 2026-12-11 --periods .local/fl-replay/periods --output .local/fl-replay/result/rejected.json --allow-download
+      - name: Verify replay repaired all three days
+        if: github.event_name != 'pull_request' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('.local/fl-replay/result/rejected.json').read_text())
+          assert len(r['coverage'])==3
+          assert all(d['status']=='parsed' and d['rejected']==0 for d in r['coverage']),r['coverage']
+          print('All three previously incomplete dates now fully parsed')
+          PY
       - uses: actions/upload-artifact@v4
         if: always() && github.event_name != 'pull_request'
         with:
