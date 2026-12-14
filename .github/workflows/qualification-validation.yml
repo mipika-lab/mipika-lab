@@ -51,6 +51,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python scripts/race_collection_watchdog.py
+      - name: Install standings parser dependency
+        run: python -m pip install beautifulsoup4==4.13.4
       - name: Check source registry and parser syntax
         run: |
           python -m py_compile scripts/probe_qualification_sources.py scripts/parse_qualification_candidates.py scripts/build_venue_qualification_feed.py

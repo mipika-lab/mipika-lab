@@ -75,7 +75,7 @@ def extract(html, expanded=False):
         for cells in table:
             found={k:[i for i,c in enumerate(cells) if c in names] for k,names in ALIASES.items()}
             if not found["registration"]:
-                found["registration"]=[i for i,c in enumerate(cells) if "登録番号" in c and "選手名" in c]
+                found["registration"]=[i for i,c in enumerate(cells) if ("登録番号" in c or "登番" in c) and "選手名" in c]
             if not found["points"]:
                 found["points"]=[i for i,c in enumerate(cells) if c=="得減点"]
             if all(len(v)==1 for v in found.values()):
@@ -84,6 +84,8 @@ def extract(html, expanded=False):
                 penalty_index=cells.index("減点") if "減点" in cells else None
                 continue
             if mapping is None or not cells: continue
+            # Kojima has a second header row under its combined gross/penalty/net column.
+            if combined and cells[:3]==["得点","減点","計"] and all(re.fullmatch(r"初日|\d+日目|最終日",c) for c in cells[3:]): continue
             if all(re.fullmatch(r"\d+日目|得点|減点|計|得点計|(?:初日|\d+日目)+",c) for c in cells): continue
             try:
                 v={k:cells[i] for k,i in mapping.items()}
@@ -124,28 +126,35 @@ def extract(html, expanded=False):
     return {"status":"candidate" if len(candidates)==1 and candidates[0]["rows"] else "ambiguous" if candidates else "no_matching_table","candidates":candidates,"header_diagnostics":headers[:12],"complete":False,"rules_verified":False}
 
 def extract_paired_results(html):
-    """Recognize the explicit two-row Tokoname standings layout only."""
-    p=Tables(); p.feed(html)
+    """Tokoname: count nonblank individual result cells in the nested table."""
+    from bs4 import BeautifulSoup
     candidates=[]
-    for table in p.tables:
-        if len(table)<3 or table[0]!=["順位","級別/登録番号/支部選手名","得点率","得点","減点","早見"] or table[1]!=["節間成績"]: continue
+    soup=BeautifulSoup(html,"html.parser")
+    for table in soup.find_all("table"):
+        if "group1" not in table.get("class",[]):continue
+        tr=table.find_all("tr",recursive=True)
+        cells=lambda r:[norm(c.get_text()) for c in r.find_all(["td","th"],recursive=False)]
+        if len(tr)<3 or cells(tr[0])!=["順位","級別/登録番号/支部選手名","得点率","得点","減点","早見"] or cells(tr[1])!=["節間成績"]:continue
         rows=[]; rejected=0; samples=[]
-        data=table[2:]
+        data=tr[2:]
         for i in range(0,len(data),2):
             try:
-                rank,regcell,rate_raw,points_raw,penalty,*early=data[i]
-                if len(early)!=2 or not re.fullmatch(r"\\d+",rank):raise ValueError()
-                match=re.match(r"^[AB][12](\\d{4})/",regcell)
+                rank,regcell,rate_raw,points_raw,penalty,*early=cells(data[i])
+                if len(early)!=2 or not re.fullmatch(r"\d+",rank):raise ValueError()
+                match=re.match(r"^[AB][12](\d{4})/",regcell)
                 if not match:raise ValueError()
-                results=data[i+1]
-                if len(results)!=1 or not re.fullmatch(r"[1-6]+",results[0]):raise ValueError()
-                starts=len(results[0]); points=int(points_raw); rate=Decimal(rate_raw)
+                nested=data[i+1].find_all("table",class_="setsukan_table")
+                if len(nested)!=1:raise ValueError()
+                marks=[norm(c.get_text()) for c in nested[0].find_all("td")]
+                marks=[m for m in marks if m]
+                if not marks or not all(re.fullmatch(r"[1-6]",m) for m in marks):raise ValueError()
+                starts=len(marks); points=int(points_raw); rate=Decimal(rate_raw)
                 if not 1<=starts<=30 or not rate.is_finite() or abs(rate-Decimal(points)/starts)>Decimal("0.0101"):raise ValueError()
                 if penalty and (not penalty.isdigit() or int(penalty)<0):raise ValueError()
                 rows.append(dict(registration=int(match.group(1)),points=points,starts=starts,published_rate=str(rate)))
             except (ValueError,IndexError,InvalidOperation,TypeError):
                 rejected+=1
-                if len(samples)<4:samples.append(data[i][:12])
+                if len(samples)<4:samples.append(cells(data[i])[:12])
         candidates.append(dict(rows=rows,rejected=rejected,rejected_samples=samples,duplicate_ids=len({r["registration"] for r in rows})!=len(rows)))
     return {"status":"candidate" if len(candidates)==1 and candidates[0]["rows"] else "no_matching_table","candidates":candidates,"header_diagnostics":[],"complete":False,"rules_verified":False}
 

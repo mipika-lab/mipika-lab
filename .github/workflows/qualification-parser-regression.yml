@@ -1,0 +1,26 @@
+name: Qualification parser regression
+on:
+  pull_request:
+    paths:
+      - 'scripts/parse_qualification_candidates.py'
+      - 'scripts/test_qualification_venue_tables.py'
+      - '.github/workflows/qualification-parser-regression.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/parse_qualification_candidates.py'
+      - 'scripts/test_qualification_venue_tables.py'
+      - '.github/workflows/qualification-parser-regression.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install beautifulsoup4==4.13.4
+      - run: python scripts/test_qualification_venue_tables.py
