@@ -50,13 +50,19 @@ def main():
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--cache",type=Path,default=Path(".local/k-archives"))
     p.add_argument("--allow-download",action="store_true")
+    p.add_argument("--dates",nargs="+",type=dt.date.fromisoformat,help="Retry only selected completed dates within the range")
     a=p.parse_args()
     today=dt.datetime.now(JST).date()
-    if not a.start<=a.end<today or (a.end-a.start).days>=31:p.error("completed dates only; maximum 31 per run")
+    if not a.start<=a.end<today or (not a.dates and (a.end-a.start).days>=31) or (a.dates and len(set(a.dates))>31):p.error("completed dates only; maximum 31 per run")
+    selected=set(a.dates or [])
+    if any(not a.start<=d<=a.end for d in selected):p.error("selected date outside range")
     regs=registrations_from_reports(a.periods)
     rows={}; coverage=[]
     day=a.start
     while day<=a.end:
+        if selected and day not in selected:
+            day+=dt.timedelta(days=1)
+            continue
         try:
             path=a.cache/day.strftime("k%y%m%d.lzh")
             if not path.exists():
@@ -66,7 +72,7 @@ def main():
             records=parse(unpack(path,day),day.isoformat(),rejected)
             found=candidates(records,regs)
             rows.update(found)
-            coverage.append(dict(date=day.isoformat(),status="partial" if rejected else "parsed",races=len(records),rejected=len(rejected),
+            coverage.append(dict(date=day.isoformat(),status="partial" if rejected else "parsed",races=len(records),rejected=len(rejected),rejected_races=rejected,
                 archive_url="https://www1.mbrace.or.jp/od2/K/"+day.strftime("%Y%m")+"/"+path.name,
                 sha256=hashlib.sha256(path.read_bytes()).hexdigest(),matches=len(found)))
         except Exception as exc:
