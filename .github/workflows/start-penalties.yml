@@ -1,5 +1,13 @@
 name: F and L race card collection
 on:
+  workflow_call:
+    inputs:
+      unified:
+        type: boolean
+        default: false
+      review_only:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       review_only:
@@ -15,7 +23,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   collect:
-    if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+    if: (inputs.unified == true || vars.UNIFIED_RACE_OPERATIONS != 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request') && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
