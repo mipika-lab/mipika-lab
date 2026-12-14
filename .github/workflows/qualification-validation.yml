@@ -50,11 +50,12 @@ jobs:
         with:
           python-version: '3.12'
       - name: Recover stale race collection trigger
-        if: inputs.unified != true && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true' && (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push' || github.event.workflow_run.name == 'Daily program build')
+        if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true' && (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push' || github.event.workflow_run.name == 'Daily program build')
         continue-on-error: true
         timeout-minutes: 2
         env:
           GH_TOKEN: ${{ github.token }}
+          UNIFIED_RECOVERY: ${{ vars.UNIFIED_RACE_OPERATIONS }}
         run: python scripts/race_collection_watchdog.py
       - name: Install standings parser dependency
         run: python -m pip install beautifulsoup4==4.13.4
