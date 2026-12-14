@@ -2,6 +2,9 @@ name: Official top-three rates
 on:
   workflow_call:
     inputs:
+      pilot:
+        type: boolean
+        default: false
       unified:
         type: boolean
         default: false
@@ -42,7 +45,7 @@ jobs:
             python -u scripts/collect_official_top3.py "$day"
           done
       - name: Publish verified supplements without deleting existing files
-        if: vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
+        if: inputs.pilot != true && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
         run: |
           set -euo pipefail
           test -d .local/top3 || exit 0
