@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from urllib.request import Request,urlopen
+from urllib.error import HTTPError
 from extract_water_weather_v2 import parse_weather
 from collect_exhibition import verify_race_identity, parse, parse_start_order
 from collect_venue_tide_v2 import attach_tides
@@ -99,6 +100,9 @@ def withdrawal_evidence(program,deadline=None,timeout=5):
         if not lanes:return None
         return dict(lanes=lanes,source_url=url,observed_at=observed.isoformat(),
                     source="official_pre_race" if deadline is not None else "official_post_deadline")
+    except HTTPError as exc:
+        print("Withdrawal evidence HTTP status",v,n,exc.code,"access refused" if exc.code in (401,403,429) else "source unavailable",flush=True)
+        return None
     except (OSError,ValueError,KeyError,TypeError) as exc:
         print("Withdrawal evidence unavailable",v,n,str(exc),flush=True)
         return None
