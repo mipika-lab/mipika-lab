@@ -155,7 +155,7 @@ jobs:
           if compgen -G "data/pointcharts/$day/??-??.json" > /dev/null; then git add "data/pointcharts/$day"; fi
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Refresh verified official qualification rates $day"
-          if git push origin HEAD:main; then exit 0; fi
+          if PUBLICATION_SINGLE_ATTEMPT=1 bash "$GITHUB_WORKSPACE/scripts/publish-validated-commit.sh"; then exit 0; fi
           echo "::warning::Publication conflict; rebuilding from newest main (attempt $attempt)"
           cd "$GITHUB_WORKSPACE"
           git worktree remove --force "$RUNNER_TEMP/rates-main"
