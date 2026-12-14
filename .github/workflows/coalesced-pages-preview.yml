@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - '.github/workflows/coalesced-pages-preview.yml'
+      - 'scripts/stage_selective_pages.py'
+      - 'scripts/test_stage_selective_pages.py'
 permissions:
   contents: read
 # Only the newest pending snapshot matters: it includes every earlier main commit.
@@ -77,9 +79,16 @@ jobs:
           print(json.dumps(report))
           (root.parent/"snapshot-report.json").write_text(json.dumps(report,indent=2))
           PY
+      - name: Generate verified recent shared data in static package
+        run: |
+          python scripts/test_stage_selective_pages.py
+          python scripts/stage_selective_pages.py "$RUNNER_TEMP/site-preview" --days 2 --report "$RUNNER_TEMP/selective-stage-report.json"
+          git diff --exit-code
       - uses: actions/upload-artifact@v5
         with:
           name: pages-snapshot-report
-          path: ${{ runner.temp }}/snapshot-report.json
+          path: |
+            ${{ runner.temp }}/snapshot-report.json
+            ${{ runner.temp }}/selective-stage-report.json
           if-no-files-found: error
           retention-days: 3
