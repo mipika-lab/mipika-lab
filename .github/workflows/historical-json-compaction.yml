@@ -1,0 +1,69 @@
+name: Historical JSON compaction
+on:
+  workflow_dispatch:
+    inputs:
+      create_review_branch:
+        description: 'Create a separate review branch (never writes main)'
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - 'scripts/compact_race_json.py'
+      - 'scripts/test_compact_race_json.py'
+      - '.github/workflows/historical-json-compaction.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: python scripts/test_compact_race_json.py
+  historical:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    concurrency:
+      group: historical-json-compaction
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Audit historical JSON
+        run: |
+          set -euo pipefail
+          cutoff=$(TZ=Asia/Tokyo date +%F)
+          echo "CUTOFF=$cutoff" >> "$GITHUB_ENV"
+          python scripts/compact_race_json.py --before "$cutoff" | tee "$RUNNER_TEMP/historical-report.json"
+      - name: Create isolated review branch
+        if: inputs.create_review_branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python scripts/compact_race_json.py --before "$CUTOFF" --apply | tee "$RUNNER_TEMP/historical-applied.json"
+          git diff --quiet && exit 0
+          git diff --name-only -z | python -c 'import sys,re; paths=sys.stdin.buffer.read().split(bytes([0])); assert all(re.fullmatch(rb"data/(analysis|programs|exhibition|results)/[0-9]{8}/[^/]+[.]json", p) for p in paths if p)'
+          git config user.name "mipika-lab automation"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- data/analysis data/programs data/exhibition data/results
+          git commit -m "Compact verified historical race JSON"
+          branch="historical-compaction-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/$branch"
+          echo "Review branch: $branch" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://github.com/$GITHUB_REPOSITORY/compare/main...$branch?expand=1" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: historical-compaction-report
+          path: ${{ runner.temp }}/historical-*.json
+          if-no-files-found: ignore
+          retention-days: 3
