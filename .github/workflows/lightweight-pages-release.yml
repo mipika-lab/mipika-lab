@@ -175,6 +175,10 @@ jobs:
         run: |
           set -euo pipefail
           base="${BASE_URL%/}"
-          curl -fsSL --retry 5 --retry-all-errors --max-time 30 "$base/release-revision.txt?t=$GITHUB_RUN_ID" | grep -Ex '[0-9a-f]{40}'
-          curl -fsSL --retry 5 --retry-all-errors --max-time 30 "$base/analysis-loader.js?v=3-gzip" | grep -F 'const compressedChunks=true;'
-          curl -fsSL --retry 5 --retry-all-errors --max-time 30 "$base/race-detail.html" | grep -q 'analysis-loader.js?v=3-gzip'
+          curl -fsSL --retry 5 --retry-all-errors --max-time 30 "$base/release-revision.txt?t=$GITHUB_RUN_ID" -o "$RUNNER_TEMP/live-revision.txt"
+          test "$(cat "$RUNNER_TEMP/live-revision.txt")" = "$GITHUB_SHA"
+          curl -fsSL --retry 5 --retry-all-errors --max-time 30 "$base/analysis-loader.js?v=3-gzip" -o "$RUNNER_TEMP/live-loader.js"
+          grep -Fq 'const compressedChunks=true;' "$RUNNER_TEMP/live-loader.js"
+          curl -fsSL --retry 5 --retry-all-errors --max-time 30 "$base/race-detail.html" -o "$RUNNER_TEMP/live-race.html"
+          grep -Fq 'analysis-loader.js?v=3-gzip' "$RUNNER_TEMP/live-race.html"
+          echo "Live release verified: $GITHUB_SHA"
