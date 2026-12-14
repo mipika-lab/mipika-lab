@@ -43,6 +43,7 @@ jobs:
       - run: python scripts/test_collect_wakamatsu_tide.py
       - run: python -m py_compile scripts/collect_race_conditions.py scripts/publish_integrated_ai.py
       - run: python -m unittest discover -s scripts -p "test_run_ai_public_pipeline.py" -v
+      - run: python -m unittest discover -s scripts -p "test_publish_integrated_ai.py" -v
       - run: bash -n scripts/publish-race-priority.sh
       - run: python scripts/test_exhibition.py
       - run: python scripts/test_exhibition_weather_bridge.py
@@ -177,7 +178,7 @@ jobs:
                 timeout --kill-after=10 180 bash scripts/publish-race-priority.sh "$day"
               fi
               # Final catch-up only; the collector's bounded checkpoints publish urgent predictions first.
-              if ! timeout 180 python scripts/publish_integrated_ai.py; then
+              if ! timeout --kill-after=10 180 python scripts/publish_integrated_ai.py --refresh-timeout 120 --budget 165; then
                 echo "::warning::AI prediction unavailable; continuing exhibition publication"
               fi
               if [[ "$(TZ=Asia/Tokyo date +%F)" != "$day" ]]; then break; fi

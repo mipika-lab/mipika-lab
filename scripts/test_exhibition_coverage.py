@@ -155,9 +155,9 @@ class CoverageTest(unittest.TestCase):
             worker.finish()
 
     def test_ai_worker_timeout_is_handled(self):
-        with patch.object(c.subprocess,"run",side_effect=c.subprocess.TimeoutExpired("ai",25)) as run:
+        with patch.object(c.subprocess,"run",side_effect=c.subprocess.TimeoutExpired("ai",50)) as run:
             c.PriorityAI.generate()
-        run.assert_called_once_with(["python","scripts/publish_integrated_ai.py","--refresh-timeout","8","--budget","20"],timeout=25,check=False)
+        run.assert_called_once_with(["python","scripts/publish_integrated_ai.py","--shared-deadlines-only","--refresh-timeout","1","--budget","45"],timeout=50,check=False)
 
     def test_priority_checkpoint_without_workflow_does_not_publish(self):
         from unittest.mock import Mock

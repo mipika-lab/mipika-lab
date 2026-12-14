@@ -16,6 +16,18 @@ class DeadlineRefreshTests(unittest.TestCase):
             self.assertEqual(refresh_deadlines(self.day,load,self.now,8),load.return_value)
             run.assert_not_called()
 
+    def test_shared_stale_feed_does_not_start_duplicate_network_fetch(self):
+        load=Mock(return_value=(self.data,self.now-dt.timedelta(seconds=301)))
+        with patch("publish_integrated_ai.subprocess.run") as run:
+            self.assertIsNone(refresh_deadlines(self.day,load,self.now,8,False))
+            run.assert_not_called()
+
+    def test_shared_fresh_feed_is_reused(self):
+        load=Mock(return_value=(self.data,self.now-dt.timedelta(seconds=10)))
+        with patch("publish_integrated_ai.subprocess.run") as run:
+            self.assertEqual(refresh_deadlines(self.day,load,self.now,8,False),load.return_value)
+            run.assert_not_called()
+
     def test_timeout_fails_closed(self):
         load=Mock(return_value=(self.data,self.now-dt.timedelta(seconds=301)))
         with patch("publish_integrated_ai.subprocess.run",side_effect=subprocess.TimeoutExpired("refresh",8)) as run:
