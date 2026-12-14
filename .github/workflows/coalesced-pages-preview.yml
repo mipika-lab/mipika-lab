@@ -45,16 +45,34 @@ jobs:
               parts=p.relative_to(root).parts
               groups["/".join(parts[:2] if parts[0]=="data" else parts[:1])]+=p.stat().st_size
           before=sum(groups.values())
-          for p in (root/"data/analysis").glob("*/*.json"):
-              original=json.loads(p.read_text(encoding="utf-8"))
-              compact=json.dumps(original,ensure_ascii=False,separators=(",",":"))+"\n"
-              assert json.loads(compact)==original, p
-              p.write_text(compact,encoding="utf-8")
+          savings=defaultdict(int)
+          checked=0
+          def unique_object(pairs):
+              result={}
+              for key,value in pairs:
+                  if key in result:
+                      raise ValueError("duplicate JSON key: "+key)
+                  result[key]=value
+              return result
+          for folder in ("analysis","programs","exhibition","results"):
+              for p in (root/"data"/folder).glob("*/*.json"):
+                  raw=p.read_bytes()
+                  original=json.loads(raw,object_pairs_hook=unique_object)
+                  compact=(json.dumps(original,ensure_ascii=False,separators=(",",":"),allow_nan=False)+"\n").encode("utf-8")
+                  assert json.loads(compact,object_pairs_hook=unique_object)==original, p
+                  checked+=1
+                  if len(compact)<len(raw):
+                      p.write_bytes(compact)
+                      savings[folder]+=len(raw)-len(compact)
+          assert checked>0
           report={"original_bytes":before,"largest_groups":sorted(groups.items(),key=lambda x:-x[1])[:15],"source_sha":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
                   "files":len(files),"bytes":sum(p.stat().st_size for p in files),
                   "data_json":sum(p.suffix==".json" for p in (root/"data").rglob("*")),
                   "deployment":False}
           report["saved_bytes"]=before-report["bytes"]
+          report["checked_json"]=checked
+          report["saved_by_group"]=dict(savings)
+          assert report["saved_bytes"]==sum(savings.values())>=0
           assert report["data_json"]>0
           print(json.dumps(report))
           (root.parent/"snapshot-report.json").write_text(json.dumps(report,indent=2))
