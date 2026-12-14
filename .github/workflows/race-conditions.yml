@@ -189,7 +189,7 @@ jobs:
                 timeout --kill-after=10 180 bash scripts/publish-race-priority.sh "$day"
               fi
               rm -rf .local/public-preview/data/shared-result-outputs/"$key"
-              if timeout 180 python scripts/collect_live_results.py "$day" --programs data/programs --due-only --defer-unconfirmed; then
+              if timeout 180 python scripts/collect_live_results.py "$day" --programs data/programs --due-only --defer-unconfirmed --cycle-snapshot; then
                 timeout 120 python scripts/build_shared_result_outputs.py "$day" --programs data/programs --public-preview .local/public-preview || echo "::warning::Shared results unavailable"
               fi
               if [[ "$(TZ=Asia/Tokyo date +%F)" != "$day" ]]; then break; fi
