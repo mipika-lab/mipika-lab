@@ -12,6 +12,10 @@ class DeadlineBudgetTests(unittest.TestCase):
         workers = int(re.search(r"ThreadPoolExecutor\(max_workers=(\d+)\)", collector)[1])
         timeouts = [int(n) for n in re.findall(r"urlopen\([^\n]+timeout=(\d+)\)", collector)]
         self.assertEqual(len(timeouts), 2)
+        self.assertLessEqual(workers, 6)
+        self.assertIn('range(1, 25)',collector)
+        self.assertIn('cancellation_check_error',collector)
+        self.assertIn('Deadline fetch elapsed=',collector)
         worst = ((24 + workers - 1) // workers) * (sum(timeouts) + 1)
         cutoff = int(re.search(r"timeout --kill-after=10 (\d+) python -u scripts/collect_deadlines.py", workflow)[1])
         self.assertGreaterEqual(cutoff, worst + 30)
