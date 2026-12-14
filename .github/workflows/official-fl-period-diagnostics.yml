@@ -1,0 +1,37 @@
+name: Official FL period diagnostics
+on:
+  pull_request:
+    paths:
+      - 'scripts/collect_karatsu_fl_evidence.py'
+      - 'scripts/test_karatsu_fl_evidence.py'
+      - '.github/workflows/official-fl-period-diagnostics.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/collect_karatsu_fl_evidence.py'
+      - 'scripts/test_karatsu_fl_evidence.py'
+      - '.github/workflows/official-fl-period-diagnostics.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install beautifulsoup4==4.13.4
+      - run: python scripts/test_karatsu_fl_evidence.py
+      - name: Inspect official Karatsu source
+        if: github.event_name != 'pull_request' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+        run: python scripts/collect_karatsu_fl_evidence.py --output .local/fl-period-diagnostics
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name != 'pull_request'
+        with:
+          name: official-fl-period-diagnostics
+          path: .local/fl-period-diagnostics/
+          retention-days: 3
+          if-no-files-found: ignore
