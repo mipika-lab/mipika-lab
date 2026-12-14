@@ -1,0 +1,21 @@
+name: FL candidate reconciliation
+on:
+  pull_request:
+    paths:
+      - 'scripts/reconcile_fl_candidates.py'
+      - 'scripts/test_reconcile_fl_candidates.py'
+      - '.github/workflows/fl-candidate-reconciliation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/test_reconcile_fl_candidates.py
