@@ -76,6 +76,16 @@ jobs:
           path: .local/results
           key: ai-parsed-history-${{ github.run_id }}
           restore-keys: ai-parsed-history-
+      - name: Set live result cache date
+        id: live-cache
+        run: echo "day=$(TZ=Asia/Tokyo date +%Y%m%d)" >> "$GITHUB_OUTPUT"
+      - name: Restore verified live results
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: .local/live-results/${{ steps.live-cache.outputs.day }}
+          key: live-results-v1-${{ steps.live-cache.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: live-results-v1-${{ steps.live-cache.outputs.day }}-
       - name: Check freshness before scheduled collection
         id: freshness
         env:
@@ -240,3 +250,10 @@ jobs:
             if (( delay > 0 )); then sleep "$delay"; fi
             if (( SECONDS >= end )) || [[ "$(TZ=Asia/Tokyo date +%F)" != "$session_day" ]]; then break; fi
           done
+      - name: Save verified live results
+        if: ${{ always() && !cancelled() && steps.live-cache.outputs.day != '' }}
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: .local/live-results/${{ steps.live-cache.outputs.day }}
+          key: live-results-v1-${{ steps.live-cache.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}

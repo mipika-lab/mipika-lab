@@ -50,5 +50,29 @@ class LiveCycleTest(unittest.TestCase):
             finally:
                 os.chdir(old)
 
+class RestoredResultTest(unittest.TestCase):
+    def test_verified_cache_reused_and_wrong_roster_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            day="2026-12-14"
+            entries=[dict(lane=i,registration=str(4000+i)) for i in range(1,7)]
+            program=dict(date=day,venue=1,race=1,entries=entries)
+            card=root/"01-01.json"
+            card.write_text(json.dumps(program))
+            output=root/"results"
+            dest=output/"20261214"/card.name
+            dest.parent.mkdir(parents=True)
+            cached=dict(program,source_url="https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20261214&jcd=01&rno=1",trifecta=dict(status="established",combination="1-2-3",payout=1000))
+            dest.write_text(json.dumps(cached))
+            with patch.object(live,"urlopen") as fetch:
+                self.assertEqual(live.collect(card,output),"existing")
+                fetch.assert_not_called()
+            cached["entries"][0]["registration"]="9999"
+            dest.write_text(json.dumps(cached))
+            with patch.object(live,"urlopen",side_effect=OSError("offline")) as fetch:
+                self.assertEqual(live.collect(card,output),"unconfirmed")
+                fetch.assert_called_once()
+                self.assertFalse(dest.exists())
+
 if __name__ == "__main__":
     unittest.main()
