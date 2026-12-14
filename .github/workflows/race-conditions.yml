@@ -191,7 +191,9 @@ jobs:
                 timeout --kill-after=10 180 bash scripts/publish-race-priority.sh "$day"
               fi
               # Final catch-up only; the collector's bounded checkpoints publish urgent predictions first.
-              if ! timeout --kill-after=10 360 python scripts/publish_integrated_ai.py --refresh-timeout 300 --budget 345; then
+              # Do not let optional AI work hold the shared writer lock for six minutes.
+              # Retain fresh-deadline verification and allow a bounded refresh.
+              if ! timeout --kill-after=5 90 python scripts/publish_integrated_ai.py --refresh-timeout 45 --budget 75; then
                 echo "::warning::AI prediction unavailable; continuing exhibition publication"
               fi
               if [[ "$(TZ=Asia/Tokyo date +%F)" != "$day" ]]; then break; fi
