@@ -1,0 +1,180 @@
+name: Lightweight Pages release
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,17,27,37,47,57 * * * *'
+  pull_request:
+    paths:
+      - '.github/workflows/lightweight-pages-release.yml'
+      - 'scripts/stage_selective_pages.py'
+      - 'scripts/test_stage_selective_pages.py'
+      - 'scripts/prune_selective_package.py'
+      - 'analysis-loader.js'
+      - 'scripts/gzip_selective_package.py'
+      - 'scripts/test_gzip_package_browser.py'
+      - 'preview/race-detail.html'
+      - 'preview/motor-detail.html'
+permissions:
+  contents: read
+# PRs build and test only. Production requires explicit Pages source configuration.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('lightweight-release-pr-{0}', github.event.pull_request.number) || 'lightweight-pages-production' }}
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      release: ${{ steps.gate.outputs.release }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.sha || 'main' }}
+          persist-credentials: false
+      - name: Check production enablement and published revision
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          echo 'release=false' >> "$GITHUB_OUTPUT"
+          if [[ "$EVENT_NAME" == pull_request ]]; then
+            echo 'build=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then exit 1; fi
+          mode=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq '.build_type' 2>/dev/null || true)
+          if [[ "$mode" != workflow ]]; then
+            echo 'Pages Settings > Source must be GitHub Actions before production release.'
+            if [[ "$EVENT_NAME" == workflow_dispatch ]]; then exit 1; fi
+            echo 'build=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          sha=$(git rev-parse HEAD)
+          live=$(curl -fsSL --max-time 15 "https://mipika-lab.github.io/mipika-lab/release-revision.txt?t=$GITHUB_RUN_ID" || true)
+          if [[ "$EVENT_NAME" != workflow_dispatch && "$live" == "$sha" ]]; then
+            echo 'build=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo 'build=true' >> "$GITHUB_OUTPUT"
+          echo 'release=true' >> "$GITHUB_OUTPUT"
+      - name: Package committed static snapshot
+        if: steps.gate.outputs.build == 'true'
+        run: |
+          set -euo pipefail
+          dest="$RUNNER_TEMP/site-preview"
+          mkdir -p "$dest"
+          git archive HEAD | tar -x -C "$dest"
+          # Exclude repository internals, retaining all public assets and nested site routes.
+          rm -rf "$dest/.github" "$dest/tests" "$dest/deploy"
+          # Runtime JS modules under scripts/ are used by live pages; retain them.
+          find "$dest/scripts" -type f ! -name "*.js" ! -name "*.mjs" ! -name "*.css" -delete
+          test -s "$dest/index.html"
+          test -s "$dest/race-board.html"
+          test -s "$dest/race-detail.html"
+          test -s "$dest/sw.js"
+          test -s "$dest/manifest.webmanifest"
+          test -d "$dest/data"
+          test -d "$dest/gallery"
+          python - "$dest" <<'PY'
+          import json, pathlib, subprocess, sys
+          root=pathlib.Path(sys.argv[1])
+          files=[p for p in root.rglob("*") if p.is_file()]
+          from collections import defaultdict
+          groups=defaultdict(int)
+          for p in files:
+              parts=p.relative_to(root).parts
+              groups["/".join(parts[:2] if parts[0]=="data" else parts[:1])]+=p.stat().st_size
+          before=sum(groups.values())
+          savings=defaultdict(int)
+          checked=0
+          def unique_object(pairs):
+              result={}
+              for key,value in pairs:
+                  if key in result:
+                      raise ValueError("duplicate JSON key: "+key)
+                  result[key]=value
+              return result
+          for folder in ("analysis","programs","exhibition","results"):
+              for p in (root/"data"/folder).glob("*/*.json"):
+                  raw=p.read_bytes()
+                  original=json.loads(raw,object_pairs_hook=unique_object)
+                  compact=(json.dumps(original,ensure_ascii=False,separators=(",",":"),allow_nan=False)+"\n").encode("utf-8")
+                  assert json.loads(compact,object_pairs_hook=unique_object)==original, p
+                  checked+=1
+                  if len(compact)<len(raw):
+                      p.write_bytes(compact)
+                      savings[folder]+=len(raw)-len(compact)
+          assert checked>0
+          report={"original_bytes":before,"largest_groups":sorted(groups.items(),key=lambda x:-x[1])[:15],"source_sha":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
+                  "files":len(files),"bytes":sum(p.stat().st_size for p in files),
+                  "data_json":sum(p.suffix==".json" for p in (root/"data").rglob("*")),
+                  "deployment":False}
+          report["saved_bytes"]=before-report["bytes"]
+          report["checked_json"]=checked
+          report["saved_by_group"]=dict(savings)
+          assert report["saved_bytes"]==sum(savings.values())>=0
+          assert report["data_json"]>0
+          print(json.dumps(report))
+          (root.parent/"snapshot-report.json").write_text(json.dumps(report,indent=2))
+          PY
+      - name: Generate verified shared data in static package
+        if: steps.gate.outputs.build == 'true'
+        run: |
+          python scripts/test_stage_selective_pages.py
+          python scripts/stage_selective_pages.py "$RUNNER_TEMP/site-preview" --days 0 --report "$RUNNER_TEMP/selective-stage-report.json"
+          python scripts/prune_selective_package.py "$RUNNER_TEMP/site-preview" "$RUNNER_TEMP/compact-package-report.json"
+          python scripts/gzip_selective_package.py "$RUNNER_TEMP/site-preview" "$RUNNER_TEMP/gzip-package-report.json"
+          git diff --exit-code
+      - name: Test actual lightweight package in Chromium and WebKit
+        if: steps.gate.outputs.build == 'true'
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium webkit
+          python scripts/test_gzip_package_browser.py "$RUNNER_TEMP/site-preview" data/analysis
+      - uses: actions/upload-artifact@v5
+        if: steps.gate.outputs.build == 'true'
+        with:
+          name: pages-snapshot-report
+          path: |
+            ${{ runner.temp }}/snapshot-report.json
+            ${{ runner.temp }}/selective-stage-report.json
+            ${{ runner.temp }}/compact-package-report.json
+            ${{ runner.temp }}/gzip-package-report.json
+          if-no-files-found: error
+          retention-days: 3
+      - name: Mark verified snapshot
+        if: steps.gate.outputs.release == 'true'
+        run: |
+          git rev-parse HEAD > "$RUNNER_TEMP/site-preview/release-revision.txt"
+          test -s "$RUNNER_TEMP/site-preview/analysis-loader.js"
+          test -d "$RUNNER_TEMP/site-preview/data/analysis-selective/chunks"
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.gate.outputs.release == 'true'
+        with:
+          path: ${{ runner.temp }}/site-preview
+  deploy:
+    if: needs.package.outputs.release == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy validated snapshot
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Verify live release marker and loader
+        env:
+          BASE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -euo pipefail
+          base="${BASE_URL%/}"
+          curl -fsSL --retry 5 --retry-all-errors --max-time 30 "$base/release-revision.txt?t=$GITHUB_RUN_ID" | grep -Ex '[0-9a-f]{40}'
+          curl -fsSL --retry 5 --retry-all-errors --max-time 30 "$base/analysis-loader.js?v=3-gzip" | grep -F 'const compressedChunks=true;'
+          curl -fsSL --retry 5 --retry-all-errors --max-time 30 "$base/race-detail.html" | grep -q 'analysis-loader.js?v=3-gzip'
