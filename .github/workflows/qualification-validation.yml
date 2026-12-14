@@ -1,5 +1,10 @@
 name: Qualification validation
 on:
+  workflow_call:
+    inputs:
+      unified:
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -34,7 +39,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   validate:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.head_branch == 'main'
+    if: (inputs.unified == true || vars.UNIFIED_RACE_OPERATIONS != 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request') && (github.event_name != 'workflow_run' || github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -45,7 +50,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Recover stale race collection trigger
-        if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true' && (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push' || github.event.workflow_run.name == 'Daily program build')
+        if: inputs.unified != true && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true' && (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push' || github.event.workflow_run.name == 'Daily program build')
         continue-on-error: true
         timeout-minutes: 2
         env:
