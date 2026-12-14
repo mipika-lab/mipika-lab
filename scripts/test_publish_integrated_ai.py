@@ -77,4 +77,38 @@ class PartialGuardTests(unittest.TestCase):
                 partial.write_text("{")
                 self.assertTrue(newer_partial_blocks(full,partial))
 
+class NoPendingRefreshTests(unittest.TestCase):
+    def test_only_unpublished_candidates_require_refresh(self):
+        import os,json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        import publish_integrated_ai as ai
+        previous=Path.cwd()
+        fixed=dt.datetime(2026,12,14,12,tzinfo=JST)
+        with TemporaryDirectory() as temp:
+            try:
+                os.chdir(temp)
+                snapshots=Path("data/exhibition/20261214")
+                snapshots.mkdir(parents=True)
+                (snapshots/"01-01.json").write_text("{}")
+                public=Path("data/ai-predictions/20261214.json")
+                public.parent.mkdir(parents=True)
+                public.write_text(json.dumps(dict(date="2026-12-14",predictions=[dict(venue=1,race=1)])))
+                with patch.object(ai.dt,"datetime",wraps=dt.datetime) as clock,patch.object(ai,"refresh_deadlines",return_value=None) as refresh:
+                    clock.now.return_value=fixed
+                    ai.main()
+                    refresh.assert_not_called()
+                    (snapshots/"01-02.json").write_text("{}")
+                    ai.main()
+                    refresh.assert_called_once()
+                    refresh.reset_mock()
+                    (snapshots/"01-02.json").unlink()
+                    private=Path(".local/ai-predictions/20261214")
+                    private.mkdir(parents=True)
+                    (private/"01-03.json").write_text("{}")
+                    ai.main()
+                    refresh.assert_called_once()
+            finally:
+                os.chdir(previous)
+
 if __name__=="__main__":unittest.main()
