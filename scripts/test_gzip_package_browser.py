@@ -41,7 +41,11 @@ def main(root,source):
                     query=f"?date={d['date']}&venue={d['venue']}&race={d['race']}"
                     for prefix in ("","preview/"):
                         page.goto(base+"/"+prefix+"race-detail.html"+query,wait_until="domcontentloaded")
-                        page.wait_for_function("document.querySelector('#status')?.textContent.includes('独自集計')",timeout=45000)
+                        try:
+                            page.wait_for_function("document.querySelector('#status')?.textContent.includes('独自集計')",timeout=45000)
+                        except Exception:
+                            print("RACE_PAGE_FAILURE",page.url,page.locator("#status").inner_text(),flush=True)
+                            raise
                         page.goto(base+"/"+prefix+"motor-detail.html"+query+"&lane=1",wait_until="domcontentloaded")
                         page.wait_for_function("document.querySelector('#title')?.textContent.includes('号機')",timeout=45000)
                     break
