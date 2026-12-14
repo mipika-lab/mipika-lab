@@ -57,7 +57,7 @@ jobs:
     needs: test
     if: ${{ !cancelled() && (needs.test.result == 'success' || needs.test.result == 'skipped') && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_run') && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success')) && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 360 || 20 }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -80,7 +80,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # Outside the collection window automatic requests are harmless no-ops.
-          export RUN_CREATED_AT="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at 2>/dev/null || true)"
           python - <<'PY'
           import datetime as dt, json, os
           from pathlib import Path
@@ -167,6 +166,7 @@ jobs:
             fi
             if [ "$collected" = true ]; then
               mkdir -p "data/exhibition/$key"
+              # Final catch-up only; the collector's bounded checkpoints publish urgent predictions first.
               if ! timeout 180 python scripts/publish_integrated_ai.py; then
                 echo "::warning::AI prediction unavailable; continuing exhibition publication"
               fi
