@@ -202,7 +202,7 @@ class CoverageTest(unittest.TestCase):
         calls=Mock()
         with patch.object(c,"report_coverage",calls.report), patch.object(c.subprocess,"run",calls.publish), patch.dict(os.environ,{"RACE_PRIORITY_CHECKPOINT":"1"}):
             c.priority_checkpoint(DAY,{},[],calls.worker)
-        self.assertEqual([x[0] for x in calls.mock_calls],["report","publish","worker.start"])
+        self.assertEqual([x[0] for x in calls.mock_calls],["report","worker.start","publish"])
         calls.publish.assert_called_once_with(["bash","scripts/publish-race-priority.sh",DAY],check=True)
 
     def test_ai_worker_does_not_block_or_duplicate(self):
