@@ -3,13 +3,14 @@ import datetime as dt
 import json
 import os
 JST=dt.timezone(dt.timedelta(hours=9))
-LANES=("live_races","programs","qualification","top3","fl_cards","fl_periods")
+LANES=("live_races","programs","qualification","top3","fl_cards","fl_periods","history")
 def plan(now,event,mode,scope,enabled,approved,schedule=""):
     now=now.astimezone(JST)
     hour,minute=now.hour,now.minute
     target="tomorrow" if hour>=18 else "today"
     result=dict.fromkeys(LANES,False)
     result["target"]=target
+    result["assignment"]=False
     if event=="pull_request" or not enabled or not approved:return result
     if event=="workflow_dispatch":
         if mode!="live":return result
@@ -31,6 +32,9 @@ def plan(now,event,mode,scope,enabled,approved,schedule=""):
         result["fl_cards"]=True
     elif schedule=="20 22 * * *":
         result["fl_periods"]=True
+    elif schedule in ("3,13,23,33,43,53 * * * *","0 10 * * 5"):
+        result["history"]=True
+        result["assignment"]=schedule=="0 10 * * 5"
     return result
 def main():
     result=plan(dt.datetime.now(JST),os.getenv("EVENT",""),os.getenv("MODE",""),os.getenv("SCOPE","all"),os.getenv("ENABLED")=="true",os.getenv("APPROVED")=="true",os.getenv("SCHEDULE",""))
