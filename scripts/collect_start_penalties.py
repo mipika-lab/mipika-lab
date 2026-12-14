@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from urllib.request import Request, urlopen
 from bs4 import BeautifulSoup
 from urllib.parse import urlparse, parse_qs
-from start_penalty_evidence import attach
+from start_penalty_evidence import attach, preserve_verified_pending
 
 def parse(html, day, venue, race, registrations):
     soup = BeautifulSoup(html, 'html.parser')
@@ -55,6 +55,12 @@ def collect(program, output):
         evidence = json.loads(evidence_path.read_text(encoding='utf-8'))
         if evidence.get('date') == day and isinstance(evidence.get('entries'), dict):
             attach(entries, day, evidence['entries'])
+    previous = Path('data/start-penalties') / day.replace('-', '') / program.name
+    if previous.exists():
+        try:
+            preserve_verified_pending(entries,json.loads(previous.read_text(encoding='utf-8')),day,venue,race)
+        except (OSError,ValueError,TypeError,AttributeError):
+            pass
     dest = output / day.replace('-', '') / program.name
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(json.dumps(dict(date=day, venue=venue, race=race, source_url=url, entries=entries), ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
