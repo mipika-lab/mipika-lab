@@ -17,4 +17,8 @@ class PlanTest(unittest.TestCase):
         p=plan(self.now.replace(hour=18,minute=7),"schedule","scheduled","all",True,True,"7,22,37,52 9-16,19-21 * * *")
         self.assertTrue(p["programs"])
         self.assertEqual(p["target"],"tomorrow")
+    def test_dedicated_schedules(self):
+        for schedule,lane in [("20 22 * * *","fl_periods"),("35 21,23,3,7,12,14 * * *","fl_cards"),("35 9,12,14,21 * * *","top3"),("15 9,12,14,21 * * *","programs")]:
+            p=plan(self.now,"schedule","scheduled","all",True,True,schedule)
+            self.assertTrue(p[lane])
 if __name__=="__main__":unittest.main()
