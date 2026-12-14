@@ -1,0 +1,30 @@
+"""Guard the live workflow against the observed 120-second deadline cutoff."""
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+class DeadlineBudgetTests(unittest.TestCase):
+    def test_full_venue_fetch_has_headroom(self):
+        collector = (ROOT / "scripts/collect_deadlines.py").read_text()
+        workflow = (ROOT / ".github/workflows/race-conditions.yml").read_text()
+        workers = int(re.search(r"ThreadPoolExecutor\(max_workers=(\d+)\)", collector)[1])
+        timeouts = [int(n) for n in re.findall(r"urlopen\([^\n]+timeout=(\d+)\)", collector)]
+        self.assertEqual(len(timeouts), 2)
+        worst = ((24 + workers - 1) // workers) * (sum(timeouts) + 1)
+        cutoff = int(re.search(r"timeout --kill-after=10 (\d+) python -u scripts/collect_deadlines.py", workflow)[1])
+        self.assertGreaterEqual(cutoff, worst + 30)
+        outer, refresh, budget = map(int, re.search(r"timeout --kill-after=10 (\d+) python scripts/publish_integrated_ai.py --refresh-timeout (\d+) --budget (\d+)", workflow).groups())
+        self.assertGreaterEqual(refresh, cutoff)
+        self.assertGreaterEqual(budget - refresh, 30)
+        self.assertGreater(outer, budget)
+
+    def test_ai_published_before_optional_results(self):
+        workflow = (ROOT / ".github/workflows/race-conditions.yml").read_text()
+        ai = workflow.index("python scripts/publish_integrated_ai.py --refresh-timeout")
+        results = workflow.index("python scripts/collect_live_results.py", ai)
+        self.assertIn("bash scripts/publish-race-priority.sh", workflow[ai:results])
+
+if __name__ == "__main__":
+    unittest.main()
