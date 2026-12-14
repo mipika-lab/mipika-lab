@@ -11,6 +11,7 @@ on:
       - '.github/workflows/collect-boatcast-all.yml'
       - '.github/workflows/collect-boatcast.yml'
       - 'scripts/collect_boatcast_all.php'
+      - 'scripts/collect_boatcast.php'
       - '.github/workflows/run-incremental-history-v2.yml'
       - '.github/workflows/legacy-retirement-check.yml'
   workflow_dispatch:
@@ -36,7 +37,7 @@ jobs:
                   for name in retired:assert name not in s,(p,name)
           for group in ('historical_odds','csv_odds','boatcast_odds'):
               assert any(p.startswith('data/'+group+'/') for p in paths),group
-          for p in ('odds.html','odds-status.html','odds-verify.html','race-detail.html','scripts/collect_boatcast.php'):
+          for p in ('odds.html','odds-status.html','odds-verify.html','race-detail.html','.github/workflows/run-incremental-history-v2.yml','.github/workflows/coalesced-pages-preview.yml'):
               assert p in paths,p
           print('retired collectors absent; protected data and routes present')
           PY
