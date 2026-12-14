@@ -31,10 +31,10 @@ def compact(raw):
         raise ValueError("JSON round trip mismatch")
     return candidate if len(candidate) < len(raw) else raw
 
-def run(root, before=None, apply=False):
+def run(root, before=None, apply=False, max_changes=None, max_bytes=None):
     root = Path(root)
     savings = defaultdict(int)
-    checked = changed = 0
+    checked = changed = input_bytes = 0
     for folder in FOLDERS:
         for p in sorted((root / "data" / folder).glob("*/*.json")):
             if not re.fullmatch(r"\d{8}", p.parent.name):
@@ -48,7 +48,10 @@ def run(root, before=None, apply=False):
             candidate = compact(raw)
             checked += 1
             if candidate != raw:
+                if (max_changes is not None and changed >= max_changes) or (max_bytes is not None and input_bytes + len(raw) > max_bytes and changed):
+                    continue
                 changed += 1
+                input_bytes += len(raw)
                 savings[folder] += len(raw) - len(candidate)
                 if apply:
                     tmp = p.with_name(p.name + ".compact-tmp")
@@ -67,8 +70,10 @@ if __name__ == "__main__":
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--before", type=dt.date.fromisoformat)
     parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--max-changes", type=int)
+    parser.add_argument("--max-bytes", type=int)
     args = parser.parse_args()
-    report = run(args.root, args.before, args.apply)
+    report = run(args.root, args.before, args.apply, args.max_changes, args.max_bytes)
     if not report["checked_json"]:
         raise SystemExit("No matching JSON files")
     print(json.dumps(report))
