@@ -38,6 +38,9 @@ def probe(source, output):
                 pass
         plain = re.sub(r"<[^>]+>", "", decoded)
         plain = re.sub(r"\s+", "", plain)
+        # Toda publishes qualification standings on the final preliminary day.
+        # A visible notice is evidence of non-publication, not an HTTP error.
+        # Do not infer the qualification day from meeting length.
         if "予選最終日に表示" in plain or "開催中のみ" in plain:
             status = "not_published"
         elif "得点率" in plain:
@@ -81,7 +84,12 @@ def main():
         rows = list(pool.map(lambda s: probe(s, output), [s for s in sources if s["venue"] in active]))
     for row in rows:
         row["meeting_day"] = next(iter(days[row["venue"]])) if len(days.get(row["venue"], set())) == 1 else None
-        row["expected_unpublished"] = row["venue"] in first_day or row["status"] == "not_published"
+        row["expected_unpublished"] = row["status"] == "not_published" or (row["venue"] in first_day and row["status"] != "fetch_error")
+        if row["venue"] == 2:
+            row["publication_policy"] = "qualification_final_day"
+            # Without the actual published table or a reviewed schedule, an
+            # empty dynamic shell is unknown rather than a confirmed outage.
+            row["publication_check"] = "official_notice" if row["status"] == "not_published" else "requires_verified_table" if row["status"] == "candidate_content" else "unverified"
     report = {"target_date": a.date, "capture_date": dt.datetime.now(JST).date().isoformat(), "rows": rows}
     (output / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n")
     for row in rows:
