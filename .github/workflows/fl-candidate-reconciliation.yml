@@ -10,6 +10,7 @@ on:
     paths:
       - 'scripts/reconcile_fl_candidates.py'
       - 'scripts/collect_targeted_fl_history.py'
+      - 'scripts/parse_results.py'
       - '.github/workflows/fl-candidate-reconciliation.yml'
   workflow_dispatch:
 permissions:
