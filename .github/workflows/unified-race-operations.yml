@@ -10,7 +10,7 @@ on:
       scope:
         description: 'Run one lane or all lanes'
         type: choice
-        options: [all, live_races, programs, supplements]
+        options: [all, live_races, programs, supplements, history]
         default: all
   schedule:
     - cron: '3-58/5 0-14,22-23 * * *'
@@ -19,6 +19,8 @@ on:
     - cron: '35 9,12,14,21 * * *'
     - cron: '35 21,23,3,7,12,14 * * *'
     - cron: '20 22 * * *'
+    - cron: '3,13,23,33,43,53 * * * *'
+    - cron: '0 10 * * 5'
   pull_request:
     paths:
       - '.github/workflows/unified-race-operations.yml'
@@ -38,6 +40,8 @@ jobs:
       fl_cards: ${{ steps.plan.outputs.fl_cards }}
       fl_periods: ${{ steps.plan.outputs.fl_periods }}
       target: ${{ steps.plan.outputs.target }}
+      history: ${{ steps.plan.outputs.history }}
+      assignment: ${{ steps.plan.outputs.assignment }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -90,3 +94,10 @@ jobs:
     uses: ./.github/workflows/official-fl-period-diagnostics.yml
     with:
       unified: true
+  history:
+    needs: plan
+    if: needs.plan.outputs.history == 'true'
+    uses: ./.github/workflows/run-incremental-history-v2.yml
+    with:
+      unified: true
+      assignment: ${{ needs.plan.outputs.assignment == 'true' }}

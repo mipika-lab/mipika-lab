@@ -21,4 +21,11 @@ class PlanTest(unittest.TestCase):
         for schedule,lane in [("20 22 * * *","fl_periods"),("35 21,23,3,7,12,14 * * *","fl_cards"),("35 9,12,14,21 * * *","top3"),("15 9,12,14,21 * * *","programs")]:
             p=plan(self.now,"schedule","scheduled","all",True,True,schedule)
             self.assertTrue(p[lane])
+    def test_history_and_assignment(self):
+        for cron,assignment in [("3,13,23,33,43,53 * * * *",False),("0 10 * * 5",True)]:
+            p=plan(self.now,"schedule","scheduled","all",True,True,cron)
+            self.assertTrue(p["history"])
+            self.assertEqual(p["assignment"],assignment)
+            self.assertFalse(p["live_races"])
+        self.assertFalse(plan(self.now,"schedule","scheduled","all",False,True,"0 10 * * 5")["history"])
 if __name__=="__main__":unittest.main()
