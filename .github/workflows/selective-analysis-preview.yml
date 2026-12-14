@@ -1,0 +1,27 @@
+name: Selective analysis fetch preview
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/selective_analysis_preview.py'
+      - 'scripts/test_selective_analysis_preview.py'
+      - '.github/workflows/selective-analysis-preview.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: python scripts/test_selective_analysis_preview.py
+      - run: python scripts/selective_analysis_preview.py data/analysis "$RUNNER_TEMP/selective" "$RUNNER_TEMP/selective-report.json"
+      - run: git diff --exit-code
+      - uses: actions/upload-artifact@v5
+        with:
+          name: selective-report
+          path: ${{ runner.temp }}/selective-report.json
+          if-no-files-found: error
+          retention-days: 7
