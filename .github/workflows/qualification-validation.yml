@@ -2,6 +2,9 @@ name: Qualification validation
 on:
   workflow_call:
     inputs:
+      pilot:
+        type: boolean
+        default: false
       unified:
         type: boolean
         default: false
@@ -50,7 +53,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Recover stale race collection trigger
-        if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true' && (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push' || github.event.workflow_run.name == 'Daily program build')
+        if: inputs.pilot != true && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true' && (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push' || github.event.workflow_run.name == 'Daily program build')
         continue-on-error: true
         timeout-minutes: 2
         env:
@@ -97,7 +100,7 @@ jobs:
         timeout-minutes: 1
         run: python scripts/detect_meeting_roster_changes.py "$(TZ=Asia/Tokyo date +%F)"
       - name: Publish verified rate-only feeds
-        if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
+        if: inputs.pilot != true && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
         run: |
           set -euo pipefail
           day=$(TZ=Asia/Tokyo date +%Y%m%d)
