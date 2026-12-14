@@ -148,7 +148,10 @@ class CoverageTest(unittest.TestCase):
                     c.report_coverage(DAY,data,[])
                     changed=report.read_bytes()
                     self.assertNotEqual(first,changed)
-                    clock.now.return_value=NOW+dt.timedelta(minutes=10)
+                    clock.now.return_value=NOW+dt.timedelta(minutes=10,seconds=12)
+                    c.report_coverage(DAY,data,[])
+                    self.assertEqual(changed,report.read_bytes())
+                    clock.now.return_value=NOW+dt.timedelta(minutes=10,seconds=13)
                     c.report_coverage(DAY,data,[])
                     self.assertNotEqual(changed,report.read_bytes())
             finally:
