@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from urllib.request import Request,urlopen
+from urllib.error import HTTPError
 from extract_water_weather_v2 import parse_weather
 from collect_exhibition import verify_race_identity, parse, parse_start_order
 from collect_venue_tide_v2 import attach_tides
@@ -99,6 +100,9 @@ def withdrawal_evidence(program,deadline=None,timeout=5):
         if not lanes:return None
         return dict(lanes=lanes,source_url=url,observed_at=observed.isoformat(),
                     source="official_pre_race" if deadline is not None else "official_post_deadline")
+    except HTTPError as exc:
+        print("Withdrawal evidence HTTP status",v,n,exc.code,"access refused" if exc.code in (401,403,429) else "source unavailable",flush=True)
+        return None
     except (OSError,ValueError,KeyError,TypeError) as exc:
         print("Withdrawal evidence unavailable",v,n,str(exc),flush=True)
         return None
@@ -453,9 +457,19 @@ def finish_conditions(day,d,rows,dest):
                 recover_and_report(yesterday,past,schedule_rows(past),limit=8)
         except (OSError,ValueError,KeyError,TypeError) as exc:
             print("Previous day recovery unavailable",str(exc),flush=True)
-    out=attach_tides(dict(schema_version=1,date=day,races=rows))
-    out=attach_official(out)
+    # Persist verified weather before optional tide enrichment, so a failed source cannot erase it.
+    out=dict(schema_version=1,date=day,races=rows)
     dest.parent.mkdir(parents=True,exist_ok=True)
-    dest.write_text(json.dumps(out,ensure_ascii=False,indent=2)+"\n")
+    try:
+        out=attach_tides(out)
+    except Exception as exc:
+        print("Reference tide unavailable",type(exc).__name__,str(exc),flush=True)
+    try:
+        out=attach_official(out)
+    except Exception as exc:
+        print("Official tide unavailable",type(exc).__name__,str(exc),flush=True)
+    tmp=dest.with_suffix('.tmp')
+    tmp.write_text(json.dumps(out,ensure_ascii=False,indent=2)+"\n")
+    tmp.replace(dest)
     print("weather",sum("water_weather" in r for r in rows),"tide",sum("tide_context" in r for r in rows))
 if __name__=="__main__":main()
