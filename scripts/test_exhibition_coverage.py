@@ -281,4 +281,13 @@ class CoverageTest(unittest.TestCase):
         self.assertTrue(due(NOW,last,["data/exhibition/20261202/21-03.json"],DAY,deadlines))
         self.assertTrue(due(NOW,last,["data/ai-predictions/20261202.json"],DAY,deadlines))
         self.assertTrue(due(NOW,last,["data/deadlines/20261202.json"],DAY,deadlines))
+        self.assertFalse(due(NOW,last,["data/entry-alerts/20261202.json"],DAY,deadlines,False))
+        self.assertTrue(due(NOW,last,["data/entry-alerts/20261202.json"],DAY,deadlines,True))
+    def test_expired_times_only_recovery(self):
+        rows=[row(1,1,"11:50"),row(1,2,"12:10")]
+        data={"venues":{"1":{"status":"parsed"}}}
+        with patch.object(c,"exhibition_status",return_value="times_only"), patch.object(c,"report_coverage"), patch.object(c.Path,"exists",return_value=False), patch.object(c,"withdrawal_complete",return_value=False), patch.object(c,"recover_missed") as recover, patch.object(c.dt,"datetime",wraps=dt.datetime) as clock:
+            clock.now.return_value=NOW
+            c.recover_and_report(DAY,data,rows)
+            recover.assert_called_once_with(rows[0],DAY)
 if __name__=="__main__":unittest.main()

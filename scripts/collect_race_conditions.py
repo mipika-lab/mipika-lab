@@ -348,7 +348,7 @@ def withdrawal_complete(row,day,now):
 def recover_and_report(day,d,rows,limit=8):
     key=day.replace("-","")
     now=dt.datetime.now(JST)
-    missed=[r for r in rows if exhibition_status(r,day,now)=='missed']
+    missed=[r for r in rows if exhibition_status(r,day,now)=='missed' or (exhibition_status(r,day,now)=='times_only' and dt.datetime.fromisoformat(day+'T'+r['deadline']+':00+09:00')<=now)]
     # Rotate unresolved candidates by ten-minute slot so persistent failures
     # cannot monopolize the bounded recovery budget across scheduled runs.
     missed.sort(key=lambda r:(r['deadline'],r['venue'],r['race']),reverse=True)
@@ -369,6 +369,8 @@ def report_coverage(day,d,rows):
         status=v.get("status","unverified")
         coverage[str(k)]=venue_coverage([r for r in rows if r["venue"]==k],day,now,status if not v.get("cancellation_check_error") else "unverified")
         c=coverage[str(k)]
+        c["unresolved_entry_races"]=[int(n) for n,state in c["races"].items() if state=="times_only" and dt.datetime.fromisoformat(day+"T"+next(r["deadline"] for r in rows if r["venue"]==k and r["race"]==int(n))+":00+09:00")<=now and not Path(f"data/exhibition-recovered/{key}/{k:02}-{int(n):02}.json").is_file()]
+        c["unresolved_entry"]=len(c["unresolved_entry_races"])
         c["recovered_races"]=[int(n) for n,state in c["races"].items() if state=="missed" and Path(f"data/exhibition-recovered/{key}/{k:02}-{int(n):02}.json").is_file()]
         c["recovered"]=len(c["recovered_races"])
         # Preserve historical pre-race misses while exposing outstanding gaps.
@@ -484,7 +486,7 @@ def finish_conditions(day,d,rows,dest):
     # Save today's verified recovered snapshots before slower optional weather/tides.
     coverage=recover_and_report(day,d,rows)
     # Prioritize today's outstanding races over yesterday's historical gaps.
-    today_unresolved=any(v['unresolved_missed'] for v in coverage.values())
+    today_unresolved=any(v['unresolved_missed'] or v.get('unresolved_entry',0) for v in coverage.values())
     if os.environ.get('RACE_PRIORITY_CHECKPOINT')=='1':
         subprocess.run(['bash','scripts/publish-race-priority.sh',day],check=True)
     now=dt.datetime.now(JST)
