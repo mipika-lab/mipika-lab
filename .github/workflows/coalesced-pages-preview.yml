@@ -39,10 +39,22 @@ jobs:
           import json, pathlib, subprocess, sys
           root=pathlib.Path(sys.argv[1])
           files=[p for p in root.rglob("*") if p.is_file()]
-          report={"source_sha":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
+          from collections import defaultdict
+          groups=defaultdict(int)
+          for p in files:
+              parts=p.relative_to(root).parts
+              groups["/".join(parts[:2] if parts[0]=="data" else parts[:1])]+=p.stat().st_size
+          before=sum(groups.values())
+          for p in (root/"data/analysis").glob("*/*.json"):
+              original=json.loads(p.read_text(encoding="utf-8"))
+              compact=json.dumps(original,ensure_ascii=False,separators=(",",":"))+"\n"
+              assert json.loads(compact)==original, p
+              p.write_text(compact,encoding="utf-8")
+          report={"original_bytes":before,"largest_groups":sorted(groups.items(),key=lambda x:-x[1])[:15],"source_sha":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
                   "files":len(files),"bytes":sum(p.stat().st_size for p in files),
                   "data_json":sum(p.suffix==".json" for p in (root/"data").rglob("*")),
                   "deployment":False}
+          report["saved_bytes"]=before-report["bytes"]
           assert report["data_json"]>0
           print(json.dumps(report))
           (root.parent/"snapshot-report.json").write_text(json.dumps(report,indent=2))
