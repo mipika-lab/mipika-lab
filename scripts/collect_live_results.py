@@ -11,7 +11,17 @@ def collect(path, output):
     p=json.loads(path.read_text())
     day,v,n=p["date"],p["venue"],p["race"]
     dest=output/day.replace("-","")/path.name
-    if dest.exists(): return "existing"
+    if dest.exists():
+        try:
+            cached=json.loads(dest.read_text())
+            roster={e["lane"]:str(e["registration"]) for e in cached["entries"]}
+            expected={e["lane"]:str(e["registration"]) for e in p["entries"]}
+            if (cached["date"],cached["venue"],cached["race"])==(day,v,n) and len(cached["entries"])==6 and roster==expected and cached["source_url"]==f\'https://www.boatrace.jp/owpc/pc/race/raceresult?hd={day.replace("-","")}&jcd={v:02d}&rno={n}\' and cached["trifecta"]["status"]=="established":
+                return "existing"
+        except (OSError,ValueError,KeyError,TypeError,AttributeError):
+            pass
+        # Invalid local cache must not enter the result aggregation.
+        dest.unlink(missing_ok=True)
     url=f'https://www.boatrace.jp/owpc/pc/race/raceresult?hd={day.replace("-","")}&jcd={v:02d}&rno={n}'
     try:
         with urlopen(Request(url,headers={"User-Agent":"MipikaLabResearch/1.0"}),timeout=20) as res:
