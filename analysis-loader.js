@@ -2,16 +2,22 @@
 (function(root){
 "use strict";
 const cache=new Map();
+const compressedChunks=false;
 const isObject=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 async function json(url,options){const r=await fetch(url,options);if(!r.ok)throw Error("analysis HTTP "+r.status);return r.json();}
 async function chunk(base,id){
  if(!/^[a-f0-9]{64}$/.test(id))throw Error("invalid chunk id");
- const url=base+"chunks/"+id+".json";
+ const url=base+"chunks/"+id+".json"+(compressedChunks?".gz":"");
  if(!cache.has(url)){
    const pending=(async()=>{
      const r=await fetch(url,{cache:"force-cache",signal:AbortSignal.timeout(8000)});
      if(!r.ok)throw Error("chunk unavailable");
-     const raw=await r.arrayBuffer();
+     let raw=await r.arrayBuffer();
+     const bytes=new Uint8Array(raw);
+     if(compressedChunks&&bytes[0]===31&&bytes[1]===139){
+       if(typeof DecompressionStream!=="function")throw Error("gzip decoding unavailable");
+       raw=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+     }
      const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",raw)),b=>b.toString(16).padStart(2,"0")).join("");
      if(hash!==id)throw Error("chunk integrity mismatch");
      return JSON.parse(new TextDecoder().decode(raw));
