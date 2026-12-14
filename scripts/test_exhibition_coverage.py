@@ -72,6 +72,9 @@ class CoverageTest(unittest.TestCase):
                 self.assertEqual(sum(v["cancelled"] for v in coverage.values()),24)
                 self.assertEqual(sum(v["pending"] for v in coverage.values()),0)
                 self.assertEqual(sum(v["missed"] for v in coverage.values()),48)
+                self.assertEqual(sum(v["unresolved_missed"] for v in coverage.values()),39)
+                for v in coverage.values():
+                    self.assertEqual(v["missed"],v["recovered"]+v["unresolved_missed"])
                 report=json.loads(Path("data/exhibition-coverage/20261202.json").read_text())
                 self.assertEqual(report["date"],DAY)
                 self.assertGreater(dt.datetime.fromisoformat(report["observed_at"]),dt.datetime.fromisoformat("2026-12-03T00:00:00+09:00"))
