@@ -1,6 +1,10 @@
 name: Lightweight Pages release
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: [Unified race operations, Race weather and reference tide, Daily program build, Qualification validation, V2 Verified History Update]
+    types: [completed]
+    branches: [main]
   schedule:
     - cron: '7,17,27,37,47,57 * * * *'
   pull_request:
@@ -22,10 +26,12 @@ concurrency:
   cancel-in-progress: false
 jobs:
   package:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     outputs:
       release: ${{ steps.gate.outputs.release }}
+      revision: ${{ steps.gate.outputs.revision }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -52,6 +58,7 @@ jobs:
             exit 0
           fi
           sha=$(git rev-parse HEAD)
+          echo "revision=$sha" >> "$GITHUB_OUTPUT"
           live=$(curl -fsSL --max-time 15 "https://mipika-lab.github.io/mipika-lab/release-revision.txt?t=$GITHUB_RUN_ID" || true)
           if [[ "$EVENT_NAME" != workflow_dispatch && "$live" == "$sha" ]]; then
             echo 'build=false' >> "$GITHUB_OUTPUT"
@@ -172,13 +179,14 @@ jobs:
       - name: Verify live release marker and loader
         env:
           BASE_URL: ${{ steps.deployment.outputs.page_url }}
+          EXPECTED_REVISION: ${{ needs.package.outputs.revision }}
         run: |
           set -euo pipefail
           base="${BASE_URL%/}"
           curl -fsSL --retry 5 --retry-all-errors --max-time 30 "$base/release-revision.txt?t=$GITHUB_RUN_ID" -o "$RUNNER_TEMP/live-revision.txt"
-          test "$(cat "$RUNNER_TEMP/live-revision.txt")" = "$GITHUB_SHA"
+          test "$(cat "$RUNNER_TEMP/live-revision.txt")" = "$EXPECTED_REVISION"
           curl -fsSL --retry 5 --retry-all-errors --max-time 30 "$base/analysis-loader.js?v=3-gzip" -o "$RUNNER_TEMP/live-loader.js"
           grep -Fq 'const compressedChunks=true;' "$RUNNER_TEMP/live-loader.js"
           curl -fsSL --retry 5 --retry-all-errors --max-time 30 "$base/race-detail.html" -o "$RUNNER_TEMP/live-race.html"
           grep -Fq 'analysis-loader.js?v=3-gzip' "$RUNNER_TEMP/live-race.html"
-          echo "Live release verified: $GITHUB_SHA"
+          echo "Live release verified: $EXPECTED_REVISION"
