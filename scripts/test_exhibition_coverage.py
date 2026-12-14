@@ -171,6 +171,17 @@ class CoverageTest(unittest.TestCase):
                     recovery.assert_called_once_with(DAY,{"venues":{}},[])
             finally:
                 os.chdir(previous)
+    def test_recovered_publication_precedes_optional_weather(self):
+        with tempfile.TemporaryDirectory() as temp:
+            previous=os.getcwd()
+            try:
+                os.chdir(temp)
+                calls=[]
+                with patch.dict(os.environ,{"RACE_PRIORITY_CHECKPOINT":"1"}), patch.object(c,"recover_and_report",side_effect=lambda *a,**k: calls.append("recover") or {"18":{"unresolved_missed":1}}), patch.object(c.subprocess,"run",side_effect=lambda *a,**k: calls.append("publish")), patch.object(c,"fill_weather_from_prior",side_effect=lambda *a: calls.append("weather")), patch.object(c,"attach_tides",side_effect=lambda x:x), patch.object(c,"attach_official",side_effect=lambda x:x):
+                    c.finish_conditions(DAY,{"venues":{}},[],Path("data/race-conditions/20261202.json"))
+                self.assertEqual(calls,["recover","publish","weather"])
+            finally:
+                os.chdir(previous)
     def test_snapshot_ignores_only_timestamp(self):
         with tempfile.TemporaryDirectory() as temp:
             dest=Path(temp)/"snapshot.json"
