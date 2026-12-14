@@ -8,6 +8,8 @@ on:
       - 'scripts/test_stage_selective_pages.py'
       - 'scripts/prune_selective_package.py'
       - 'analysis-loader.js'
+      - 'scripts/gzip_selective_package.py'
+      - 'scripts/test_gzip_package_browser.py'
       - 'preview/race-detail.html'
       - 'preview/motor-detail.html'
 permissions:
@@ -20,7 +22,7 @@ concurrency:
 jobs:
   package:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
         with:
@@ -33,7 +35,9 @@ jobs:
           mkdir -p "$dest"
           git archive HEAD | tar -x -C "$dest"
           # Exclude repository internals, retaining all public assets and nested site routes.
-          rm -rf "$dest/.github" "$dest/scripts" "$dest/tests" "$dest/deploy"
+          rm -rf "$dest/.github" "$dest/tests" "$dest/deploy"
+          # Runtime JS modules under scripts/ are used by live pages; retain them.
+          find "$dest/scripts" -type f ! -name "*.js" ! -name "*.mjs" ! -name "*.css" -delete
           test -s "$dest/index.html"
           test -s "$dest/race-board.html"
           test -s "$dest/race-detail.html"
@@ -88,7 +92,13 @@ jobs:
           python scripts/test_stage_selective_pages.py
           python scripts/stage_selective_pages.py "$RUNNER_TEMP/site-preview" --days 0 --report "$RUNNER_TEMP/selective-stage-report.json"
           python scripts/prune_selective_package.py "$RUNNER_TEMP/site-preview" "$RUNNER_TEMP/compact-package-report.json"
+          python scripts/gzip_selective_package.py "$RUNNER_TEMP/site-preview" "$RUNNER_TEMP/gzip-package-report.json"
           git diff --exit-code
+      - name: Test actual lightweight package in Chromium and WebKit
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium webkit
+          python scripts/test_gzip_package_browser.py "$RUNNER_TEMP/site-preview" data/analysis
       - uses: actions/upload-artifact@v5
         with:
           name: pages-snapshot-report
@@ -96,5 +106,6 @@ jobs:
             ${{ runner.temp }}/snapshot-report.json
             ${{ runner.temp }}/selective-stage-report.json
             ${{ runner.temp }}/compact-package-report.json
+            ${{ runner.temp }}/gzip-package-report.json
           if-no-files-found: error
           retention-days: 3
