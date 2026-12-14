@@ -51,8 +51,8 @@ jobs:
       history: ${{ steps.plan.outputs.history }}
       assignment: ${{ steps.plan.outputs.assignment }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - run: python scripts/test_unified_race_operations.py

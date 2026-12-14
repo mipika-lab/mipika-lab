@@ -36,11 +36,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: main
           persist-credentials: ${{ inputs.pilot != true }}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Test motor cycle boundaries
@@ -50,7 +50,7 @@ jobs:
           python scripts/test_fetch_motor_cycles.py
           python scripts/test_build_result_coverage.py
           python scripts/test_saved_exhibition_ranks.py
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
       - name: Test all-venue exhibition rating
@@ -58,7 +58,7 @@ jobs:
       - name: Install archive library
         run: sudo apt-get update && sudo apt-get install -y libarchive13t64
       - name: Restore completed-day archive cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: .local/k-archives
           key: results-${{ github.run_id }}
@@ -291,7 +291,7 @@ jobs:
       - name: Store qualification source diagnostics
         if: steps.program.outputs.ready == 'true'
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: qualification-source-diagnostics
           path: .local/qualification-probes/
@@ -299,14 +299,14 @@ jobs:
           if-no-files-found: ignore
       - name: Save completed-day archive cache
         if: always() && !cancelled() && inputs.pilot != true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         continue-on-error: true
         with:
           path: .local/k-archives
           key: results-${{ github.run_id }}
       - name: Store validated build for review
         if: always() && steps.program.outputs.ready == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: daily-race-data
           path: |

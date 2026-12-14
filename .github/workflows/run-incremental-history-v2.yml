@@ -44,7 +44,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ github.ref_name }}
           persist-credentials: false
@@ -62,7 +62,7 @@ jobs:
           python scripts/validate_incremental_bundle_v2.py
           git diff --exit-code
           git rev-parse HEAD > incremental-bundle/base-commit.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: verified-history-bundle
           path: incremental-bundle/
@@ -73,7 +73,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: redesign-v2
       - uses: actions/download-artifact@v4
@@ -95,7 +95,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: main
           fetch-depth: 0
@@ -121,20 +121,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - run: pip install beautifulsoup4
       - run: python scripts/collect_live_schedule_v2.py --output isolated-preview
       - run: python scripts/collect_assignment_preview_v2.py
         if: inputs.assignment == true || (inputs.unified != true && (github.event_name != 'schedule' || github.event.schedule == '0 10 * * 5'))
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: inputs.assignment == true || (inputs.unified != true && (github.event_name != 'schedule' || github.event.schedule == '0 10 * * 5'))
         with:
           name: assignment-preview
           path: assignment-preview.json
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: verified-live-schedule-preview
           path: isolated-preview/data/live_v2/
@@ -146,7 +146,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: main
       - uses: actions/download-artifact@v4
@@ -196,7 +196,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: main
       - uses: actions/download-artifact@v4

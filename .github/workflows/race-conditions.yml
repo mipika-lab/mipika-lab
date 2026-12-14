@@ -49,8 +49,8 @@ jobs:
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - run: pip install beautifulsoup4==4.13.4
@@ -90,16 +90,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: main
           persist-credentials: ${{ inputs.pilot != true }}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - run: command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y poppler-utils)
       - run: pip install beautifulsoup4
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v5
         continue-on-error: true
         with:
           path: .local/results
@@ -109,7 +109,7 @@ jobs:
         id: live-cache
         run: echo "day=$(TZ=Asia/Tokyo date +%Y%m%d)" >> "$GITHUB_OUTPUT"
       - name: Restore verified live results
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         continue-on-error: true
         with:
           path: .local/live-results/${{ steps.live-cache.outputs.day }}
@@ -292,7 +292,7 @@ jobs:
           done
       - name: Store isolated pilot evidence
         if: always() && inputs.pilot == true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: unified-live-pilot-evidence
           path: |
@@ -304,7 +304,7 @@ jobs:
           retention-days: 3
       - name: Save verified live results
         if: ${{ always() && !cancelled() && inputs.pilot != true && steps.live-cache.outputs.day != '' }}
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         continue-on-error: true
         with:
           path: .local/live-results/${{ steps.live-cache.outputs.day }}

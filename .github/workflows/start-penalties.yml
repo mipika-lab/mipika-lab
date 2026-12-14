@@ -30,11 +30,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: main
           persist-credentials: ${{ inputs.pilot != true }}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - run: pip install beautifulsoup4
@@ -64,7 +64,7 @@ jobs:
           test -n "$(find .local/start-penalties -name '*.json' -print -quit)"
       - name: Save assignment review evidence
         if: always() && inputs.review_only == true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: fl-assignment-review
           path: .local/fl-*.json
@@ -72,7 +72,7 @@ jobs:
           if-no-files-found: warn
       - name: Save pilot race card evidence
         if: always() && inputs.pilot == true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: fl-card-pilot-evidence
           path: .local/start-penalties/

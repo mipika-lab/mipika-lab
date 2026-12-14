@@ -46,11 +46,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: main
           persist-credentials: ${{ inputs.pilot != true }}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Recover stale race collection trigger
@@ -167,7 +167,7 @@ jobs:
           done
           echo "::error::Publication failed after five attempts; captured data retained in artifact"
           exit 1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: qualification-source-diagnostics
