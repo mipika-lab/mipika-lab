@@ -1,5 +1,16 @@
 name: V2 Verified History Update
 on:
+  workflow_call:
+    inputs:
+      unified:
+        type: boolean
+        default: false
+      assignment:
+        type: boolean
+        default: false
+      publish:
+        type: boolean
+        default: false
   schedule:
     - cron: '3,13,23,33,43,53 * * * *'
     - cron: '0 10 * * 5'
@@ -26,7 +37,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   prepare:
-    if: github.event_name != 'schedule' || github.ref == 'refs/heads/main'
+    if: (inputs.unified == true || vars.UNIFIED_RACE_OPERATIONS != 'true' || github.event_name != 'schedule') && (github.event_name != 'schedule' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -75,7 +86,7 @@ jobs:
           python scripts/commit_incremental_bundle_v2.py
           git push origin HEAD:refs/heads/redesign-v2
   publish-production:
-    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+    if: (inputs.unified == true || (github.event_name == 'schedule' && vars.UNIFIED_RACE_OPERATIONS != 'true')) && github.ref == 'refs/heads/main' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
     needs: prepare
     runs-on: ubuntu-latest
     permissions:
@@ -111,7 +122,7 @@ jobs:
             exit 1
           fi
   schedule-preview:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (inputs.unified == true || vars.UNIFIED_RACE_OPERATIONS != 'true' || github.event_name != 'schedule')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -121,9 +132,9 @@ jobs:
       - run: pip install beautifulsoup4
       - run: python scripts/collect_live_schedule_v2.py --output isolated-preview
       - run: python scripts/collect_assignment_preview_v2.py
-        if: github.event_name != 'schedule' || github.event.schedule == '0 10 * * 5'
+        if: inputs.assignment == true || (inputs.unified != true && (github.event_name != 'schedule' || github.event.schedule == '0 10 * * 5'))
       - uses: actions/upload-artifact@v4
-        if: github.event_name != 'schedule' || github.event.schedule == '0 10 * * 5'
+        if: inputs.assignment == true || (inputs.unified != true && (github.event_name != 'schedule' || github.event.schedule == '0 10 * * 5'))
         with:
           name: assignment-preview
           path: assignment-preview.json
@@ -134,7 +145,7 @@ jobs:
           path: isolated-preview/data/live_v2/
           if-no-files-found: error
   publish-schedule:
-    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+    if: (inputs.unified == true || (github.event_name == 'schedule' && vars.UNIFIED_RACE_OPERATIONS != 'true')) && github.ref == 'refs/heads/main' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
     needs: [schedule-preview, publish-production]
     runs-on: ubuntu-latest
     permissions:
@@ -184,7 +195,7 @@ jobs:
             git push origin HEAD:refs/heads/main
           fi
   publish-assignment:
-    if: github.event_name == 'schedule' && github.event.schedule == '0 10 * * 5' && github.ref == 'refs/heads/main'
+    if: (inputs.assignment == true || (github.event_name == 'schedule' && github.event.schedule == '0 10 * * 5' && vars.UNIFIED_RACE_OPERATIONS != 'true')) && github.ref == 'refs/heads/main' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
     needs: publish-schedule
     runs-on: ubuntu-latest
     permissions:
