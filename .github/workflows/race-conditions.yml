@@ -16,7 +16,7 @@ on:
     types: [completed]
     branches: [main]
   pull_request:
-    paths: ['scripts/publish_integrated_ai.py','scripts/test_exhibition_coverage.py','scripts/test_publish_integrated_ai.py','race-conditions.js','scripts/test_official_tide_display.cjs','race-detail.html','scripts/collect_race_conditions.py','scripts/collect_official_tide.py','scripts/collect_wakamatsu_tide.py','scripts/test_collect_wakamatsu_tide.py','scripts/test_collect_official_tide.py','scripts/parse_official_tide.py','.github/workflows/race-conditions.yml']
+    paths: ['scripts/publish_integrated_ai.py','scripts/test_exhibition_coverage.py','scripts/test_publish_integrated_ai.py','scripts/collect_deadlines.py','scripts/test_deadline_budget.py','race-conditions.js','scripts/test_official_tide_display.cjs','race-detail.html','scripts/collect_race_conditions.py','scripts/collect_official_tide.py','scripts/collect_wakamatsu_tide.py','scripts/test_collect_wakamatsu_tide.py','scripts/test_collect_official_tide.py','scripts/parse_official_tide.py','.github/workflows/race-conditions.yml']
 permissions:
   contents: write
   actions: read
@@ -45,6 +45,7 @@ jobs:
       - run: python -m unittest discover -s scripts -p "test_run_ai_public_pipeline.py" -v
       - run: python -m unittest discover -s scripts -p "test_publish_integrated_ai.py" -v
       - run: bash -n scripts/publish-race-priority.sh
+      - run: python scripts/test_deadline_budget.py
       - run: python scripts/test_exhibition.py
       - run: python scripts/test_exhibition_weather_bridge.py
       - run: python scripts/test_exhibition_coverage.py
@@ -58,7 +59,7 @@ jobs:
     needs: test
     if: ${{ !cancelled() && (needs.test.result == 'success' || needs.test.result == 'skipped') && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_run') && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success')) && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 360 || 18 }}
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 360 || 30 }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -128,7 +129,7 @@ jobs:
             attempts=3
             if (( minutes == 0 )); then attempts=1; fi
             for ((attempt=1; attempt<=attempts; attempt++)); do
-              if timeout 120 python -u scripts/collect_deadlines.py --date "$day" --max-age-seconds 300 && [[ "$(TZ=Asia/Tokyo date +%F)" == "$day" ]]; then
+              if timeout --kill-after=10 300 python -u scripts/collect_deadlines.py --date "$day" --max-age-seconds 300 && [[ "$(TZ=Asia/Tokyo date +%F)" == "$day" ]]; then
                 if [[ "$PUBLICATION_APPROVED" == true ]]; then
                   git add -- "data/deadlines/$key.json"
                   if ! git diff --cached --quiet; then
@@ -178,10 +179,14 @@ jobs:
                 timeout --kill-after=10 180 bash scripts/publish-race-priority.sh "$day"
               fi
               # Final catch-up only; the collector's bounded checkpoints publish urgent predictions first.
-              if ! timeout --kill-after=10 180 python scripts/publish_integrated_ai.py --refresh-timeout 120 --budget 165; then
+              if ! timeout --kill-after=10 360 python scripts/publish_integrated_ai.py --refresh-timeout 300 --budget 345; then
                 echo "::warning::AI prediction unavailable; continuing exhibition publication"
               fi
               if [[ "$(TZ=Asia/Tokyo date +%F)" != "$day" ]]; then break; fi
+              # Commit newly verified predictions before optional result aggregation.
+              if [[ "$PUBLICATION_APPROVED" == true ]]; then
+                timeout --kill-after=10 180 bash scripts/publish-race-priority.sh "$day"
+              fi
               rm -rf .local/public-preview/data/shared-result-outputs/"$key"
               if timeout 180 python scripts/collect_live_results.py "$day" --programs data/programs --due-only; then
                 timeout 120 python scripts/build_shared_result_outputs.py "$day" --programs data/programs --public-preview .local/public-preview || echo "::warning::Shared results unavailable"
