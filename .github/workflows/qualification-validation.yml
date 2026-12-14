@@ -56,7 +56,10 @@ jobs:
           node --check scripts/race-standings-display.mjs
       - name: Probe today's active venues
         if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+        continue-on-error: true
+        timeout-minutes: 3
         run: |
+          set -euo pipefail
           day=$(TZ=Asia/Tokyo date +%F)
           python scripts/probe_qualification_sources.py "$day" --programs data/programs
           python scripts/parse_qualification_candidates.py ".local/qualification-probes/${day//-/}"
@@ -70,10 +73,12 @@ jobs:
       - name: Stage official pointcharts
         if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
         continue-on-error: true
+        timeout-minutes: 1
         run: python scripts/stage_official_pointcharts.py "$(TZ=Asia/Tokyo date +%F)"
       - name: Detect roster changes independently
         if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
         continue-on-error: true
+        timeout-minutes: 1
         run: python scripts/detect_meeting_roster_changes.py "$(TZ=Asia/Tokyo date +%F)"
       - name: Publish verified rate-only feeds
         if: vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
