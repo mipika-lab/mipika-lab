@@ -77,7 +77,9 @@ def main():
             pass
     print('Deadline cache miss; fetching official schedule', flush=True)
     venues = {}
+    started = time.monotonic()
     def collect(venue):
+        venue_started = time.monotonic()
         venues = {}
         url = f"https://www.boatrace.jp/owpc/pc/race/racelist?rno=1&jcd={venue:02d}&hd={day:%Y%m%d}"
         try:
@@ -102,8 +104,9 @@ def main():
         except Exception as error:
             record["cancellation_check_error"] = str(error)
         time.sleep(1)
+        print(f'Venue {venue:02d} deadline fetch elapsed={time.monotonic()-venue_started:.1f}s status={record["status"]}', flush=True)
         return str(venue), venues[str(venue)]
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=6) as pool:
         venues = dict(pool.map(collect, range(1, 25)))
     output = Path("data/deadlines") / f"{day:%Y%m%d}.json"
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -111,6 +114,7 @@ def main():
     temp.write_text(json.dumps({"date": str(day), "collected_at": datetime.now(tz).isoformat(), "venues": venues}, ensure_ascii=False), encoding="utf-8")
     temp.replace(output)
     print("Parsed venues:", sum(v["status"] == "parsed" for v in venues.values()))
+    print(f"Deadline fetch elapsed={time.monotonic()-started:.1f}s; cancellation check errors={sum(bool(v.get('cancellation_check_error')) for v in venues.values())}",flush=True)
 
 if __name__ == "__main__":
     main()
