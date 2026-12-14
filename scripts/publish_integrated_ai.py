@@ -9,7 +9,7 @@ from run_live_ai_prediction import run, prepare_history
 from publish_ai_predictions import build
 from create_ai_prediction import JST
 
-def refresh_deadlines(day, load_deadlines, now, refresh_timeout):
+def refresh_deadlines(day, load_deadlines, now, refresh_timeout, allow_refresh=True):
     """Fail closed if a verified deadline feed cannot be refreshed within budget."""
     try:
         data,checked=load_deadlines()
@@ -17,6 +17,8 @@ def refresh_deadlines(day, load_deadlines, now, refresh_timeout):
             return data,checked
     except (OSError,ValueError,KeyError,TypeError):
         pass
+    if not allow_refresh:
+        return None
     try:
         subprocess.run(["python","scripts/collect_deadlines.py","--date",day,"--max-age-seconds","60"],check=True,timeout=refresh_timeout)
         data,checked=load_deadlines()
@@ -44,7 +46,7 @@ def newer_partial_blocks(snapshot, partial):
     except (OSError,ValueError,KeyError,TypeError):
         return True
 
-def main(refresh_timeout=60, budget=None):
+def main(refresh_timeout=120, budget=None, allow_refresh=True):
     started=time.monotonic()
     now=dt.datetime.now(JST)
     day=now.date().isoformat()
@@ -53,7 +55,7 @@ def main(refresh_timeout=60, budget=None):
         data=json.loads(Path(f"data/deadlines/{key}.json").read_text())
         stamp=dt.datetime.fromisoformat(data["collected_at"])
         return data,stamp
-    verified=refresh_deadlines(day,load_deadlines,now,refresh_timeout)
+    verified=refresh_deadlines(day,load_deadlines,now,refresh_timeout,allow_refresh)
     if verified is None:
         print("AI checkpoint skipped: deadline feed unavailable or stale",flush=True)
         return
@@ -149,9 +151,10 @@ def main(refresh_timeout=60, budget=None):
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
-    parser.add_argument("--refresh-timeout",type=float,default=60)
+    parser.add_argument("--refresh-timeout",type=float,default=120)
+    parser.add_argument("--shared-deadlines-only",action="store_true")
     parser.add_argument("--budget",type=float,default=None)
     args=parser.parse_args()
     if args.refresh_timeout<=0 or (args.budget is not None and not 0<args.refresh_timeout<args.budget):
         parser.error("refresh timeout must be positive and shorter than the checkpoint budget")
-    main(args.refresh_timeout,args.budget)
+    main(args.refresh_timeout,args.budget,not args.shared_deadlines_only)
