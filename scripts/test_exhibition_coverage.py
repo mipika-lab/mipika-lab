@@ -281,6 +281,8 @@ class CoverageTest(unittest.TestCase):
         self.assertTrue(due(NOW,last,["data/exhibition/20261202/21-03.json"],DAY,deadlines))
         self.assertTrue(due(NOW,last,["data/ai-predictions/20261202.json"],DAY,deadlines))
         self.assertTrue(due(NOW,last,["data/deadlines/20261202.json"],DAY,deadlines))
+        self.assertFalse(due(NOW,last,["data/entry-alerts/20261202.json"],DAY,deadlines,False))
+        self.assertTrue(due(NOW,last,["data/entry-alerts/20261202.json"],DAY,deadlines,True))
     def test_expired_times_only_recovery(self):
         rows=[row(1,1,"11:50"),row(1,2,"12:10")]
         data={"venues":{"1":{"status":"parsed"}}}
