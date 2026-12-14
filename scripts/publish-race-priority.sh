@@ -32,20 +32,6 @@ if ! git diff --cached --quiet; then
     fi
   fi
   git commit -m "Publish priority exhibition and entry snapshots"
-  # A concurrent rating or program commit can land between rebase and push.
-  # Never force-push or resolve a genuine overlapping data conflict silently.
-  for attempt in 1 2 3 4 5; do
-    if ! timeout --kill-after=10 45 git pull --rebase --autostash origin main; then
-      git rebase --abort || true
-      echo "::error::Priority publication has a rebase conflict; refusing to overwrite data"
-      exit 1
-    fi
-    if timeout --kill-after=10 45 git push origin HEAD:main; then
-      date +%s > "$(git rev-parse --git-path priority-last-push)"
-      exit 0
-    fi
-    if [[ "$attempt" != 5 ]]; then sleep "$attempt"; fi
-  done
-  echo "::error::Priority publication push failed after five attempts"
-  exit 1
+  bash scripts/publish-validated-commit.sh --autostash
+  date +%s > "$(git rev-parse --git-path priority-last-push)"
 fi

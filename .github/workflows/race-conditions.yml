@@ -175,20 +175,7 @@ jobs:
                   git add -- "data/deadlines/$key.json"
                   if ! git diff --cached --quiet; then
                     git commit -m "Publish deadline checkpoint $day"
-                    deadline_published=false
-                    for push_attempt in 1 2 3 4 5; do
-                      if ! timeout --kill-after=10 90 git pull --rebase --autostash origin main; then
-                        git rebase --abort || true
-                        echo "::error::Deadline checkpoint conflict; refusing unsafe overwrite"
-                        exit 1
-                      fi
-                      if timeout --kill-after=10 90 git push origin HEAD:main; then deadline_published=true; break; fi
-                      sleep "$((push_attempt * 2))"
-                    done
-                    if [[ "$deadline_published" != true ]]; then
-                      echo "::error::Deadline checkpoint publication failed"
-                      exit 1
-                    fi
+                    bash scripts/publish-validated-commit.sh --autostash
                   fi
                 fi
                 if [[ "$(TZ=Asia/Tokyo date +%F)" == "$day" ]] && timeout --kill-after=15 480 python -u scripts/collect_race_conditions.py; then
@@ -264,17 +251,7 @@ jobs:
                 done
                 if ! git diff --cached --quiet; then
                   git commit -m "Update race weather and reference tide"
-                  published=false
-                  for attempt in 1 2 3 4 5; do
-                    if ! timeout --kill-after=10 90 git pull --rebase --autostash origin main; then
-                      git rebase --abort || true
-                      echo "::error::Conflicting race data; refusing unsafe overwrite"
-                      exit 1
-                    fi
-                    if timeout --kill-after=10 90 git push origin HEAD:main; then published=true; break; fi
-                    sleep "$((attempt * 2))"
-                  done
-                  if [ "$published" != true ]; then echo "::error::Publication retries exhausted"; exit 1; fi
+                  bash scripts/publish-validated-commit.sh --autostash
                 fi
               else
                 echo "::warning::Publication disabled; stopping after one cycle"
