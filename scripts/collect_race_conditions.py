@@ -430,7 +430,7 @@ def priority_checkpoint(day,d,rows,worker):
         # Only the collector runs git commands; AI writes atomic JSON snapshots.
         # AI reads atomic local snapshots; do not wait for network publication.
         worker.start()
-        subprocess.run(['bash','scripts/publish-race-priority.sh',day],check=True)
+        subprocess.run(['bash','scripts/publish-race-priority.sh',day],check=True,env={**os.environ,'PRIORITY_ROUTINE_CHECKPOINT':'1'})
 
 
 def main():
