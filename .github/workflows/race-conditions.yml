@@ -69,7 +69,9 @@ jobs:
     concurrency:
       group: ${{ github.event_name == 'pull_request' && format('race-conditions-pr-{0}', github.event.pull_request.number) || format('race-conditions-validation-{0}', github.run_id) }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    # Automatic watchdog dispatches run the already-reviewed production path.
+    # Keep full validation on PRs, code pushes and manual non-watchdog runs.
+    if: github.event_name == 'pull_request' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.watchdog != true || inputs.unified != true || inputs.pilot == true))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -122,6 +124,10 @@ jobs:
           python-version: '3.12'
       - run: command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y poppler-utils)
       - run: pip install beautifulsoup4
+      - name: Verify production collector startup
+        run: |
+          python -m py_compile scripts/collect_race_conditions.py scripts/collect_deadlines.py scripts/publish_integrated_ai.py
+          python scripts/test_race_collection_watchdog.py
       - uses: actions/cache/restore@v5
         continue-on-error: true
         with:
