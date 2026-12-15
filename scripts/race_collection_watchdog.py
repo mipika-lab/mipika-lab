@@ -58,6 +58,10 @@ def main():
                 if not recent and run.get("status") not in ACTIVE:continue
                 with urlopen(Request(f"https://api.github.com/repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100",headers=headers),timeout=15) as res:
                     jobs=json.load(res)["jobs"]
+                # A queued plan or validation may not have created the collector job yet.
+                title=run.get("display_title","")
+                if run.get("status") in ACTIVE and (title.startswith("Unified live / live_races") or title.startswith("Unified live / all") or title.startswith("Unified scheduled /")) and not any(job["name"]=="live_races / collect" for job in jobs):
+                    live.append(run)
                 for job in jobs:
                     if job["name"]=="live_races / collect" and job.get("conclusion")!="skipped":
                         live.append({**run,"status":job["status"]})
