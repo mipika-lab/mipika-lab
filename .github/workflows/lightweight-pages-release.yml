@@ -109,7 +109,7 @@ jobs:
                       raise ValueError("duplicate JSON key: "+key)
                   result[key]=value
               return result
-          for folder in ("analysis","programs","exhibition","results"):
+          for folder in ("programs","exhibition","results"):
               for p in (root/"data"/folder).glob("*/*.json"):
                   raw=p.read_bytes()
                   original=json.loads(raw,object_pairs_hook=unique_object)
@@ -135,6 +135,9 @@ jobs:
       - name: Generate verified shared data in static package
         if: steps.gate.outputs.build == 'true'
         run: |
+          # Analysis is already parsed, integrity-checked, packed and round-trip
+          # verified by stage_selective_pages and prune_selective_package.
+          # Do not rewrite the entire raw analysis archive before that pass.
           python scripts/test_stage_selective_pages.py
           python scripts/stage_selective_pages.py "$RUNNER_TEMP/site-preview" --days 0 --report "$RUNNER_TEMP/selective-stage-report.json"
           python scripts/prune_selective_package.py "$RUNNER_TEMP/site-preview" "$RUNNER_TEMP/compact-package-report.json"
