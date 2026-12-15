@@ -27,7 +27,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   collect:
-    if: (inputs.unified == true || vars.UNIFIED_RACE_OPERATIONS != 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
+    if: (inputs.unified == true || vars.UNIFIED_RACE_OPERATIONS != 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event_name == 'pull_request') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -44,6 +44,7 @@ jobs:
           python -m py_compile scripts/collect_official_top3.py
           for day in "$(TZ=Asia/Tokyo date +%F)" "$(TZ=Asia/Tokyo date -d tomorrow +%F)"; do
             args=()
+            if [[ "${{ github.event_name }}" == push ]]; then args+=(--existing data/top3); fi
             case "${{ github.event.schedule }}" in
               '7,22,37,52 9-16 * * *'|'7,22,37,52 19-21 * * *'|'15 9,12,14,21 * * *') args+=(--existing data/top3);;
             esac
