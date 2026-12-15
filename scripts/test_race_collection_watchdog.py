@@ -22,3 +22,15 @@ print("PASS stale collection recovery, window and duplicate guards")
 
 assert recovery_target(True)==("unified-race-operations.yml",{"mode":"live","scope":"live_races","watchdog":"true"})
 assert recovery_target(False)==("race-conditions.yml",{"watchdog":"true"})
+
+from race_collection_watchdog import live_jobs
+active={**run,"display_title":"Unified scheduled / all"}
+assert live_jobs(active,[])==[active]
+assert not live_jobs(active,[{"name":"live_races","status":"completed","conclusion":"skipped"}])
+assert not live_jobs(active,[{"name":"live_races / test","status":"completed","conclusion":"failure"}])
+assert not live_jobs({**active,"display_title":"Unified pilot / all"},[])
+assert not live_jobs({**active,"display_title":"Unified live / programs"},[])
+assert live_jobs(active,[{"name":"live_races / test","status":"in_progress","conclusion":None}])==[active]
+finished={"name":"live_races / collect","status":"completed","conclusion":"success","started_at":(now-dt.timedelta(minutes=3)).isoformat()}
+assert busy(live_jobs(active,[finished]),now)
+print("PASS exact live lane and recent collector guards")
