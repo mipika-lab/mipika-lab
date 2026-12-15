@@ -68,6 +68,27 @@ def run(source,day,root,cycles_path=None,verify_cache=False):
         reference=list(build(programs,history,day,motor_cycles=cycles,meeting_calendars=calendars,racer_roster=roster))
         from analysis_cache_parity import compare
         report=compare(records,reference)
+        # Exercise an actual disk round-trip in isolation, even on a cold runner.
+        # Never replace the production cache until the audit has passed.
+        import tempfile
+        from analysis_cache_parity import validate_analysis
+        with tempfile.TemporaryDirectory(prefix="analysis-cache-audit-") as tmp:
+            warm_summary=SummaryCache(Path(tmp)/"summaries.json",version)
+            warm_motor=SummaryCache(Path(tmp)/"motors.json",version)
+            warm_summary.new=summary_cache.new.copy()
+            warm_motor.new=motor_cache.new.copy()
+            warm_summary.save()
+            warm_motor.save()
+            warm_summary=SummaryCache(warm_summary.path,version)
+            warm_motor=SummaryCache(warm_motor.path,version)
+            warm_started=perf_counter()
+            warm=list(build(programs,history,day,motor_cycles=cycles,meeting_calendars=calendars,racer_roster=roster,persistent_summary_cache=warm_summary,persistent_motor_cache=warm_motor))
+            warm_report=compare(warm,reference)
+            warm_report.update(seconds=round(perf_counter()-warm_started,3),racer_hits=warm_summary.hits,racer_misses=warm_summary.misses,motor_hits=warm_motor.hits,motor_misses=warm_motor.misses)
+            warm_report["passed"]=warm_report["passed"] and warm_summary.hits>0 and warm_motor.hits>0 and warm_summary.misses==0 and warm_motor.misses==0
+        report["warm_cache"]=warm_report
+        report["invariants"]=validate_analysis(records,day)
+        report["passed"]=report["passed"] and warm_report["passed"] and report["invariants"]["passed"]
         report.update(date=day.isoformat(),reference_seconds=round(perf_counter()-audit_started,3),history_races=len(history),racer_cache_hits=summary_cache.hits,motor_cache_hits=motor_cache.hits)
         atomic(root/"reports"/f"analysis-cache-parity-{day:%Y%m%d}.json",(json.dumps(report,ensure_ascii=False,indent=2)+"\n").encode())
         print("ANALYSIS_CACHE_PARITY",json.dumps(report,ensure_ascii=False),flush=True)
