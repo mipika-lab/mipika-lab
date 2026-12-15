@@ -72,6 +72,7 @@ jobs:
           python scripts/test_build_result_coverage.py
           python scripts/test_repeated_result_import.py
           python scripts/test_analysis_cache_parity.py
+          python scripts/test_reconcile_historical_results.py
           python scripts/test_saved_exhibition_ranks.py
       - uses: actions/setup-node@v5
         if: steps.recovery.outputs.skip != 'true'
@@ -165,6 +166,25 @@ jobs:
                   atomic(Path(".local/results")/today.strftime("%Y%m%d")/f"{v:02}-{r:02}.json",(json.dumps(record,ensure_ascii=False,separators=(",",":"))+"\n").encode())
               print("Current-day result cards:",len(records),"quarantined:",len(rejected))
           PY
+      - name: Reconcile historical public results from completed archives
+        if: steps.recovery.outputs.skip != 'true' && inputs.pilot != true && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/historical-result-stage"
+          work="$RUNNER_TEMP/historical-result-main"
+          git fetch origin main
+          bash scripts/create-publication-worktree.sh "$work" origin/main "data/ai-predictions/" "data/shared-result-outputs/"
+          python scripts/reconcile_historical_results.py --predictions "$work/data/ai-predictions" --existing "$work/data/shared-result-outputs" --staging "$stage" --report .local/reports/historical-result-reconciliation.json
+          if [[ ! -d "$stage" ]]; then exit 0; fi
+          python scripts/merge_shared_publication.py "$stage" "$work/data/shared-result-outputs"
+          cd "$work"
+          git config user.name "mipika-lab automation"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/shared-result-outputs/
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Reconcile historical official results"
+          bash "$GITHUB_WORKSPACE/scripts/publish-validated-commit.sh" data/ai-predictions/
       - name: Build all-venue result coverage report
         continue-on-error: true
         if: steps.recovery.outputs.skip != 'true' && (always())
