@@ -172,13 +172,8 @@ jobs:
         if: steps.recovery.outputs.skip != 'true'
         id: program
         run: |
-          # Refresh only adapters with reviewed official sources; retain dated fallback on failure.
-          stamp=$(TZ=Asia/Tokyo date +%Y%m%d)
-          if python scripts/fetch_motor_cycles.py --output ".local/motor-cycles-live/motor-cycles-reviewed-$stamp.json"; then
-            python scripts/select_motor_cycles.py "$TARGET_ISO" --extra-snapshots .local/motor-cycles-live --output .local/motor-cycles-selected.json
-          else
-            python scripts/select_motor_cycles.py "$TARGET_ISO" --output .local/motor-cycles-selected.json
-          fi
+          # The existing daily archive is the primary motor reset detector.
+          python scripts/select_motor_cycles.py "$TARGET_ISO" --output .local/motor-cycles-selected.json
           set +e
           python scripts/collect_daily_programs.py "$TARGET_ISO" --allow-download --motor-cycles .local/motor-cycles-selected.json > "$RUNNER_TEMP/program.log" 2>&1
           rc=$?
@@ -194,14 +189,14 @@ jobs:
           fi
           python scripts/validate_race_pairs.py "$TARGET_ISO"
           echo "ready=true" >> "$GITHUB_OUTPUT"
-      - name: Persist independently verified motor cycle snapshot
-        if: inputs.pilot != true && steps.recovery.outputs.skip != 'true' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
+      - name: Persist program-detected motor cycle snapshot
+        if: inputs.pilot != true && steps.program.outputs.ready == 'true' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
         run: |
           set -euo pipefail
-          stamp=$(TZ=Asia/Tokyo date +%Y%m%d)
-          src=".local/motor-cycles-live/motor-cycles-reviewed-$stamp.json"
+          stamp="$TARGET_DATE"
+          src=".local/motor-cycle-detected/motor-cycles-reviewed-$stamp.json"
           if [[ ! -s "$src" ]]; then
-            echo "::warning::No newly verified motor cycle snapshot; do not renew expired evidence"
+            echo "::warning::No new fleet reset detected; retain existing cycle dates"
             exit 0
           fi
           git fetch origin main
@@ -219,7 +214,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "config/motor-cycles-reviewed-$stamp.json"
           if git diff --cached --quiet; then exit 0; fi
-          git commit -m "Persist verified motor cycles $stamp"
+          git commit -m "Persist program-detected motor cycles $stamp"
           bash "$GITHUB_WORKSPACE/scripts/publish-validated-commit.sh"
       - name: Publish validated race data to production branch
         if: inputs.pilot != true && steps.recovery.outputs.skip != 'true' && (steps.program.outputs.ready == 'true' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true')

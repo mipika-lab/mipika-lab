@@ -21,6 +21,13 @@ def run(source,day,root,cycles_path=None):
     # Validate inputs before writing any analysis.
     history=list(read_races(root/"results"))
     parsed=parse(raw,day.isoformat())
+    from select_motor_cycles import detect
+    changes=detect(day,list(parsed.values()),cycles,Path(__file__).resolve().parent.parent/"data"/"programs")
+    if changes:
+        cycles.update(changes)
+        snapshot=root/"motor-cycle-detected"/f"motor-cycles-reviewed-{day:%Y%m%d}.json"
+        atomic(snapshot,(json.dumps({str(v):str(start) for v,start in changes.items()},indent=2)+"\n").encode())
+        print("PROGRAM_MOTOR_RESET",json.dumps({str(v):str(start) for v,start in changes.items()}))
     programs=[(day,d) for d in parsed.values()]
     program_report={"date":day.isoformat(),"race_total":len(parsed),"race_counts":{str(v):sum(k[0]==v for k in parsed) for v in range(1,25)},"coverage":"archive_only_not_live"}
     calendars={}
