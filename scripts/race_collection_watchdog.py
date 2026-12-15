@@ -28,6 +28,21 @@ def busy(runs,now):
         except (KeyError,ValueError,TypeError):continue
     return False
 
+def live_jobs(run,jobs):
+    """Only block recovery for a real or not-yet-decided live lane."""
+    if run.get("head_branch")!="main":return []
+    title=run.get("display_title","")
+    if title.startswith("Unified pilot /") or title.startswith("Unified plan /"):return []
+    collectors=[j for j in jobs if j["name"]=="live_races / collect"]
+    if collectors:
+        return [{**run,"status":j["status"],"created_at":j.get("started_at") or run["created_at"]} for j in collectors if j.get("conclusion")!="skipped"]
+    if run.get("status") not in ACTIVE:return []
+    if any(j["name"]=="live_races" and j.get("conclusion")=="skipped" for j in jobs):return []
+    if any(j["name"]=="live_races / test" and j.get("conclusion") in ("failure","cancelled") for j in jobs):return []
+    if title.startswith(("Unified live / live_races","Unified live / all","Unified scheduled /")):
+        return [run]
+    return []
+
 def recovery_target(unified):
     if unified:
         return "unified-race-operations.yml", {"mode":"live","scope":"live_races","watchdog":"true"}
@@ -58,13 +73,7 @@ def main():
                 if not recent and run.get("status") not in ACTIVE:continue
                 with urlopen(Request(f"https://api.github.com/repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100",headers=headers),timeout=15) as res:
                     jobs=json.load(res)["jobs"]
-                # A queued plan or validation may not have created the collector job yet.
-                title=run.get("display_title","")
-                if run.get("status") in ACTIVE and (title.startswith("Unified live / live_races") or title.startswith("Unified live / all") or title.startswith("Unified scheduled /")) and not any(job["name"]=="live_races / collect" for job in jobs):
-                    live.append(run)
-                for job in jobs:
-                    if job["name"]=="live_races / collect" and job.get("conclusion")!="skipped":
-                        live.append({**run,"status":job["status"]})
+                live.extend(live_jobs(run,jobs))
             runs=live
         if busy(runs,now):
             print("Collection already active or recently attempted");return

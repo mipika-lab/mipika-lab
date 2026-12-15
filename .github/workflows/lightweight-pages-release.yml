@@ -1,6 +1,12 @@
 name: Lightweight Pages release
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '**'
+      - '!data/**'
+      - '!docs/**'
   workflow_run:
     workflows: [Unified race operations, Race weather and reference tide, Daily program build, Qualification validation, V2 Verified History Update]
     types: [completed]
