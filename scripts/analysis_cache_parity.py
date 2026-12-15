@@ -49,7 +49,7 @@ def validate_analysis(records, day):
             for name,value in e.items():
                 if isinstance(value,dict) and "classified" in value:
                     stats(value,key,prefix+"."+name)
-                elif isinstance(value,dict) and name.endswith("_courses") or name=="courses":
+                elif isinstance(value,dict) and (name.endswith("_courses") or name=="courses"):
                     if isinstance(value,dict):
                         for course,s in value.items():
                             if isinstance(s,dict) and "classified" in s:stats(s,key,prefix+"."+name+"."+course)
