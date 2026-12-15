@@ -119,7 +119,7 @@ jobs:
               if i>14 and not (cache/day.strftime("k%y%m%d.lzh")).exists():
                   continue
               print("Import",day,flush=True)
-              args=["--start",str(day),"--end",str(day),"--venue","0","--quarantine-incomplete","--parsed-cache",".local/parsed-archives"]
+              args=["--start",str(day),"--end",str(day),"--venue","0","--quarantine-incomplete","--parsed-cache",".local/parsed-archives","--compact-results"]
               if i<=14:
                   args.append("--allow-download")
               try:
@@ -154,7 +154,7 @@ jobs:
               rejected=[]
               records=parse(unpack(p,today),str(today),rejected)
               for (v,r),record in records.items():
-                  atomic(Path(".local/results")/today.strftime("%Y%m%d")/f"{v:02}-{r:02}.json",(json.dumps(record,ensure_ascii=False)+"\n").encode())
+                  atomic(Path(".local/results")/today.strftime("%Y%m%d")/f"{v:02}-{r:02}.json",(json.dumps(record,ensure_ascii=False,separators=(",",":"))+"\n").encode())
               print("Current-day result cards:",len(records),"quarantined:",len(rejected))
           PY
       - name: Build all-venue result coverage report
