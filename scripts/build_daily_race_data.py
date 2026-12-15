@@ -11,7 +11,7 @@ from unpack_lzh import unpack_lzh
 from build_analysis import build,read_races
 from collect_results import atomic
 
-def run(source,day,root,cycles_path=None):
+def run(source,day,root,cycles_path=None,verify_cache=False):
     started=perf_counter()
     root=Path(root)
     source=Path(source)
@@ -62,6 +62,16 @@ def run(source,day,root,cycles_path=None):
     phase=perf_counter()
     records=list(build(programs,history,day,motor_cycles=cycles,meeting_calendars=calendars,racer_roster=roster,persistent_summary_cache=summary_cache,persistent_motor_cache=motor_cache))
     analysis_seconds=perf_counter()-phase
+    # Explicit audit mode compares all target races with the exact same inputs.
+    if verify_cache:
+        audit_started=perf_counter()
+        reference=list(build(programs,history,day,motor_cycles=cycles,meeting_calendars=calendars,racer_roster=roster))
+        from analysis_cache_parity import compare
+        report=compare(records,reference)
+        report.update(date=day.isoformat(),reference_seconds=round(perf_counter()-audit_started,3),history_races=len(history),racer_cache_hits=summary_cache.hits,motor_cache_hits=motor_cache.hits)
+        atomic(root/"reports"/f"analysis-cache-parity-{day:%Y%m%d}.json",(json.dumps(report,ensure_ascii=False,indent=2)+"\n").encode())
+        print("ANALYSIS_CACHE_PARITY",json.dumps(report,ensure_ascii=False),flush=True)
+        if not report["passed"]:raise ValueError("cached analysis differs from reference; publication blocked")
     if len(records)!=program_report["race_total"]: raise ValueError("program/analysis count mismatch; check old local snapshots")
     for folder in ("programs","analysis"):
         dest=root/folder/day.strftime("%Y%m%d")
