@@ -481,7 +481,10 @@ def collect_rounds(day,d,rows,worker):
         print("Exhibition targets",round_no,len(targets),[(r["venue"],r["race"],r["deadline"]) for r in targets],flush=True)
         with ThreadPoolExecutor(max_workers=6) as pool:list(pool.map(lambda r:collect(r,day,include_original=False),targets))
         priority_checkpoint(day,d,rows,worker)
-        if not targets and not any(r["status"]!="cancelled" and dt.datetime.fromisoformat(day+"T"+r["deadline"]+":00+09:00")>now for r in rows):break
+        # Do not hold the single writer for idle rounds when no incomplete
+        # exhibition can enter its observation window before the final round.
+        horizon=now+dt.timedelta(seconds=max(0,210-(time.monotonic()-start)))
+        if not targets and not select_targets(rows,day,horizon,weather=False,include_original=False):break
         if round_no<7:
             remaining=start+(round_no+1)*30-time.monotonic()
             if remaining>0:time.sleep(remaining)
@@ -492,6 +495,33 @@ def collect_rounds(day,d,rows,worker):
     priority_checkpoint(day,d,rows,worker)
     
 
+def result_weather_targets(rows,day,now):
+    """Refresh every completed race without its own verified observation."""
+    candidates=[]
+    for row in rows:
+        if row["status"]=="cancelled":continue
+        cutoff=dt.datetime.fromisoformat(day+"T"+row["deadline"]+":00+09:00")
+        if now<cutoff+dt.timedelta(minutes=5):continue
+        if row.get("water_weather",{}).get("observation_race")!=row["race"]:
+            candidates.append(row)
+    candidates.sort(key=lambda r:(r["deadline"],r["venue"],r["race"]))
+    if candidates:
+        offset=(int(now.timestamp())//600*12)%len(candidates)
+        candidates=candidates[offset:]+candidates[:offset]
+    return candidates
+
+def recover_result_weather(rows,day,now,limit=12,budget=35):
+    targets=result_weather_targets(rows,day,now)
+    started=time.monotonic()
+    attempted=0
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for offset in range(0,min(len(targets),limit),4):
+            if time.monotonic()-started>=budget:break
+            batch=targets[offset:min(offset+4,limit)]
+            list(pool.map(lambda r:collect_result_weather(r,day),batch))
+            attempted+=len(batch)
+    print(f"Weather recovery backlog={len(targets)} attempted={attempted}",flush=True)
+
 def finish_conditions(day,d,rows,dest):
     # Save today's verified recovered snapshots before slower optional weather/tides.
     coverage=recover_and_report(day,d,rows)
@@ -500,20 +530,7 @@ def finish_conditions(day,d,rows,dest):
     if os.environ.get('RACE_PRIORITY_CHECKPOINT')=='1':
         subprocess.run(['bash','scripts/publish-race-priority.sh',day],check=True)
     now=dt.datetime.now(JST)
-    latest={}
-    missing_early=[]
-    for row in rows:
-        if row["status"]=="cancelled":continue
-        if dt.datetime.fromisoformat(day+"T"+row["deadline"]+":00+09:00")<=now:
-            v=row["venue"]
-            if row["race"]<=2 and not row.get("water_weather"):missing_early.append(row)
-            if v not in latest or row["race"]>latest[v]["race"]:latest[v]=row
-    weather_targets={(r["venue"],r["race"]):r for r in missing_early}
-    for r in latest.values():
-        if r.get("water_weather",{}).get("observation_race",0)<r["race"]:
-            weather_targets[(r["venue"],r["race"])]=r
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        list(pool.map(lambda r:collect_result_weather(r,day),weather_targets.values()))
+    recover_result_weather(rows,day,now)
     fill_weather_from_prior(rows,day,now)
     yesterday=(dt.date.fromisoformat(day)-dt.timedelta(days=1)).isoformat()
     previous=Path(f"data/deadlines/{yesterday.replace('-','')}.json")
