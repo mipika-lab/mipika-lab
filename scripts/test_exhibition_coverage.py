@@ -301,4 +301,30 @@ class CoverageTest(unittest.TestCase):
             with patch.object(c.time,"monotonic",side_effect=[0,0,46,46]):
                 c.recover_and_report(DAY,{},rows)
             self.assertEqual(recover.call_count,4)
+    def test_weather_recovery_includes_middle_races_and_prior_observations(self):
+        rows=[row(1,1,"11:00"),row(1,4,"11:15"),row(1,7,"11:30"),row(1,8,"11:45"),row(1,9,"11:58"),row(1,10,"12:10"),row(1,11,None,"cancelled")]
+        rows[0]["water_weather"]={"observation_race":1}
+        rows[2]["water_weather"]={"observation_race":6}
+        rows[3]["water_weather"]={"observation_race":8}
+        self.assertEqual({r["race"] for r in c.result_weather_targets(rows,DAY,NOW)},{4,7})
+
+    def test_weather_recovery_is_bounded(self):
+        rows=[row(v,3,"11:00") for v in range(1,25)]
+        with patch.object(c,"collect_result_weather") as collect:
+            c.recover_result_weather(rows,DAY,NOW)
+            self.assertEqual(collect.call_count,12)
+            self.assertEqual(len({call.args[0]["venue"] for call in collect.call_args_list}),12)
+        with patch.object(c,"collect_result_weather") as collect, patch.object(c.time,"monotonic",side_effect=[0,0,36]):
+            c.recover_result_weather(rows,DAY,NOW)
+            self.assertEqual(collect.call_count,4)
+
+    def test_idle_rounds_release_writer_when_only_far_races_remain(self):
+        from unittest.mock import Mock
+        rows=[row(1,1,"12:40")]
+        with patch.object(c.dt,"datetime",wraps=dt.datetime) as clock, patch.object(c,"exhibition_status",return_value="pending"), patch.object(c,"priority_checkpoint") as checkpoint, patch.object(c,"collect"), patch.object(c.time,"sleep") as sleep:
+            clock.now.return_value=NOW
+            c.collect_rounds(DAY,{},rows,Mock())
+            self.assertEqual(checkpoint.call_count,2)
+            sleep.assert_not_called()
+
 if __name__=="__main__":unittest.main()
