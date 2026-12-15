@@ -401,29 +401,42 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
                 if winner.get('course') == 1 and d.get('winning_method') == '逃げ':
                     escape_courses[reg,c].append(e)
     motor_cache={}
+    # Meeting queries are venue-local; retain only the relevant dates, including reviewed postponements.
+    meeting_results=defaultdict(list)
+    for rd,record in results:
+        venue=record['venue']
+        calendar=meeting_calendars.get(venue,{})
+        if as_of-dt.timedelta(days=30)<=rd<=as_of or rd in calendar or (venue in meeting_starts and meeting_starts[venue]<=rd<=as_of):
+            meeting_results[venue].append((rd,record))
+    summary_cache={}
+    def cached_summary(rows,include_other=False):
+        key=(id(rows),include_other)
+        if key not in summary_cache:summary_cache[key]=summarize(rows,include_other)
+        return summary_cache[key]
     for day,d in programs:
         if day!=as_of: continue
         entries=[]
+        venue_results=meeting_results[d["venue"]]
         meeting_start=meeting_starts.get(d['venue'])
         number=d.get("meeting_day")
         if meeting_start is None:
-            meeting_start=verified_meeting_start(results,d["venue"],day,d["race"],number)
-        eligible=[(rd,r) for rd,r in results if rd<day or (type(number) is int and r.get("meeting_day")==number)]
+            meeting_start=verified_meeting_start(venue_results,d["venue"],day,d["race"],number)
+        eligible=[(rd,r) for rd,r in venue_results if rd<day or (type(number) is int and r.get("meeting_day")==number)]
         series_scope="before_target_race"
         if meeting_start is None:
-            meeting_start=verified_meeting_start(results,d["venue"],day,1,number)
+            meeting_start=verified_meeting_start(venue_results,d["venue"],day,1,number)
             eligible=[(rd,r) for rd,r in eligible if rd<day]
             series_scope="through_previous_day"
         calendar=meeting_calendars.get(d["venue"])
         if calendar is not None:
-            reviewed=reviewed_meeting_days(results,d["venue"],day,d["race"],number,calendar)
+            reviewed=reviewed_meeting_days(venue_results,d["venue"],day,d["race"],number,calendar)
             series_scope="before_target_race"
             if reviewed is None:
-                reviewed=reviewed_meeting_days(results,d["venue"],day,1,number,calendar)
+                reviewed=reviewed_meeting_days(venue_results,d["venue"],day,1,number,calendar)
                 series_scope="through_previous_day"
             meeting_start,eligible=reviewed if reviewed is not None else (None,[])
         if calendar is None and (meeting_start is None or series_scope=="through_previous_day"):
-            observed=observed_meeting_prefix(results,d["venue"],day,d["race"],number)
+            observed=observed_meeting_prefix(venue_results,d["venue"],day,d["race"],number)
             if observed is not None:
                 meeting_start,eligible,series_scope=observed
         series=meeting_st(eligible,d['venue'],meeting_start,day,d['race']) if meeting_start is not None else {}
@@ -437,19 +450,19 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
             entries.append(dict(lane=lane,registration=reg,motor_number=e.get('motor_number'),
                 motor_history=motor_cache[motor_key],
                 series_st=series.get(reg),
-                overall=summarize(overall[reg]),
-                courses={str(c):summarize(courses[reg,c], include_other=True) for c in range(1,7)},
-                local_courses={str(c):summarize(local[reg,d["venue"],c], include_other=True) for c in range(1,7)},
-                escape_courses={str(c):summarize(escape_courses[reg,c]) for c in range(1,7)},
-                women_courses={str(c):summarize(composition_courses['women',reg,c], include_other=True) for c in range(1,7)} if racer_roster else None,
-                mixed_courses={str(c):summarize(composition_courses['mixed',reg,c], include_other=True) for c in range(1,7)} if racer_roster else None,
-                observed_mixed_meeting_courses={str(c):summarize(meeting_courses['mixed',reg,c], include_other=True) for c in range(1,7)} if racer_roster else None,
-                observed_women_meeting_courses={str(c):summarize(meeting_courses['women_observed_day',reg,c], include_other=True) for c in range(1,7)} if racer_roster else None,
-                calendar_women_courses={str(c):summarize(calendar_women_courses[reg,c], include_other=True) for c in range(1,7)} if racer_roster else None,
-                calendar_high_grade_courses={str(c):summarize(calendar_grade_courses[reg,c]) for c in range(1,7)},
-                candidate_high_grade_courses={str(c):summarize(graded_courses[reg,c]) for c in range(1,7)},
-                assumed_course=summarize(courses[reg,lane]),
-                local_assumed_course=summarize(local[reg,d["venue"],lane])))
+                overall=cached_summary(overall[reg]),
+                courses={str(c):cached_summary(courses[reg,c], include_other=True) for c in range(1,7)},
+                local_courses={str(c):cached_summary(local[reg,d["venue"],c], include_other=True) for c in range(1,7)},
+                escape_courses={str(c):cached_summary(escape_courses[reg,c]) for c in range(1,7)},
+                women_courses={str(c):cached_summary(composition_courses['women',reg,c], include_other=True) for c in range(1,7)} if racer_roster else None,
+                mixed_courses={str(c):cached_summary(composition_courses['mixed',reg,c], include_other=True) for c in range(1,7)} if racer_roster else None,
+                observed_mixed_meeting_courses={str(c):cached_summary(meeting_courses['mixed',reg,c], include_other=True) for c in range(1,7)} if racer_roster else None,
+                observed_women_meeting_courses={str(c):cached_summary(meeting_courses['women_observed_day',reg,c], include_other=True) for c in range(1,7)} if racer_roster else None,
+                calendar_women_courses={str(c):cached_summary(calendar_women_courses[reg,c], include_other=True) for c in range(1,7)} if racer_roster else None,
+                calendar_high_grade_courses={str(c):cached_summary(calendar_grade_courses[reg,c]) for c in range(1,7)},
+                candidate_high_grade_courses={str(c):cached_summary(graded_courses[reg,c]) for c in range(1,7)},
+                assumed_course=cached_summary(courses[reg,lane]),
+                local_assumed_course=cached_summary(local[reg,d["venue"],lane])))
         yield dict(schema_version=1,date=day.isoformat(),venue=d["venue"],race=d["race"],
             history_start=start.isoformat(),history_end_exclusive=as_of.isoformat(),
             available_result_days=len(dates),course_basis="actual_result_course",
