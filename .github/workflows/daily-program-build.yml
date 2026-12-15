@@ -25,6 +25,10 @@ on:
         type: choice
         options: [today, tomorrow]
         default: tomorrow
+      verify_cache:
+        description: 'Compare cached and reference analysis for every target race before publication'
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -67,6 +71,7 @@ jobs:
           python scripts/test_select_motor_cycles.py
           python scripts/test_build_result_coverage.py
           python scripts/test_repeated_result_import.py
+          python scripts/test_analysis_cache_parity.py
           python scripts/test_saved_exhibition_ranks.py
       - uses: actions/setup-node@v5
         if: steps.recovery.outputs.skip != 'true'
@@ -205,7 +210,9 @@ jobs:
           # The existing daily archive is the primary motor reset detector.
           python scripts/select_motor_cycles.py "$TARGET_ISO" --output .local/motor-cycles-selected.json
           set +e
-          python scripts/collect_daily_programs.py "$TARGET_ISO" --allow-download --motor-cycles .local/motor-cycles-selected.json > "$RUNNER_TEMP/program.log" 2>&1
+          audit_args=()
+          if [[ "${{ inputs.verify_cache }}" == true ]]; then audit_args+=(--verify-cache); fi
+          python scripts/collect_daily_programs.py "$TARGET_ISO" --allow-download --motor-cycles .local/motor-cycles-selected.json "${audit_args[@]}" > "$RUNNER_TEMP/program.log" 2>&1
           rc=$?
           set -e
           cat "$RUNNER_TEMP/program.log"
