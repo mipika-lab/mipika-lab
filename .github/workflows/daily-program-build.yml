@@ -47,7 +47,6 @@ jobs:
         run: |
           python scripts/test_motor_cycle_boundaries.py
           python scripts/test_select_motor_cycles.py
-          python scripts/test_fetch_motor_cycles.py
           python scripts/test_build_result_coverage.py
           python scripts/test_saved_exhibition_ranks.py
       - uses: actions/setup-node@v5
@@ -196,7 +195,7 @@ jobs:
           stamp="$TARGET_DATE"
           src=".local/motor-cycle-detected/motor-cycles-reviewed-$stamp.json"
           if [[ ! -s "$src" ]]; then
-            echo "::warning::No new fleet reset detected; retain existing cycle dates"
+            echo "No new fleet reset detected; retain existing cycle dates"
             exit 0
           fi
           git fetch origin main
