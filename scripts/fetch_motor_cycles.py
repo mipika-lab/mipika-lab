@@ -9,6 +9,10 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 SOURCES = {
+    3: ("https://www.boatrace-edogawa.com/sp/index.php?page=raceinfo-motor_seiseki",),
+    9: ("https://www.boatrace-tsu.com/sp/index.php?page=datafile-motorrank&select=1",),
+    15: ("https://www.marugameboat.jp/asp/htmlmade/marugame/motor/motor01.htm",),
+    23: ("https://www.boatrace-karatsu.jp/sp/index.php?page=datafile-mrankdtl",),
     5: ("https://www.boatrace-tamagawa.com/modules/datafile/",),
     11: ("https://boatrace-biwako.jp/modules/datafile/?page=index_motorrank&start=1",),
     1: ("https://www.kiryu-kyotei.com/sp/index.php?dtl=0&page=datafile-mrankdtl&start=0",),
@@ -43,6 +47,8 @@ def extract(html):
     parser.feed(html)
     text = unicodedata.normalize("NFKC", " ".join(parser.parts))
     matches = re.findall(r"現モーターの使用開始\s*[:：]\s*(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日", text)
+    # Marugame labels the motor date separately from its boat date.
+    matches += re.findall(r"(?<!現)モーター使用開始\s*[:：]\s*(\d{4})/(\d{1,2})/(\d{1,2})(?!\d)", text)
     dates = {dt.date(*map(int, m)) for m in matches}
     if len(dates) != 1:
         raise ValueError("missing or conflicting motor cycle dates")

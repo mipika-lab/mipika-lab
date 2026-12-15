@@ -14,5 +14,12 @@ class Tests(unittest.TestCase):
     def test_conflicting_dates(self):
         with self.assertRaises(ValueError):
             extract("現モーターの使用開始：2026年4月9日 現モーターの使用開始：2026年4月10日")
+    def test_marugame_motor_not_boat_or_report_date(self):
+        self.assertEqual(extract("モーター使用開始：2026/9/17 データ：2026/12/9時点 ボート使用開始：2026/6/25"),dt.date(2026,9,17))
+        with self.assertRaises(ValueError):
+            extract("ボート使用開始：2026/6/25 データ：2026/12/9時点")
+    def test_conflicting_formats(self):
+        with self.assertRaises(ValueError):
+            extract("現モーターの使用開始：2026年9月17日 モーター使用開始：2026/12/10")
 if __name__=="__main__":
     unittest.main()
