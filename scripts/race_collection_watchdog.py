@@ -84,4 +84,41 @@ def main():
         if res.status not in (200,204):raise RuntimeError("Dispatch rejected")
     print("Requested stale race collection recovery")
 
-if __name__=="__main__":main()
+def pages_recovery():
+    """Independent dispatch when data commits made by Actions did not trigger Pages."""
+    import subprocess
+    repo=os.environ["GITHUB_REPOSITORY"]
+    headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}
+    url=f"https://api.github.com/repos/{repo}/actions/workflows/lightweight-pages-release.yml"
+    with urlopen(Request(f"https://api.github.com/repos/{repo}/pages",headers=headers),timeout=15) as res:
+        if json.load(res).get("build_type")!="workflow":return
+    revision=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+    try:
+        with urlopen(Request(f"https://mipika-lab.github.io/mipika-lab/release-revision.txt?t={os.environ.get('GITHUB_RUN_ID','0')}",headers={"Cache-Control":"no-cache"}),timeout=15) as res:
+            published=res.read(256).decode().strip()
+    except OSError:
+        published=""
+    if revision==published:
+        print("Pages revision current");return
+    with urlopen(Request(url+"/runs?branch=main&per_page=30",headers=headers),timeout=15) as res:
+        runs=json.load(res)["workflow_runs"]
+    if pages_busy(runs,dt.datetime.now(JST)):
+        print("Pages release active or recently attempted");return
+    with urlopen(Request(url+"/dispatches",data=json.dumps({"ref":"main"}).encode(),headers={**headers,"Content-Type":"application/json"},method="POST"),timeout=15) as res:
+        if res.status not in (200,204):raise RuntimeError("Pages dispatch rejected")
+    print("Requested unpublished Pages revision recovery")
+
+def pages_busy(runs,now):
+    for run in runs:
+        if run.get("head_branch")!="main" or run.get("event")=="pull_request":continue
+        if run.get("status") in ACTIVE:return True
+        if run.get("conclusion")=="skipped":continue
+        try:
+            if 0<=(now-dt.datetime.fromisoformat(run["updated_at"].replace("Z","+00:00"))).total_seconds()<300:return True
+        except (KeyError,ValueError,TypeError):continue
+    return False
+
+if __name__=="__main__":
+    import sys
+    if sys.argv[1:]==["--pages"]:pages_recovery()
+    else:main()
