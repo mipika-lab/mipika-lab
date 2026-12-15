@@ -23,6 +23,11 @@ class RepeatedImportTest(unittest.TestCase):
                     collect_results.main(args(days[0]))
                 self.assertEqual(exc.exception.code,1)
                 collect_results.main(args(days[1]))
+                original=(output/"20200102"/"01-01.json").read_bytes()
+                collect_results.main(args(days[1])+["--compact-results"])
+                compact=(output/"20200102"/"01-01.json").read_bytes()
+                self.assertEqual(json.loads(original),json.loads(compact))
+                self.assertLess(len(compact),len(original))
             reports=[json.loads((output/f"collection-00-{day}-{day}.json").read_text())[0] for day in days]
             self.assertEqual([r["status"] for r in reports],["failed","parsed"])
             self.assertEqual(reports[1]["races"],1)

@@ -40,6 +40,7 @@ def main(argv=None):
     p.add_argument("--allow-download",action="store_true",help="Enable only after confirming source usage conditions")
     p.add_argument('--quarantine-incomplete',action='store_true')
     p.add_argument('--parsed-cache',type=Path)
+    p.add_argument('--compact-results',action='store_true',help='Write semantically identical compact local result JSON')
     a=p.parse_args(argv)
     today=dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
     if not 0<=a.venue<=24 or a.start>a.end or a.end>=today:
@@ -69,7 +70,7 @@ def main(argv=None):
                 print('QUARANTINE',json.dumps(rejected,ensure_ascii=False),flush=True)
             selected=[(v,r,d) for (v,r),d in records.items() if a.venue==0 or v==a.venue]
             for v,r,d in selected:
-                atomic(a.output/day.strftime("%Y%m%d")/f"{v:02}-{r:02}.json",(json.dumps(d,ensure_ascii=False,indent=2)+"\n").encode())
+                atomic(a.output/day.strftime("%Y%m%d")/f"{v:02}-{r:02}.json",(json.dumps(d,ensure_ascii=False,separators=(",",":") if a.compact_results else None,indent=None if a.compact_results else 2)+"\n").encode())
             report.append(dict(date=day.isoformat(),status="parsed" if selected else "venue_not_present",races=len(selected),venue_counts={str(v):sum(x[0]==v for x in selected) for v in range(1,25)}))
         except Exception as e:
             report.append(dict(date=day.isoformat(),status="failed",error=str(e)))

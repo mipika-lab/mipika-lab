@@ -40,49 +40,12 @@ jobs:
         with:
           ref: main
           persist-credentials: ${{ inputs.pilot != true }}
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
-      - name: Test motor cycle boundaries
-        run: |
-          python scripts/test_motor_cycle_boundaries.py
-          python scripts/test_select_motor_cycles.py
-          python scripts/test_build_result_coverage.py
-          python scripts/test_repeated_result_import.py
-          python scripts/test_saved_exhibition_ranks.py
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '22'
-      - name: Test all-venue exhibition rating
-        run: node scripts/test-exhibition-rating.mjs
-      - name: Install archive library
-        run: sudo apt-get update && sudo apt-get install -y libarchive13t64
-      - name: Restore completed-day archive cache
-        uses: actions/cache/restore@v5
-        with:
-          path: .local/k-archives
-          key: results-${{ github.run_id }}
-          restore-keys: results-
-      - name: Restore racer summary cache
-        uses: actions/cache/restore@v5
-        continue-on-error: true
-        with:
-          path: .local/racer-summary-cache
-          key: racer-summaries-v1-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: racer-summaries-v1-
-      - name: Restore parsed completed archives
-        uses: actions/cache/restore@v5
-        continue-on-error: true
-        with:
-          path: .local/parsed-archives
-          key: parsed-archives-v1-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: parsed-archives-v1-
       - name: Choose target date
         env:
           EVENT_SCHEDULE: ${{ github.event.schedule }}
           MANUAL_TARGET: ${{ inputs.target }}
         run: |
-          python -c 'import datetime as d,os; now=d.datetime.now(d.timezone(d.timedelta(hours=9))); manual=os.environ.get("MANUAL_TARGET",""); tomorrow=(manual=="tomorrow") if manual else (18<=now.hour<=23); day=now.date()+d.timedelta(days=int(tomorrow)); print("Schedule:",os.environ.get("EVENT_SCHEDULE"),"JST:",now.isoformat(),"target:",day); open(os.environ["GITHUB_ENV"],"a").write("TARGET_ISO="+str(day)+"\nTARGET_DATE="+day.strftime("%Y%m%d")+"\n")'
+          python3 -c 'import datetime as d,os; now=d.datetime.now(d.timezone(d.timedelta(hours=9))); manual=os.environ.get("MANUAL_TARGET",""); tomorrow=(manual=="tomorrow") if manual else (18<=now.hour<=23); day=now.date()+d.timedelta(days=int(tomorrow)); print("Schedule:",os.environ.get("EVENT_SCHEDULE"),"JST:",now.isoformat(),"target:",day); open(os.environ["GITHUB_ENV"],"a").write("TARGET_ISO="+str(day)+"\nTARGET_DATE="+day.strftime("%Y%m%d")+"\n")'
       - name: Check morning recovery necessity
         id: recovery
         env:
@@ -93,6 +56,54 @@ jobs:
           else
             echo 'skip=false' >> "$GITHUB_OUTPUT"
           fi
+      - uses: actions/setup-python@v6
+        if: steps.recovery.outputs.skip != 'true'
+        with:
+          python-version: '3.12'
+      - name: Test motor cycle boundaries
+        if: steps.recovery.outputs.skip != 'true'
+        run: |
+          python scripts/test_motor_cycle_boundaries.py
+          python scripts/test_select_motor_cycles.py
+          python scripts/test_build_result_coverage.py
+          python scripts/test_repeated_result_import.py
+          python scripts/test_saved_exhibition_ranks.py
+      - uses: actions/setup-node@v5
+        if: steps.recovery.outputs.skip != 'true'
+        with:
+          node-version: '22'
+      - name: Test all-venue exhibition rating
+        if: steps.recovery.outputs.skip != 'true'
+        run: node scripts/test-exhibition-rating.mjs
+      - name: Install archive library
+        if: steps.recovery.outputs.skip != 'true'
+        run: sudo apt-get update && sudo apt-get install -y libarchive13t64
+      - name: Restore completed-day archive cache
+        id: raw_cache
+        if: steps.recovery.outputs.skip != 'true'
+        uses: actions/cache/restore@v5
+        with:
+          path: .local/k-archives
+          key: results-${{ github.run_id }}
+          restore-keys: results-
+      - name: Restore racer summary cache
+        id: summary_cache
+        if: steps.recovery.outputs.skip != 'true'
+        uses: actions/cache/restore@v5
+        continue-on-error: true
+        with:
+          path: .local/racer-summary-cache
+          key: racer-summaries-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: racer-summaries-v1-
+      - name: Restore parsed completed archives
+        id: parsed_cache
+        if: steps.recovery.outputs.skip != 'true'
+        uses: actions/cache/restore@v5
+        continue-on-error: true
+        with:
+          path: .local/parsed-archives
+          key: parsed-archives-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: parsed-archives-v1-
       - name: Import cached historical and recent completed results
         if: steps.recovery.outputs.skip != 'true'
         continue-on-error: true
@@ -111,7 +122,7 @@ jobs:
               if i>14 and not (cache/day.strftime("k%y%m%d.lzh")).exists():
                   continue
               print("Import",day,flush=True)
-              args=["--start",str(day),"--end",str(day),"--venue","0","--quarantine-incomplete","--parsed-cache",".local/parsed-archives"]
+              args=["--start",str(day),"--end",str(day),"--venue","0","--quarantine-incomplete","--parsed-cache",".local/parsed-archives","--compact-results"]
               if i<=14:
                   args.append("--allow-download")
               try:
@@ -146,7 +157,7 @@ jobs:
               rejected=[]
               records=parse(unpack(p,today),str(today),rejected)
               for (v,r),record in records.items():
-                  atomic(Path(".local/results")/today.strftime("%Y%m%d")/f"{v:02}-{r:02}.json",(json.dumps(record,ensure_ascii=False)+"\n").encode())
+                  atomic(Path(".local/results")/today.strftime("%Y%m%d")/f"{v:02}-{r:02}.json",(json.dumps(record,ensure_ascii=False,separators=(",",":"))+"\n").encode())
               print("Current-day result cards:",len(records),"quarantined:",len(rejected))
           PY
       - name: Build all-venue result coverage report
@@ -340,14 +351,14 @@ jobs:
           retention-days: 3
           if-no-files-found: ignore
       - name: Save completed-day archive cache
-        if: always() && !cancelled() && inputs.pilot != true
+        if: always() && !cancelled() && inputs.pilot != true && steps.recovery.outputs.skip == 'false' && hashFiles('.local/k-archives/**') != '' && steps.raw_cache.outputs.cache-matched-key != format('results-content-{0}', hashFiles('.local/k-archives/**'))
         uses: actions/cache/save@v5
         continue-on-error: true
         with:
           path: .local/k-archives
-          key: results-${{ github.run_id }}
+          key: results-content-${{ hashFiles('.local/k-archives/**') }}
       - name: Prune expired parsed archive cache
-        if: always() && !cancelled() && inputs.pilot != true
+        if: always() && !cancelled() && inputs.pilot != true && steps.recovery.outputs.skip == 'false'
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -357,21 +368,21 @@ jobs:
               if p.name[:8].isdigit() and p.name[:8]<cutoff: p.unlink()
           PY
       - name: Save parsed completed archives
-        if: always() && !cancelled() && inputs.pilot != true
+        if: always() && !cancelled() && inputs.pilot != true && steps.recovery.outputs.skip == 'false' && hashFiles('.local/parsed-archives/**') != '' && steps.parsed_cache.outputs.cache-matched-key != format('parsed-archives-v1-content-{0}', hashFiles('.local/parsed-archives/**'))
         uses: actions/cache/save@v5
         continue-on-error: true
         with:
           path: .local/parsed-archives
-          key: parsed-archives-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          key: parsed-archives-v1-content-${{ hashFiles('.local/parsed-archives/**') }}
       - name: Save racer summary cache
-        if: steps.program.outputs.ready == 'true' && inputs.pilot != true
+        if: steps.program.outputs.ready == 'true' && inputs.pilot != true && hashFiles('.local/racer-summary-cache/**') != '' && steps.summary_cache.outputs.cache-matched-key != format('racer-summaries-v1-content-{0}', hashFiles('.local/racer-summary-cache/**'))
         uses: actions/cache/save@v5
         continue-on-error: true
         with:
           path: .local/racer-summary-cache
-          key: racer-summaries-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          key: racer-summaries-v1-content-${{ hashFiles('.local/racer-summary-cache/**') }}
       - name: Report workspace and cache size
-        if: always() && !cancelled()
+        if: always() && !cancelled() && steps.recovery.outputs.skip == 'false'
         continue-on-error: true
         run: |
           mkdir -p .local/reports
