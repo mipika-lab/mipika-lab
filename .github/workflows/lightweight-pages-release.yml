@@ -16,6 +16,10 @@ on:
   pull_request:
     paths:
       - '.github/workflows/lightweight-pages-release.yml'
+      - 'scripts/build_incremental_analysis.py'
+      - 'scripts/test_incremental_analysis.py'
+      - 'scripts/selective_analysis_preview.py'
+      - 'scripts/preview_analysis_dedup.py'
       - 'scripts/stage_selective_pages.py'
       - 'scripts/test_stage_selective_pages.py'
       - 'scripts/prune_selective_package.py'
@@ -78,7 +82,10 @@ jobs:
           set -euo pipefail
           dest="$RUNNER_TEMP/site-preview"
           mkdir -p "$dest"
-          git archive HEAD | tar -x -C "$dest"
+          # Avoid exporting the multi-GB raw analysis archive into the package.
+          mapfile -d '' -t paths < <(git ls-tree -z --name-only HEAD | python -c 'import sys; sys.stdout.buffer.write(b"".join(p+b"\0" for p in sys.stdin.buffer.read().split(b"\0") if p and p!=b"data"))')
+          mapfile -d '' -t data_paths < <(git ls-tree -z --name-only HEAD:data | python -c 'import sys; sys.stdout.buffer.write(b"".join(b"data/"+p+b"\0" for p in sys.stdin.buffer.read().split(b"\0") if p and p!=b"analysis"))')
+          git archive HEAD -- "${paths[@]}" "${data_paths[@]}" | tar -x -C "$dest"
           # Exclude repository internals, retaining all public assets and nested site routes.
           rm -rf "$dest/.github" "$dest/tests" "$dest/deploy"
           # Runtime JS modules under scripts/ are used by live pages; retain them.
@@ -132,16 +139,19 @@ jobs:
           print(json.dumps(report))
           (root.parent/"snapshot-report.json").write_text(json.dumps(report,indent=2))
           PY
+      - name: Restore verified analysis cache
+        if: steps.gate.outputs.build == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/verified-analysis-cache
+          key: analysis-v1-${{ runner.os }}-${{ hashFiles('scripts/build_incremental_analysis.py', 'scripts/selective_analysis_preview.py', 'scripts/preview_analysis_dedup.py') }}-${{ github.run_id }}
+          restore-keys: |
+            analysis-v1-${{ runner.os }}-${{ hashFiles('scripts/build_incremental_analysis.py', 'scripts/selective_analysis_preview.py', 'scripts/preview_analysis_dedup.py') }}-
       - name: Generate verified shared data in static package
         if: steps.gate.outputs.build == 'true'
         run: |
-          # Analysis is already parsed, integrity-checked, packed and round-trip
-          # verified by stage_selective_pages and prune_selective_package.
-          # Do not rewrite the entire raw analysis archive before that pass.
-          python scripts/test_stage_selective_pages.py
-          python scripts/stage_selective_pages.py "$RUNNER_TEMP/site-preview" --days 0 --report "$RUNNER_TEMP/selective-stage-report.json"
-          python scripts/prune_selective_package.py "$RUNNER_TEMP/site-preview" "$RUNNER_TEMP/compact-package-report.json"
-          python scripts/gzip_selective_package.py "$RUNNER_TEMP/site-preview" "$RUNNER_TEMP/gzip-package-report.json"
+          python scripts/test_incremental_analysis.py
+          python scripts/build_incremental_analysis.py "$RUNNER_TEMP/site-preview" "$RUNNER_TEMP/verified-analysis-cache" "$RUNNER_TEMP/incremental-analysis-report.json"
           git diff --exit-code
       - name: Test actual lightweight package in Chromium and WebKit
         if: steps.gate.outputs.build == 'true'
@@ -155,11 +165,16 @@ jobs:
           name: pages-snapshot-report
           path: |
             ${{ runner.temp }}/snapshot-report.json
-            ${{ runner.temp }}/selective-stage-report.json
-            ${{ runner.temp }}/compact-package-report.json
-            ${{ runner.temp }}/gzip-package-report.json
+            ${{ runner.temp }}/incremental-analysis-report.json
           if-no-files-found: error
           retention-days: 3
+      - name: Save validated analysis cache
+        if: steps.gate.outputs.release == 'true' && github.event_name != 'pull_request'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/verified-analysis-cache
+          key: analysis-v1-${{ runner.os }}-${{ hashFiles('scripts/build_incremental_analysis.py', 'scripts/selective_analysis_preview.py', 'scripts/preview_analysis_dedup.py') }}-${{ github.run_id }}
       - name: Mark verified snapshot
         if: steps.gate.outputs.release == 'true'
         run: |
