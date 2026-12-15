@@ -84,7 +84,7 @@ def main(refresh_timeout=120, budget=None, allow_refresh=True):
     results=Path(".local/results")
     def flush_feed():
         # Public picks are immutable; recover verified private predictions from earlier attempts.
-        feed=build(private,results,day)
+        feed=build(private,results,day,exclude=set(items),judge_results=False)
         for item in feed["predictions"]:
             items.setdefault((item["venue"],item["race"]),item)
         feed["predictions"]=[items[k] for k in sorted(items)]
