@@ -345,7 +345,7 @@ def withdrawal_complete(row,day,now):
                 and set(st)=={str(i) for i in active} and all(isinstance(x,str) and re.fullmatch(r"(?:F|L)?\.\d{2}",x) for x in st.values()))
     except (OSError,ValueError,KeyError,TypeError,AttributeError):return False
 
-def recover_and_report(day,d,rows,limit=8):
+def recover_and_report(day,d,rows,limit=24):
     key=day.replace("-","")
     now=dt.datetime.now(JST)
     missed=[r for r in rows if exhibition_status(r,day,now)=='missed' or (exhibition_status(r,day,now)=='times_only' and dt.datetime.fromisoformat(day+'T'+r['deadline']+':00+09:00')<=now)]
@@ -357,7 +357,17 @@ def recover_and_report(day,d,rows,limit=8):
         slot=int(now.timestamp())//600
         offset=(slot*limit)%len(candidates)
         candidates=candidates[offset:]+candidates[:offset]
-    with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(lambda r:recover_missed(r,day),candidates[:max(0,limit)]))
+    # Keep live exhibition first; recover only within a bounded extra window.
+    # Submit at most four requests concurrently, and never start new work after budget.
+    started=time.monotonic()
+    attempted=0
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for offset in range(0,min(len(candidates),max(0,limit)),4):
+            if time.monotonic()-started>=45:break
+            batch=candidates[offset:min(offset+4,limit)]
+            list(pool.map(lambda r:recover_missed(r,day),batch))
+            attempted+=len(batch)
+    print(f"Recovery backlog={len(candidates)} attempted={attempted} elapsed={time.monotonic()-started:.1f}s",flush=True)
     return report_coverage(day,d,rows)
 
 def report_coverage(day,d,rows):
@@ -389,7 +399,7 @@ def report_coverage(day,d,rows):
         previous=json.loads(report.read_text())
         previous_time=dt.datetime.fromisoformat(previous["observed_at"])
         age=(now-previous_time).total_seconds()
-        unchanged=(0 <= age < 600 and
+        unchanged=(0 <= age < 300 and
                    {k:v for k,v in previous.items() if k!="observed_at"} ==
                    {k:v for k,v in snapshot.items() if k!="observed_at"})
     except (OSError,ValueError,KeyError,TypeError,AttributeError):

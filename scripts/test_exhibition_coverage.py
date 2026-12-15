@@ -148,10 +148,10 @@ class CoverageTest(unittest.TestCase):
                     c.report_coverage(DAY,data,[])
                     changed=report.read_bytes()
                     self.assertNotEqual(first,changed)
-                    clock.now.return_value=NOW+dt.timedelta(minutes=10,seconds=12)
+                    clock.now.return_value=NOW+dt.timedelta(minutes=5,seconds=12)
                     c.report_coverage(DAY,data,[])
                     self.assertEqual(changed,report.read_bytes())
-                    clock.now.return_value=NOW+dt.timedelta(minutes=10,seconds=13)
+                    clock.now.return_value=NOW+dt.timedelta(minutes=5,seconds=13)
                     c.report_coverage(DAY,data,[])
                     self.assertNotEqual(changed,report.read_bytes())
             finally:
@@ -290,4 +290,15 @@ class CoverageTest(unittest.TestCase):
             clock.now.return_value=NOW
             c.recover_and_report(DAY,data,rows)
             recover.assert_called_once_with(rows[0],DAY)
+    def test_recovery_capacity_bounded(self):
+        rows=[row(v,n,"11:00") for v in range(1,13) for n in (1,2,3)]
+        with patch.object(c,"exhibition_status",return_value="missed"), patch.object(c,"report_coverage"), patch.object(c.Path,"exists",return_value=False), patch.object(c,"withdrawal_complete",return_value=False), patch.object(c,"recover_missed") as recover, patch.object(c.dt,"datetime",wraps=dt.datetime) as clock:
+            clock.now.return_value=NOW
+            c.recover_and_report(DAY,{},rows)
+            self.assertEqual(recover.call_count,24)
+            self.assertEqual(len({(call.args[0]["venue"],call.args[0]["race"]) for call in recover.call_args_list}),24)
+            recover.reset_mock()
+            with patch.object(c.time,"monotonic",side_effect=[0,0,46,46]):
+                c.recover_and_report(DAY,{},rows)
+            self.assertEqual(recover.call_count,4)
 if __name__=="__main__":unittest.main()
