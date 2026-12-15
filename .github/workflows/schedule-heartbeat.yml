@@ -40,3 +40,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python scripts/race_collection_watchdog.py --pages
+      - name: Recover independent program and qualification lanes
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && vars.UNIFIED_RACE_OPERATIONS == 'true' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/race_collection_watchdog.py --supplements
