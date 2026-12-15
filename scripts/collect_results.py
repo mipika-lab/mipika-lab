@@ -2,6 +2,7 @@
 import argparse
 import datetime as dt
 import json
+import hashlib
 import time
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -38,11 +39,16 @@ def main(argv=None):
     p.add_argument("--venue",type=int,default=13,help="Venue 1–24; 0 imports all venues")
     p.add_argument("--allow-download",action="store_true",help="Enable only after confirming source usage conditions")
     p.add_argument('--quarantine-incomplete',action='store_true')
+    p.add_argument('--parsed-cache',type=Path)
     a=p.parse_args(argv)
     today=dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
     if not 0<=a.venue<=24 or a.start>a.end or a.end>=today:
         p.error("invalid venue or date range (completed dates only)")
     from parse_results import parse
+    if a.parsed_cache:
+        from parsed_archive_cache import parse_cached
+        scripts=Path(__file__).resolve().parent
+        version=hashlib.sha256(b''.join((scripts/n).read_bytes() for n in ('parse_results.py','unpack_lzh.py','parsed_archive_cache.py','collect_results.py'))).hexdigest()
     report=[]
     day=a.start
     while day<=a.end:
@@ -52,8 +58,12 @@ def main(argv=None):
                 if not a.allow_download:
                     raise ValueError("archive not cached; download not enabled")
                 path=acquire(day,a.cache)
-            rejected=[]
-            records=parse(unpack(path,day),day.isoformat(),rejected if a.quarantine_incomplete else None)
+            if a.parsed_cache:
+                records,rejected,hit=parse_cached(path,day,a.quarantine_incomplete,a.parsed_cache,version,parse,unpack)
+                print('PARSED_ARCHIVE_CACHE',day,'hit' if hit else 'miss',flush=True)
+            else:
+                rejected=[]
+                records=parse(unpack(path,day),day.isoformat(),rejected if a.quarantine_incomplete else None)
             if rejected:
                 atomic(a.output.parent/'quarantine'/f'{day.isoformat()}.json',json.dumps(rejected,ensure_ascii=False).encode())
                 print('QUARANTINE',json.dumps(rejected,ensure_ascii=False),flush=True)
