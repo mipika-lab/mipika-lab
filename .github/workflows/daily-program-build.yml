@@ -63,6 +63,13 @@ jobs:
           path: .local/k-archives
           key: results-${{ github.run_id }}
           restore-keys: results-
+      - name: Restore racer summary cache
+        uses: actions/cache/restore@v5
+        continue-on-error: true
+        with:
+          path: .local/racer-summary-cache
+          key: racer-summaries-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: racer-summaries-v1-
       - name: Choose target date
         env:
           EVENT_SCHEDULE: ${{ github.event.schedule }}
@@ -331,6 +338,13 @@ jobs:
         with:
           path: .local/k-archives
           key: results-${{ github.run_id }}
+      - name: Save racer summary cache
+        if: steps.program.outputs.ready == 'true' && inputs.pilot != true
+        uses: actions/cache/save@v5
+        continue-on-error: true
+        with:
+          path: .local/racer-summary-cache
+          key: racer-summaries-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Store validated build for review
         if: always() && steps.program.outputs.ready == 'true'
         uses: actions/upload-artifact@v5

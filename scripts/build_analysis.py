@@ -307,7 +307,7 @@ def saved_exhibition_ranks(day,race,root):
         return out
     except (OSError,ValueError,KeyError,TypeError,AttributeError):return {}
 
-def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,meeting_calendars=None,racer_roster=None,exhibition_root=Path("data/exhibition")):
+def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,meeting_calendars=None,racer_roster=None,exhibition_root=Path("data/exhibition"),persistent_summary_cache=None):
     if days<1: raise ValueError("days must be positive")
     start=as_of-dt.timedelta(days=days)
     overall=defaultdict(list)
@@ -412,7 +412,8 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
     summary_cache={}
     def cached_summary(rows,include_other=False):
         key=(id(rows),include_other)
-        if key not in summary_cache:summary_cache[key]=summarize(rows,include_other)
+        if key not in summary_cache:
+            summary_cache[key]=persistent_summary_cache.get(rows,include_other,summarize) if persistent_summary_cache is not None else summarize(rows,include_other)
         return summary_cache[key]
     for day,d in programs:
         if day!=as_of: continue

@@ -5,6 +5,9 @@ on:
       - 'scripts/collect_results.py'
       - 'scripts/test_repeated_result_import.py'
       - 'scripts/build_analysis.py'
+      - 'scripts/build_daily_race_data.py'
+      - 'scripts/racer_summary_cache.py'
+      - 'scripts/test_racer_summary_cache.py'
       - '.github/workflows/daily-program-build.yml'
       - '.github/workflows/result-import-regression.yml'
 permissions:
@@ -18,4 +21,5 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/test_repeated_result_import.py
+      - run: python scripts/test_racer_summary_cache.py
       - run: python -m py_compile scripts/build_analysis.py scripts/collect_results.py
