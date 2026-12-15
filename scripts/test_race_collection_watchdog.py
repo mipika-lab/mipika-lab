@@ -34,3 +34,11 @@ assert live_jobs(active,[{"name":"live_races / test","status":"in_progress","con
 finished={"name":"live_races / collect","status":"completed","conclusion":"success","started_at":(now-dt.timedelta(minutes=3)).isoformat()}
 assert busy(live_jobs(active,[finished]),now)
 print("PASS exact live lane and recent collector guards")
+
+from race_collection_watchdog import pages_busy
+assert pages_busy([run],now)
+assert not pages_busy([{**run,"event":"pull_request"}],now)
+assert not pages_busy([{**run,"status":"completed","conclusion":"skipped","updated_at":now.isoformat()}],now)
+assert pages_busy([{**run,"status":"completed","conclusion":"failure","updated_at":now.isoformat()}],now)
+assert not pages_busy([{**run,"status":"completed","conclusion":"success","updated_at":(now-dt.timedelta(minutes=6)).isoformat()}],now)
+print("PASS independent Pages recovery guards")
