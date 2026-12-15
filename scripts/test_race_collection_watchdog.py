@@ -53,3 +53,15 @@ assert lane_blocked([run],now)
 assert not lane_blocked([{**run,"status":"completed","conclusion":"skipped","updated_at":now.isoformat()}],now)
 assert lane_blocked([{**run,"status":"completed","conclusion":"success","updated_at":now.isoformat()}],now)
 print("PASS independent supplement windows and duplicate guards")
+
+from race_collection_watchdog import missing_programs
+with TemporaryDirectory() as tmp:
+    root=Path(tmp); coverage=root/"coverage";coverage.mkdir();program=root/"program";day=now.strftime("%Y%m%d");(program/day).mkdir(parents=True)
+    doc={"date":now.date().isoformat(),"observed_at":now.isoformat(),"venues":{"12":{"schedule_status":"parsed","races":{"1":"missed","2":"pending","3":"cancelled","4":"complete"}},"15":{"schedule_status":"unverified","races":{"1":"pending"}}}}
+    (coverage/(day+".json")).write_text(json.dumps(doc));(program/day/"12-04.json").write_text("{}")
+    assert missing_programs(now,coverage,program)==["12-01.json","12-02.json"]
+    assert missing_programs(now+dt.timedelta(minutes=16),coverage,program)==[]
+    assert missing_programs(now.replace(hour=6),coverage,program)==[]
+    (program/day/"12-01.json").write_text("{}");(program/day/"12-02.json").write_text("{}")
+    assert missing_programs(now,coverage,program)==[]
+print("PASS partial program gap detection and cancellation guards")
