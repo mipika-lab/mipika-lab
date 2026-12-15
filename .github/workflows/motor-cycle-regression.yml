@@ -1,0 +1,43 @@
+name: Motor cycle and rating regression
+on:
+  pull_request:
+    paths:
+      - 'scripts/select_motor_cycles.py'
+      - 'scripts/test_select_motor_cycles.py'
+      - 'scripts/build_daily_race_data.py'
+      - 'config/motor-cycles-reviewed-*.json'
+      - 'korune-rating.js'
+      - 'scripts/test-korune-rating-batch.cjs'
+      - '.github/workflows/daily-program-build.yml'
+      - '.github/workflows/motor-cycle-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: python scripts/test_select_motor_cycles.py
+      - run: python scripts/test_motor_cycle_boundaries.py
+      - run: node scripts/test-korune-rating-batch.cjs
+      - run: |
+          python - <<'PY'
+          import sys,datetime as dt
+          from pathlib import Path
+          sys.path.insert(0,"scripts")
+          from select_motor_cycles import select_latest
+          cycles=select_latest(dt.date(2026,12,15),Path("config"))
+          assert set(cycles)==set(map(str,range(1,25))),cycles
+          assert cycles["9"]=="2026-12-10"
+          assert cycles["16"]=="2026-12-10"
+          assert cycles["13"]=="2026-04-17"
+          print("PASS 24 venue cycle baseline")
+          PY
