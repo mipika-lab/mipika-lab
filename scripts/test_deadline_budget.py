@@ -71,5 +71,41 @@ class DeadlineBudgetTests(unittest.TestCase):
         self.assertIsNone(rows["4"]["races"]["2"])
         self.assertEqual(rows["4"]["races"]["1"],"12:00")
 
+    def test_selective_refresh_requires_recent_full_scan_and_matching_programs(self):
+        from collect_deadlines import selective_venues
+        from datetime import datetime,date,timedelta,timezone
+        import tempfile
+        day=date(2026,12,15)
+        now=datetime(2026,12,15,12,tzinfo=timezone(timedelta(hours=9)))
+        inactive=dict(status="unverified",races={},error="Deadline row not recognized",cancelled_races=[])
+        records={str(v):dict(inactive) for v in range(1,25)}
+        records["3"]=dict(status="parsed",races={str(n):"12:00" for n in range(1,13)},cancelled_races=[])
+        cached=dict(date=str(day),full_scan_at=now.isoformat(),venues=records)
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)
+            for n in range(1,13):(folder/f"03-{n:02}.json").touch()
+            self.assertEqual(selective_venues(cached,day,now,folder),{3})
+            self.assertIsNone(selective_venues(cached,day,now+timedelta(minutes=30),folder))
+            (folder/"06-01.json").touch()
+            self.assertIsNone(selective_venues(cached,day,now,folder))
+            (folder/"06-01.json").unlink()
+            records["4"]["error"]="HTTP Error 403"
+            self.assertIsNone(selective_venues(cached,day,now,folder))
+
+    def test_selective_fetch_only_requests_selected_venues(self):
+        from collect_deadlines import collect_all
+        from datetime import date
+        from unittest.mock import MagicMock
+        from urllib.parse import parse_qs,urlparse
+        seen=[]
+        def opener(req,timeout):
+            seen.append(int(parse_qs(urlparse(req.full_url).query)["jcd"][0]))
+            response=MagicMock()
+            response.__enter__.return_value.read.return_value=("<tr><th>締切予定時刻</th>"+"<td>12:00</td>"*12+"</tr>").encode()
+            return response
+        result=collect_all(date(2026,12,15),opener,lambda _:None,selected={3,6})
+        self.assertEqual(sorted(seen),[3,3,6,6])
+        self.assertEqual(set(result),{"3","6"})
+
 if __name__ == "__main__":
     unittest.main()
