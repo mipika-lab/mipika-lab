@@ -38,7 +38,7 @@ def live_jobs(run,jobs):
         return [{**run,"status":j["status"],"created_at":j.get("started_at") or run["created_at"]} for j in collectors if j.get("conclusion")!="skipped"]
     if run.get("status") not in ACTIVE:return []
     if any(j["name"]=="live_races" and j.get("conclusion")=="skipped" for j in jobs):return []
-    if any(j["name"]=="live_races / test" and j.get("conclusion") in ("failure","cancelled"):return []
+    if any(j["name"]=="live_races / test" and j.get("conclusion") in ("failure","cancelled") for j in jobs):return []
     if title.startswith(("Unified live / live_races","Unified live / all","Unified scheduled /")):
         return [run]
     return []
