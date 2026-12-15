@@ -53,6 +53,29 @@ def fetch(card):
     except (ValueError,KeyError,TypeError) as exc:
         print("Shared F/L parse unavailable",card["venue"],card["race"],str(exc),flush=True)
     return rows,url
+def valid_existing(card, path):
+    """Skip only supplements that still match the current program."""
+    try:
+        data=json.loads(path.read_text())
+        if data.get("schema_version")!=2 or any(data.get(k)!=card.get(k) for k in ("date","venue","race","meeting_title")):
+            return False
+        rows=data["rows"]
+        if len(rows)!=6 or len({r["lane"] for r in rows})!=6:
+            return False
+        by_lane={r["lane"]:r for r in rows}
+        for e in card["entries"]:
+            row=by_lane[e["lane"]]
+            if signature(row)!=signature(e): return False
+            for prefix in ("national","local"):
+                v=row.get(prefix+"_top3")
+                w=row.get("official_"+prefix+"_win")
+                t=row.get("official_"+prefix+"_top2")
+                if not (type(w) in (int,float) and 0<=w<=10 and type(t) in (int,float) and type(v) in (int,float) and 0<=t<=v<=100):
+                    return False
+        return True
+    except (OSError,ValueError,KeyError,TypeError):
+        return False
+
 def collect(group,out):
     cache={}
     for card in group:
@@ -67,10 +90,14 @@ def collect(group,out):
             print("TOP3_READY",dest,flush=True)
         except Exception as exc:print("TOP3_SKIP",card["venue"],card["race"],str(exc)[:150],flush=True)
 def main():
-    p=argparse.ArgumentParser();p.add_argument("day");p.add_argument("--programs",type=Path,default=Path("data/programs"));p.add_argument("--output",type=Path,default=Path(".local/top3"));a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("day");p.add_argument("--programs",type=Path,default=Path("data/programs"));p.add_argument("--output",type=Path,default=Path(".local/top3"));p.add_argument("--existing",type=Path);a=p.parse_args()
     groups={}
     for f in sorted((a.programs/a.day.replace("-","")).glob("??-??.json")):
         c=json.loads(f.read_text())
-        if c["date"]==a.day and 1<=c["venue"]<=24:groups.setdefault(c["venue"],[]).append(c)
+        if c["date"]==a.day and 1<=c["venue"]<=24:
+            if a.existing and valid_existing(c,a.existing/a.day.replace("-","")/f.name):
+                continue
+            groups.setdefault(c["venue"],[]).append(c)
+    print("TOP3_TARGETS",a.day,sum(map(len,groups.values())),flush=True)
     with ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(lambda group:collect(group,a.output),groups.values()))
 if __name__=="__main__":main()
