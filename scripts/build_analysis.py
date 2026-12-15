@@ -334,12 +334,13 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
     meeting_counts=defaultdict(int)
     meeting_starts=meeting_starts or {}
     meeting_calendars=meeting_calendars or {}
+    history_floor=min([start]+list(motor_cycles.values()))-dt.timedelta(days=365)
     for day,d in results:
         if day>=as_of: continue
         in_window=day>=start
         cycle=motor_cycles.get(d['venue'])
         in_cycle=cycle is not None and day>=cycle
-        if day<min([start]+list(motor_cycles.values()))-dt.timedelta(days=365): continue
+        if day<history_floor: continue
         if in_window: dates.add(day)
         category=composition([e['registration'] for e in d['entries'] if e.get('start_status')!='absent'],racer_roster or {}) if in_window else None
         if in_window: composition_counts[category or 'unknown']+=1
