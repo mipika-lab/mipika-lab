@@ -183,8 +183,8 @@ jobs:
           stage="$RUNNER_TEMP/historical-result-stage"
           work="$RUNNER_TEMP/historical-result-main"
           git fetch origin main
-          bash scripts/create-publication-worktree.sh "$work" origin/main "data/ai-predictions/" "data/shared-result-outputs/"
-          python scripts/reconcile_historical_results.py --predictions "$work/data/ai-predictions" --existing "$work/data/shared-result-outputs" --staging "$stage" --report .local/reports/historical-result-reconciliation.json
+          bash scripts/create-publication-worktree.sh "$work" origin/main "data/ai-predictions/" "data/shared-result-outputs/" "data/deadlines/"
+          python scripts/reconcile_historical_results.py --predictions "$work/data/ai-predictions" --existing "$work/data/shared-result-outputs" --deadlines "$work/data/deadlines" --staging "$stage" --report .local/reports/historical-result-reconciliation.json
           if [[ ! -d "$stage" ]]; then exit 0; fi
           python scripts/merge_shared_publication.py "$stage" "$work/data/shared-result-outputs"
           cd "$work"
@@ -193,7 +193,7 @@ jobs:
           git add data/shared-result-outputs/
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Reconcile historical official results"
-          bash "$GITHUB_WORKSPACE/scripts/publish-validated-commit.sh" data/ai-predictions/
+          bash "$GITHUB_WORKSPACE/scripts/publish-validated-commit.sh" data/ai-predictions/ data/deadlines/
       - name: Build all-venue result coverage report
         continue-on-error: true
         if: steps.recovery.outputs.skip != 'true' && (always())
