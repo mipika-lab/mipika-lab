@@ -57,12 +57,14 @@ def cancelled_races(html):
             cancelled.add(int(match.group(1)))
     return sorted(cancelled)
 
-def collect_all(day, opener=urlopen, pause=time.sleep):
+def collect_all(day, opener=None, pause=None):
     """Balance independent requests across a single six-worker pool.
 
     All 24 schedules and cancellation lists are still fetched; no venue is
     omitted and no timeout is shortened. Keep the original aggregate pause budget (one second per venue).
     """
+    opener = urlopen if opener is None else opener
+    pause = time.sleep if pause is None else pause
     def collect(task):
         venue,kind=task
         started=time.monotonic()
