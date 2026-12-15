@@ -18,6 +18,11 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      missing_only:
+        description: Recover only missing or invalid supplements
+        type: boolean
+        default: true
   schedule:
     - cron: '35 9,12,14,21 * * *'
 permissions:
@@ -47,6 +52,7 @@ jobs:
             case "${{ github.event.schedule }}" in
               '7,22,37,52 9-16 * * *'|'7,22,37,52 19-21 * * *'|'15 9,12,14,21 * * *') args+=(--existing data/top3);;
             esac
+            if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.missing_only }}" == "true" ]]; then args+=(--existing data/top3); fi
             python -u scripts/collect_official_top3.py "$day" "${args[@]}"
           done
       - name: Publish verified supplements without deleting existing files
