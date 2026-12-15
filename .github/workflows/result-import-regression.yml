@@ -6,6 +6,7 @@ on:
       - 'scripts/test_repeated_result_import.py'
       - 'scripts/build_analysis.py'
       - 'scripts/test_motor_expectation_cache.py'
+      - 'scripts/test_persistent_motor_cache.py'
       - 'scripts/build_daily_race_data.py'
       - 'scripts/racer_summary_cache.py'
       - 'scripts/test_racer_summary_cache.py'
@@ -24,4 +25,5 @@ jobs:
       - run: python scripts/test_repeated_result_import.py
       - run: python scripts/test_racer_summary_cache.py
       - run: python scripts/test_motor_expectation_cache.py
+      - run: python scripts/test_persistent_motor_cache.py
       - run: python -m py_compile scripts/build_analysis.py scripts/collect_results.py
