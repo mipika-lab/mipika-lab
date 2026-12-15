@@ -219,7 +219,8 @@ jobs:
             exit 0
           fi
           git fetch origin main
-          git worktree add --detach "$RUNNER_TEMP/motor-cycle-main" origin/main
+          bash scripts/create-publication-worktree.sh "$RUNNER_TEMP/motor-cycle-main" origin/main "config/motor-cycles-reviewed-$stamp.json"
+          mkdir -p "$RUNNER_TEMP/motor-cycle-main/config"
           python - "$src" "$RUNNER_TEMP/motor-cycle-main/config/motor-cycles-reviewed-$stamp.json" <<'PY'
           import json,sys
           from pathlib import Path
@@ -242,7 +243,7 @@ jobs:
           for attempt in 1 2 3 4 5; do
             cd "$GITHUB_WORKSPACE"
             git fetch origin main
-            git worktree add --detach "$RUNNER_TEMP/publish-main" FETCH_HEAD
+            bash scripts/create-publication-worktree.sh "$RUNNER_TEMP/publish-main" FETCH_HEAD "data/programs/$TARGET_DATE/" "data/analysis/$TARGET_DATE/"
             for dataset in programs analysis; do
               mkdir -p "$RUNNER_TEMP/publish-main/data/$dataset/$TARGET_DATE"
               find "$RUNNER_TEMP/publish-main/data/$dataset/$TARGET_DATE" -maxdepth 1 -type f -name "??-??.json" -delete
@@ -270,7 +271,7 @@ jobs:
           set -euo pipefail
           python scripts/accumulate_fl_incidents.py --self-test
           git fetch origin main
-          git worktree add --detach "$RUNNER_TEMP/fl-incidents" origin/main
+          bash scripts/create-publication-worktree.sh "$RUNNER_TEMP/fl-incidents" origin/main "data/fl-incidents.json"
           python scripts/accumulate_fl_incidents.py --ledger "$RUNNER_TEMP/fl-incidents/data/fl-incidents.json"
           cd "$RUNNER_TEMP/fl-incidents"
           git config user.name "mipika-lab automation"
@@ -307,7 +308,7 @@ jobs:
             exit 0
           fi
           git fetch origin main
-          git worktree add --detach "$RUNNER_TEMP/qualification-main" origin/main
+          bash scripts/create-publication-worktree.sh "$RUNNER_TEMP/qualification-main" origin/main "data/qualification/$day/"
           mkdir -p "$RUNNER_TEMP/qualification-main/data/qualification/$day"
           python - "$src" "$RUNNER_TEMP/qualification-main/data/qualification/$day" <<'PY'
           import sys,json,shutil
@@ -369,6 +370,13 @@ jobs:
         with:
           path: .local/racer-summary-cache
           key: racer-summaries-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Report workspace and cache size
+        if: always() && !cancelled()
+        continue-on-error: true
+        run: |
+          mkdir -p .local/reports
+          python scripts/report_build_storage.py > .local/reports/build-storage.json
+          cat .local/reports/build-storage.json
       - name: Store validated build for review
         if: always() && steps.program.outputs.ready == 'true'
         uses: actions/upload-artifact@v5
