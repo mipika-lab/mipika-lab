@@ -23,6 +23,7 @@ jobs:
       - run: python scripts/test_other_course_finishes.py
       - run: python scripts/test_saved_exhibition_ranks.py
       - run: python scripts/test_exhibition_coverage.py
+      - run: python scripts/test_reconcile_historical_results.py
       - run: node scripts/test-exhibition-rating.mjs
       - run: node scripts/test-race-push.mjs
       - run: node scripts/test-motor-history-groups.mjs
@@ -138,7 +139,14 @@ jobs:
               await live.waitForFunction(()=>document.querySelectorAll('#basicData .racer-name').length===6);
               const actualNames=await live.locator('#basicData .racer-name').allTextContents();
               const norm=s=>s.replace(/\s/g,'');
-              assert.deepEqual(actualNames.map(norm),actualProgram.entries.slice().sort((a,b)=>a.lane-b.lane).map(e=>norm(e.name)));
+              // The official B archive has a four-character name field; the UI intentionally
+              // resolves full names using the registration-keyed public name registry.
+              const nameRegistry=JSON.parse(fs.readFileSync('data/metadata/racer-names.json','utf8'));
+              const expectedName=e=>{
+                const full=nameRegistry.names?.[String(e.registration)];
+                return nameRegistry.schema_version===1&&typeof full==='string'&&full.trim()&&Array.from(full).length<=16?full:e.name;
+              };
+              assert.deepEqual(actualNames.map(norm),actualProgram.entries.slice().sort((a,b)=>a.lane-b.lane).map(e=>norm(expectedName(e))));
               assert.ok(await live.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Actual race detail horizontal overflow');
               await live.close();
               console.log('PASS actual published race detail',actualPair,viewport);
