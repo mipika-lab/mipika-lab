@@ -58,8 +58,9 @@ def run(source,day,root,cycles_path=None):
     scripts=Path(__file__).resolve().parent
     version=hashlib.sha256(b''.join((scripts/name).read_bytes() for name in ('build_analysis.py','racer_summary_cache.py'))).hexdigest()
     summary_cache=SummaryCache(root/'racer-summary-cache'/'summaries.json',version)
+    motor_cache=SummaryCache(root/'racer-summary-cache'/'motors.json',version)
     phase=perf_counter()
-    records=list(build(programs,history,day,motor_cycles=cycles,meeting_calendars=calendars,racer_roster=roster,persistent_summary_cache=summary_cache))
+    records=list(build(programs,history,day,motor_cycles=cycles,meeting_calendars=calendars,racer_roster=roster,persistent_summary_cache=summary_cache,persistent_motor_cache=motor_cache))
     analysis_seconds=perf_counter()-phase
     if len(records)!=program_report["race_total"]: raise ValueError("program/analysis count mismatch; check old local snapshots")
     for folder in ("programs","analysis"):
@@ -105,9 +106,10 @@ def run(source,day,root,cycles_path=None):
     atomic(root/"reports"/f"motor-rating-coverage-{day:%Y%m%d}.json",(json.dumps(audit,ensure_ascii=False,indent=2)+"\n").encode())
     try:
         summary_cache.save()
+        motor_cache.save()
     except OSError as exc:
         print("RACER_SUMMARY_CACHE_SAVE_FAILED",str(exc))
-    timings={"history_read_seconds":round(history_seconds,3),"analysis_seconds":round(analysis_seconds,3),"total_seconds":round(perf_counter()-started,3),"history_races":len(history),"analysis_races":len(records)}
+    timings={"history_read_seconds":round(history_seconds,3),"analysis_seconds":round(analysis_seconds,3),"total_seconds":round(perf_counter()-started,3),"history_races":len(history),"analysis_races":len(records),"motor_cache_hits":motor_cache.hits,"motor_cache_misses":motor_cache.misses,"racer_cache_hits":summary_cache.hits,"racer_cache_misses":summary_cache.misses}
     print("DAILY_BUILD_TIMING",json.dumps(timings))
     atomic(root/"reports"/f"build-timing-{day:%Y%m%d}.json",(json.dumps(timings)+"\n").encode())
     print("MOTOR_RATING_COVERAGE",json.dumps(audit,ensure_ascii=False))
