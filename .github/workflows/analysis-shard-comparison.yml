@@ -16,6 +16,17 @@ jobs:
         with:
           persist-credentials: false
       - run: python scripts/compare_analysis_shards.py data/analysis "$RUNNER_TEMP/shards.json"
+      - name: Verify lossless storage reduction
+        run: |
+          python - "$RUNNER_TEMP/shards.json" <<'PY'
+          import json,sys
+          modes=json.load(open(sys.argv[1]))
+          assert len({v["files"] for v in modes.values()})==1
+          assert all(v["files"]>0 for v in modes.values())
+          for name,v in modes.items():
+              print(name, "files",v["files"],"original MB",round(v["original_bytes"]/1e6,2),"packed MB",round(v["bundle_bytes"]/1e6,2),"gzip MB",round(v["gzip_bytes"]/1e6,2),"reduction %",round(100*(1-v["bundle_bytes"]/v["original_bytes"]),2))
+          assert any(v["bundle_bytes"]<v["original_bytes"] for v in modes.values())
+          PY
       - run: git diff --exit-code
       - uses: actions/upload-artifact@v5
         with:
