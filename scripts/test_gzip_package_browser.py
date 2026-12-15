@@ -8,10 +8,10 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 def main(root,source):
-    cases={}
+    latest={}
     for p in sorted(source.glob("[0-9]"*8+"/??-??.json")):
-        d=json.loads(p.read_bytes())
-        cases[d["venue"]]=(p,d)
+        latest[int(p.name[:2])]=p
+    cases={venue:(p,json.loads(p.read_bytes())) for venue,p in latest.items()}
     if not cases:raise ValueError("no cases")
     server=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(root)))
     threading.Thread(target=server.serve_forever,daemon=True).start()
