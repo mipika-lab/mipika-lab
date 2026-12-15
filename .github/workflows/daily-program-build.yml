@@ -79,6 +79,7 @@ jobs:
         if: steps.recovery.outputs.skip != 'true'
         run: sudo apt-get update && sudo apt-get install -y libarchive13t64
       - name: Restore completed-day archive cache
+        id: raw_cache
         if: steps.recovery.outputs.skip != 'true'
         uses: actions/cache/restore@v5
         with:
@@ -86,6 +87,7 @@ jobs:
           key: results-${{ github.run_id }}
           restore-keys: results-
       - name: Restore racer summary cache
+        id: summary_cache
         if: steps.recovery.outputs.skip != 'true'
         uses: actions/cache/restore@v5
         continue-on-error: true
@@ -94,6 +96,7 @@ jobs:
           key: racer-summaries-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: racer-summaries-v1-
       - name: Restore parsed completed archives
+        id: parsed_cache
         if: steps.recovery.outputs.skip != 'true'
         uses: actions/cache/restore@v5
         continue-on-error: true
@@ -348,12 +351,12 @@ jobs:
           retention-days: 3
           if-no-files-found: ignore
       - name: Save completed-day archive cache
-        if: always() && !cancelled() && inputs.pilot != true && steps.recovery.outputs.skip == 'false'
+        if: always() && !cancelled() && inputs.pilot != true && steps.recovery.outputs.skip == 'false' && hashFiles('.local/k-archives/**') != '' && steps.raw_cache.outputs.cache-matched-key != format('results-content-{0}', hashFiles('.local/k-archives/**'))
         uses: actions/cache/save@v5
         continue-on-error: true
         with:
           path: .local/k-archives
-          key: results-${{ github.run_id }}
+          key: results-content-${{ hashFiles('.local/k-archives/**') }}
       - name: Prune expired parsed archive cache
         if: always() && !cancelled() && inputs.pilot != true && steps.recovery.outputs.skip == 'false'
         run: |
@@ -365,19 +368,19 @@ jobs:
               if p.name[:8].isdigit() and p.name[:8]<cutoff: p.unlink()
           PY
       - name: Save parsed completed archives
-        if: always() && !cancelled() && inputs.pilot != true && steps.recovery.outputs.skip == 'false'
+        if: always() && !cancelled() && inputs.pilot != true && steps.recovery.outputs.skip == 'false' && hashFiles('.local/parsed-archives/**') != '' && steps.parsed_cache.outputs.cache-matched-key != format('parsed-archives-v1-content-{0}', hashFiles('.local/parsed-archives/**'))
         uses: actions/cache/save@v5
         continue-on-error: true
         with:
           path: .local/parsed-archives
-          key: parsed-archives-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          key: parsed-archives-v1-content-${{ hashFiles('.local/parsed-archives/**') }}
       - name: Save racer summary cache
-        if: steps.program.outputs.ready == 'true' && inputs.pilot != true
+        if: steps.program.outputs.ready == 'true' && inputs.pilot != true && hashFiles('.local/racer-summary-cache/**') != '' && steps.summary_cache.outputs.cache-matched-key != format('racer-summaries-v1-content-{0}', hashFiles('.local/racer-summary-cache/**'))
         uses: actions/cache/save@v5
         continue-on-error: true
         with:
           path: .local/racer-summary-cache
-          key: racer-summaries-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          key: racer-summaries-v1-content-${{ hashFiles('.local/racer-summary-cache/**') }}
       - name: Report workspace and cache size
         if: always() && !cancelled() && steps.recovery.outputs.skip == 'false'
         continue-on-error: true
