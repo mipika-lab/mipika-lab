@@ -10,9 +10,13 @@ from collect_start_penalties import parse as parse_fl
 JST=timezone(timedelta(hours=9))
 def signature(e):
     return (str(e["registration"]),*(e.get(k) for k in ("national_win","national_top2","local_win","local_top2")))
+def title_norm(value):
+    # Official HTML uses U+301C; the archive uses ASCII/fullwidth tilde.
+    return norm(value).replace("〜","~")
+
 def parse(raw,card):
     p=Tables();p.feed(raw.decode("utf-8"))
-    if not card.get("meeting_title") or norm(card["meeting_title"]) not in norm("".join(p.parts)):raise ValueError("meeting title")
+    if not card.get("meeting_title") or title_norm(card["meeting_title"]) not in title_norm("".join(p.parts)):raise ValueError("meeting title")
     tables=[t for t in p.tables if t and all(x in norm("".join(c[0] for row in t[:3] for c in row)) for x in ("全国","当地","3連率","登録番号"))]
     if len(tables)!=1:raise ValueError("table identity")
     expected={e["lane"]:e for e in card["entries"]};rows={}
