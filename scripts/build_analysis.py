@@ -85,7 +85,7 @@ def summarize(rows, include_other=False):
         **({"other_course_finishes":other_course_finishes(rows)} if include_other else {}),
         recent_finishes=[dict(date=e["_date"],venue=e["_venue"],race=e["_race"],finish=e.get("finish"),status=e.get("finish_status")) for e in sorted(rows,key=lambda e:(e["_date"],e["_race"],e["_venue"]),reverse=True)[:10]])
 
-def course_adjusted_performance(rows, prior_courses):
+def course_adjusted_performance(rows, prior_courses, expectation_cache=None):
     """Compare each classified finish to that racer's same-course history on other motors."""
     residuals=[]
     for e in rows:
@@ -94,13 +94,20 @@ def course_adjusted_performance(rows, prior_courses):
         if type(c) is not int or not 1<=c<=6 or type(f) is not int or not 1<=f<=6:
             continue
         day=dt.date.fromisoformat(e["_date"])
-        prior=[x for x in prior_courses.get((str(e["registration"]),c),[])
-               if day-dt.timedelta(days=365)<=dt.date.fromisoformat(x["_date"])<day
-               and (x["_venue"],x.get("motor_number"))!=(e["_venue"],e.get("motor_number"))
-               and type(x.get("finish")) is int and 1<=x["finish"]<=6]
-        if len(prior)<10:
+        key=(str(e["registration"]),c,day,e["_venue"],e.get("motor_number"))
+        if expectation_cache is not None and key in expectation_cache:
+            expected=expectation_cache[key]
+        else:
+            lower=day-dt.timedelta(days=365)
+            prior=[x for x in prior_courses.get((str(e["registration"]),c),[])
+                   if lower<=dt.date.fromisoformat(x["_date"])<day
+                   and (x["_venue"],x.get("motor_number"))!=(e["_venue"],e.get("motor_number"))
+                   and type(x.get("finish")) is int and 1<=x["finish"]<=6]
+            expected=sum(x["finish"]<=2 for x in prior)/len(prior) if len(prior)>=10 else None
+            if expectation_cache is not None:
+                expectation_cache[key]=expected
+        if expected is None:
             continue
-        expected=sum(x["finish"]<=2 for x in prior)/len(prior)
         residuals.append(float(f<=2)-expected)
     return dict(samples=len(residuals), mean_top2_residual=round(sum(residuals)/len(residuals),4) if residuals else None)
 
@@ -143,7 +150,7 @@ def data_rating(stats, recent, adjusted, rows):
                exhibition_rank_sd=round(sd,3), individual_foot_status="not_measured")
     return out
 
-def motor_summary(rows, since, as_of, prior_courses=None):
+def motor_summary(rows, since, as_of, prior_courses=None, expectation_cache=None):
     if since is None:
         records=sorted((e for e in rows if as_of-dt.timedelta(days=365) <= dt.date.fromisoformat(e["_date"]) < as_of),key=lambda e:(e["_date"],e["_race"]),reverse=True)
         history=[dict(date=e["_date"],race=e["_race"],registration=str(e["registration"]),meeting_title=e.get("_meeting_title"),meeting_day=e.get("_meeting_day"),name=e.get("name"),course=e.get("course"),finish=e.get("finish"),finish_status=e.get("finish_status"),st=e.get("st"),start_status=e.get("start_status"),exhibition_time=e.get("exhibition_time"),exhibition_rank=e.get("_exhibition_rank"),parts_replaced=e.get("parts_replaced"),new_propeller=e.get("new_propeller")) for e in records]
@@ -164,7 +171,7 @@ def motor_summary(rows, since, as_of, prior_courses=None):
                   exhibition_time=e.get("exhibition_time"),exhibition_rank=e.get("_exhibition_rank"))
              for e in ordered]
     covered=stats(rows)
-    adjusted=course_adjusted_performance(rows,prior_courses or {})
+    adjusted=course_adjusted_performance(rows,prior_courses or {},expectation_cache)
     recent_stats=stats(recent)
     return {"status":"verified_cycle", "cycle_start":since.isoformat(), "covered":covered,
             "ai_rating":data_rating(covered,recent_stats,adjusted,rows), "course_adjusted":adjusted,
@@ -402,6 +409,7 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
                 if winner.get('course') == 1 and d.get('winning_method') == '逃げ':
                     escape_courses[reg,c].append(e)
     motor_cache={}
+    expectation_cache={}
     # Meeting queries are venue-local; retain only the relevant dates, including reviewed postponements.
     meeting_results=defaultdict(list)
     for rd,record in results:
@@ -409,6 +417,7 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
         calendar=meeting_calendars.get(venue,{})
         if as_of-dt.timedelta(days=30)<=rd<=as_of or rd in calendar or (venue in meeting_starts and meeting_starts[venue]<=rd<=as_of):
             meeting_results[venue].append((rd,record))
+    eligible_cache={}
     summary_cache={}
     def cached_summary(rows,include_other=False):
         key=(id(rows),include_other)
@@ -423,7 +432,10 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
         number=d.get("meeting_day")
         if meeting_start is None:
             meeting_start=verified_meeting_start(venue_results,d["venue"],day,d["race"],number)
-        eligible=[(rd,r) for rd,r in venue_results if rd<day or (type(number) is int and r.get("meeting_day")==number)]
+        eligible_key=(d["venue"],day,number if type(number) is int else None)
+        if eligible_key not in eligible_cache:
+            eligible_cache[eligible_key]=[(rd,r) for rd,r in venue_results if rd<day or (type(number) is int and r.get("meeting_day")==number)]
+        eligible=eligible_cache[eligible_key]
         series_scope="before_target_race"
         if meeting_start is None:
             meeting_start=verified_meeting_start(venue_results,d["venue"],day,1,number)
@@ -448,7 +460,7 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
             reg=str(e["registration"]); lane=e["lane"]
             motor_key=(d["venue"],e.get("motor_number"))
             if motor_key not in motor_cache:
-                motor_cache[motor_key]=motor_summary(motors[motor_key],motor_cycles.get(d["venue"]),as_of,prior_courses)
+                motor_cache[motor_key]=motor_summary(motors[motor_key],motor_cycles.get(d["venue"]),as_of,prior_courses,expectation_cache)
             entries.append(dict(lane=lane,registration=reg,motor_number=e.get('motor_number'),
                 motor_history=motor_cache[motor_key],
                 series_st=series.get(reg),
