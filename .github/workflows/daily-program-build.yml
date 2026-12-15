@@ -48,6 +48,7 @@ jobs:
           python scripts/test_motor_cycle_boundaries.py
           python scripts/test_select_motor_cycles.py
           python scripts/test_build_result_coverage.py
+          python scripts/test_repeated_result_import.py
           python scripts/test_saved_exhibition_ranks.py
       - uses: actions/setup-node@v5
         with:
