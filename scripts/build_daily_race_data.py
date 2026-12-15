@@ -2,6 +2,8 @@
 import argparse
 import datetime as dt
 import json
+import hashlib
+from racer_summary_cache import SummaryCache
 from pathlib import Path
 from parse_program import parse
 from unpack_lzh import unpack_lzh
@@ -49,7 +51,10 @@ def run(source,day,root,cycles_path=None):
     roster=json.loads(roster_path.read_text(encoding="utf-8")) if roster_path.exists() else None
     if roster is not None and (not isinstance(roster,dict) or any(not isinstance(k,str) or len(k)!=4 or not k.isdigit() or type(v) is not int or v not in (1,2) for k,v in roster.items())):
         raise ValueError("invalid racer sex roster")
-    records=list(build(programs,history,day,motor_cycles=cycles,meeting_calendars=calendars,racer_roster=roster))
+    scripts=Path(__file__).resolve().parent
+    version=hashlib.sha256(b''.join((scripts/name).read_bytes() for name in ('build_analysis.py','racer_summary_cache.py'))).hexdigest()
+    summary_cache=SummaryCache(root/'racer-summary-cache'/'summaries.json',version)
+    records=list(build(programs,history,day,motor_cycles=cycles,meeting_calendars=calendars,racer_roster=roster,persistent_summary_cache=summary_cache))
     if len(records)!=program_report["race_total"]: raise ValueError("program/analysis count mismatch; check old local snapshots")
     for folder in ("programs","analysis"):
         dest=root/folder/day.strftime("%Y%m%d")
@@ -92,6 +97,10 @@ def run(source,day,root,cycles_path=None):
                 counts["other_unrated"]+=1
     audit={"date":day.isoformat(),"venues":coverage}
     atomic(root/"reports"/f"motor-rating-coverage-{day:%Y%m%d}.json",(json.dumps(audit,ensure_ascii=False,indent=2)+"\n").encode())
+    try:
+        summary_cache.save()
+    except OSError as exc:
+        print("RACER_SUMMARY_CACHE_SAVE_FAILED",str(exc))
     print("MOTOR_RATING_COVERAGE",json.dumps(audit,ensure_ascii=False))
     return {"date":day.isoformat(),"programs":program_report,"analysis_races":len(records),"historical_races_before_date":sum(date<day for date,_ in history),"verified_motor_cycle_venues":sorted(cycles),"reviewed_calendar_venues":sorted(calendars),"mode":"local_only","history_completeness":"not_verified"}
 
