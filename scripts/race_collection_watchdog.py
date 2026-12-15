@@ -8,6 +8,8 @@ from urllib.request import Request,urlopen
 JST=dt.timezone(dt.timedelta(hours=9))
 ACTIVE={"queued","in_progress","waiting","pending","requested"}
 EVENTS={"schedule","workflow_dispatch","workflow_run"}
+STALE_SECONDS=300
+RETRY_SECONDS=300
 
 def stale(now,folder):
     if not dt.time(7)<=now.time()<dt.time(23,30):return False
@@ -15,7 +17,7 @@ def stale(now,folder):
         data=json.loads((folder/(now.strftime("%Y%m%d")+".json")).read_text())
         stamp=dt.datetime.fromisoformat(data["observed_at"])
         if data["date"]!=now.date().isoformat() or stamp.utcoffset() is None:return True
-        return (now-stamp).total_seconds()>=600 or stamp>now
+        return (now-stamp).total_seconds()>=STALE_SECONDS or stamp>now
     except (OSError,ValueError,KeyError,TypeError):return True
 
 def busy(runs,now):
@@ -24,7 +26,7 @@ def busy(runs,now):
         if run.get("status") in ACTIVE:return True
         # Failed or recently completed attempts must not cause a rapid loop.
         try:
-            if 0<=(now-dt.datetime.fromisoformat(run["created_at"].replace("Z","+00:00"))).total_seconds()<600:return True
+            if 0<=(now-dt.datetime.fromisoformat(run["created_at"].replace("Z","+00:00"))).total_seconds()<RETRY_SECONDS:return True
         except (KeyError,ValueError,TypeError):continue
     return False
 
@@ -68,7 +70,7 @@ def main():
             for run in runs:
                 if run.get("head_branch")!="main" or run.get("display_title","").startswith("Unified pilot /"):continue
                 try:
-                    recent=(now-dt.datetime.fromisoformat(run["created_at"].replace("Z","+00:00"))).total_seconds()<600
+                    recent=(now-dt.datetime.fromisoformat(run["created_at"].replace("Z","+00:00"))).total_seconds()<RETRY_SECONDS
                 except (KeyError,ValueError,TypeError):continue
                 if not recent and run.get("status") not in ACTIVE:continue
                 with urlopen(Request(f"https://api.github.com/repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100",headers=headers),timeout=15) as res:
