@@ -12,7 +12,12 @@ from create_ai_prediction import generate,JST
 def prepare_history(day,results_root,cycles_path):
     start=(day-dt.timedelta(days=365)).isoformat()
     cards=load_cards(results_root,start_date=start,end_date=day.isoformat())
-    cycles=json.loads(cycles_path.read_text()) if cycles_path.exists() else {}
+    # The default production path uses all retained, date-valid cycle snapshots.
+    if cycles_path==Path('config/motor-cycles-reviewed-20261202.json'):
+        from select_motor_cycles import select_latest
+        cycles=select_latest(day,cycles_path.parent)
+    else:
+        cycles=json.loads(cycles_path.read_text()) if cycles_path.exists() else {}
     index=HistoryIndex(day,cards)
     return index,cycles,index.wins,index.starts
 

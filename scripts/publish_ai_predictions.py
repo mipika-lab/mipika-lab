@@ -5,9 +5,11 @@ import json
 from pathlib import Path
 from judge_ai_prediction import judge, valid_pick
 
-def build(prediction_dir, result_dir, day):
+def build(prediction_dir, result_dir, day, exclude=None, judge_results=True):
+    exclude=exclude or set()
     items=[]
     for path in sorted((prediction_dir/day.replace("-","")).glob("??-??.json")):
+        if tuple(map(int,path.stem.split("-"))) in exclude:continue
         try:
             prediction=json.loads(path.read_text(encoding="utf-8"))
         except (OSError,ValueError) as exc:
@@ -38,7 +40,7 @@ def build(prediction_dir, result_dir, day):
         if isinstance(prediction.get("explanation"),str):
             item["explanation"]=prediction["explanation"][:500]
         result_path=result_dir/day.replace("-","")/path.name
-        if result_path.is_file():
+        if judge_results and result_path.is_file():
             # A malformed result must not prevent publication of verified predictions.
             # Public feed never exposes judgment, payouts or performance.
             try:

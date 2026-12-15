@@ -30,7 +30,7 @@ def exhibition_status(row,day,now):
     except (OSError,ValueError,KeyError,TypeError,AttributeError):pass
     return 'missed' if now>=deadline else 'pending'
 
-def select_targets(rows,day,now,weather=True):
+def select_targets(rows,day,now,weather=True,include_original=True):
     selected={}
     nearest={}
     for row in rows:
@@ -41,7 +41,7 @@ def select_targets(rows,day,now,weather=True):
         v,n=row['venue'],row['race']
         if v not in nearest or deadline<nearest[v][0]:nearest[v]=(deadline,row)
         if remaining<=1200 and exhibition_status(row,day,now)!='complete':selected[v,n]=row
-        elif remaining<=1200 and v in (12,13,18) and original_pending(row,day):selected[v,n]=row
+        elif include_original and remaining<=1200 and v in (12,13,18) and original_pending(row,day):selected[v,n]=row
     if weather:
         for _,row in nearest.values():selected.setdefault((row['venue'],row['race']),row)
     return sorted(selected.values(),key=lambda r:(r['deadline'],r['venue'],r['race']))
@@ -476,8 +476,8 @@ def collect_rounds(day,d,rows,worker):
     start=time.monotonic()
     for round_no in range(8):
         now=dt.datetime.now(JST)
-        targets=select_targets(rows,day,now,weather=False)
-        targets=[r for r in targets if exhibition_status(r,day,now)!='complete' and not withdrawal_complete(r,day,now)]
+        targets=select_targets(rows,day,now,weather=False,include_original=False)
+        targets=[r for r in targets if not withdrawal_complete(r,day,now)]
         print("Exhibition targets",round_no,len(targets),[(r["venue"],r["race"],r["deadline"]) for r in targets],flush=True)
         with ThreadPoolExecutor(max_workers=6) as pool:list(pool.map(lambda r:collect(r,day,include_original=False),targets))
         priority_checkpoint(day,d,rows,worker)
