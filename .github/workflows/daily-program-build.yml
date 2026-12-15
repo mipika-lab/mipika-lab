@@ -84,6 +84,15 @@ jobs:
       - name: Install archive library
         if: steps.recovery.outputs.skip != 'true'
         run: sudo apt-get update && sudo apt-get install -y libarchive13t64
+      - name: Restore validated target-day program archive
+        if: steps.recovery.outputs.skip != 'true'
+        id: program_archive_cache
+        uses: actions/cache/restore@v5
+        continue-on-error: true
+        with:
+          path: .local/b-archives/
+          key: program-archive-v1-${{ env.TARGET_DATE }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: program-archive-v1-${{ env.TARGET_DATE }}-
       - name: Restore completed-day archive cache
         id: raw_cache
         if: steps.recovery.outputs.skip != 'true'
@@ -231,6 +240,11 @@ jobs:
           python scripts/select_motor_cycles.py "$TARGET_ISO" --output .local/motor-cycles-selected.json
           set +e
           audit_args=()
+          # Today's archive is reused when already validated. Tomorrow's archive
+          # must still be refreshed at the scheduled publication milestones.
+          if [[ "$TARGET_ISO" != "$(TZ=Asia/Tokyo date +%F)" ]]; then
+            rm -f ".local/b-archives/b${TARGET_DATE:2}.lzh"
+          fi
           if [[ "${{ inputs.verify_cache }}" == true ]]; then audit_args+=(--verify-cache); fi
           python scripts/collect_daily_programs.py "$TARGET_ISO" --allow-download --motor-cycles .local/motor-cycles-selected.json "${audit_args[@]}" > "$RUNNER_TEMP/program.log" 2>&1
           rc=$?
@@ -377,6 +391,13 @@ jobs:
           path: .local/qualification-probes/
           retention-days: 3
           if-no-files-found: ignore
+      - name: Save validated target-day program archive
+        if: always() && !cancelled() && inputs.pilot != true && steps.program.outputs.ready == 'true' && hashFiles('.local/b-archives/*.lzh') != ''
+        uses: actions/cache/save@v5
+        continue-on-error: true
+        with:
+          path: .local/b-archives/
+          key: program-archive-v1-${{ env.TARGET_DATE }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Save completed-day archive cache
         if: always() && !cancelled() && inputs.pilot != true && steps.recovery.outputs.skip == 'false' && hashFiles('.local/k-archives/**') != '' && steps.raw_cache.outputs.cache-matched-key != format('results-content-{0}', hashFiles('.local/k-archives/**'))
         uses: actions/cache/save@v5
