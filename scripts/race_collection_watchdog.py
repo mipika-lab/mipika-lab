@@ -139,12 +139,32 @@ def lane_blocked(runs,now,cutoff=None,retry_seconds=900):
         if 0<=(now-updated).total_seconds()<retry_seconds:return True
     return False
 
+def missing_programs(now,coverage_dir=Path("data/exhibition-coverage"),program_dir=Path("data/programs")):
+    """Only use a fresh, parsed official schedule as evidence of missing cards."""
+    if not dt.time(7)<=now.time()<dt.time(23,30):return []
+    day=now.strftime("%Y%m%d")
+    try:
+        doc=json.loads((coverage_dir/(day+".json")).read_text())
+        stamp=dt.datetime.fromisoformat(doc["observed_at"])
+        if doc["date"]!=now.date().isoformat() or not 0<=(now-stamp).total_seconds()<=900:return []
+        missing=[]
+        for venue,record in doc["venues"].items():
+            if not venue.isdigit() or not 1<=int(venue)<=24 or record.get("schedule_status")!="parsed":continue
+            for race,status in record.get("races",{}).items():
+                if not race.isdigit() or not 1<=int(race)<=12 or status=="cancelled":continue
+                name=f"{int(venue):02}-{int(race):02}.json"
+                if not (program_dir/day/name).is_file():missing.append(name)
+        return sorted(set(missing))
+    except (OSError,ValueError,KeyError,TypeError,AttributeError):return []
+
 def supplement_recovery():
     # Direct production dispatch is supported by both existing workflows.
     # Keep their own concurrency gates and avoid dispatch while a unified run might use either lane.
     now=dt.datetime.now(JST)
     program,qualification=supplement_windows(now)
-    if not program and not qualification:return
+    gaps=missing_programs(now)
+    if gaps:print('Missing scheduled program cards:',','.join(gaps),flush=True)
+    if not program and not qualification and not gaps:return
     repo=os.environ["GITHUB_REPOSITORY"]
     base=f"https://api.github.com/repos/{repo}/actions"
     headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}
@@ -152,7 +172,7 @@ def supplement_recovery():
         with urlopen(Request(url,headers=headers),timeout=15) as res:return json.load(res)
     unified=get(base+"/workflows/unified-race-operations.yml/runs?branch=main&per_page=30")["workflow_runs"]
     for lane,filename,eligible,cutoff,inputs in (
-        ("programs","daily-program-build.yml",bool(program),program,{"target":"today" if now.hour<18 else "tomorrow"}),
+        ("programs","daily-program-build.yml",bool(program or gaps),None if gaps else program,{"target":"today" if gaps or now.hour<18 else "tomorrow"}),
         ("qualification","qualification-validation.yml",qualification,None,{})):
         if not eligible:continue
         runs=get(base+"/workflows/"+filename+"/runs?branch=main&per_page=30")["workflow_runs"]
