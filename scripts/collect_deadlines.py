@@ -57,6 +57,48 @@ def cancelled_races(html):
             cancelled.add(int(match.group(1)))
     return sorted(cancelled)
 
+def collect_all(day, opener=None, pause=None):
+    """Balance independent requests across a single six-worker pool.
+
+    All 24 schedules and cancellation lists are still fetched; no venue is
+    omitted and no timeout is shortened. Keep the original aggregate pause budget (one second per venue).
+    """
+    opener = urlopen if opener is None else opener
+    pause = time.sleep if pause is None else pause
+    def collect(task):
+        venue,kind=task
+        started=time.monotonic()
+        headers={"User-Agent":"MipikaLabSchedule/1.0"}
+        try:
+            if kind=="schedule":
+                url=f"https://www.boatrace.jp/owpc/pc/race/racelist?rno=1&jcd={venue:02d}&hd={day:%Y%m%d}"
+                with opener(Request(url,headers=headers), timeout=20) as response:
+                    record={"status":"parsed","races":parse(response.read().decode("utf-8"))}
+            else:
+                url=f"https://www.boatrace.jp/owpc/pc/race/resultlist?hd={day:%Y%m%d}&jcd={venue:02d}"
+                with opener(Request(url,headers=headers), timeout=20) as response:
+                    record={"cancelled_races":cancelled_races(response.read().decode("utf-8"))}
+        except Exception as error:
+            record={"status":"unverified","races":{},"error":str(error)} if kind=="schedule" else {"cancellation_check_error":str(error)}
+        finally:
+            pause(0.5)
+        print(f"Venue {venue:02d} {kind} fetch elapsed={time.monotonic()-started:.1f}s",flush=True)
+        return venue,kind,record
+    tasks=[(venue,kind) for venue in range(1, 25) for kind in ("schedule","cancellation")]
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        parts={(venue,kind):record for venue,kind,record in pool.map(collect,tasks)}
+    venues={}
+    for venue in range(1, 25):
+        record=parts[venue,"schedule"]
+        record.update(parts[venue,"cancellation"])
+        cancelled=record.get("cancelled_races",[])
+        for race in cancelled:record["races"][str(race)]=None
+        if cancelled==list(range(1,13)):
+            record["status"]="parsed"
+            record.pop("error",None)
+        venues[str(venue)]=record
+    return venues
+
 def main():
     tz = ZoneInfo("Asia/Tokyo")
     parser = argparse.ArgumentParser()
@@ -78,36 +120,7 @@ def main():
     print('Deadline cache miss; fetching official schedule', flush=True)
     venues = {}
     started = time.monotonic()
-    def collect(venue):
-        venue_started = time.monotonic()
-        venues = {}
-        url = f"https://www.boatrace.jp/owpc/pc/race/racelist?rno=1&jcd={venue:02d}&hd={day:%Y%m%d}"
-        try:
-            with urlopen(Request(url, headers={"User-Agent": "MipikaLabSchedule/1.0"}), timeout=20) as response:
-                html = response.read().decode("utf-8")
-            venues[str(venue)] = {"status": "parsed", "races": parse(html)}
-        except Exception as error:
-            venues[str(venue)] = {"status": "unverified", "races": {}, "error": str(error)}
-        # Result list is independent of program availability (including full-day cancellations).
-        record = venues[str(venue)]
-        try:
-            result_url = f"https://www.boatrace.jp/owpc/pc/race/resultlist?hd={day:%Y%m%d}&jcd={venue:02d}"
-            with urlopen(Request(result_url, headers={"User-Agent": "MipikaLabSchedule/1.0"}), timeout=20) as response:
-                cancelled = cancelled_races(response.read().decode("utf-8"))
-            record["cancelled_races"] = cancelled
-            for race in cancelled:
-                record["races"][str(race)] = None
-            if cancelled == list(range(1, 13)):
-                record["status"] = "parsed"
-                record.pop("error", None)
-            print(f"Venue {venue:02d} confirmed cancellations: {cancelled}", flush=True)
-        except Exception as error:
-            record["cancellation_check_error"] = str(error)
-        time.sleep(1)
-        print(f'Venue {venue:02d} deadline fetch elapsed={time.monotonic()-venue_started:.1f}s status={record["status"]}', flush=True)
-        return str(venue), venues[str(venue)]
-    with ThreadPoolExecutor(max_workers=6) as pool:
-        venues = dict(pool.map(collect, range(1, 25)))
+    venues = collect_all(day)
     output = Path("data/deadlines") / f"{day:%Y%m%d}.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     temp = output.with_suffix(".tmp")

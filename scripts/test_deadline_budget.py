@@ -10,13 +10,13 @@ class DeadlineBudgetTests(unittest.TestCase):
         collector = (ROOT / "scripts/collect_deadlines.py").read_text()
         workflow = (ROOT / ".github/workflows/race-conditions.yml").read_text()
         workers = int(re.search(r"ThreadPoolExecutor\(max_workers=(\d+)\)", collector)[1])
-        timeouts = [int(n) for n in re.findall(r"urlopen\([^\n]+timeout=(\d+)\)", collector)]
+        timeouts = [int(n) for n in re.findall(r"opener\([^\n]+timeout=(\d+)\)", collector)]
         self.assertEqual(len(timeouts), 2)
         self.assertLessEqual(workers, 6)
         self.assertIn('range(1, 25)',collector)
         self.assertIn('cancellation_check_error',collector)
         self.assertIn('Deadline fetch elapsed=',collector)
-        worst = ((24 + workers - 1) // workers) * (sum(timeouts) + 1)
+        worst = ((48 + workers - 1) // workers) * (max(timeouts) + 0.5)
         cutoff = int(re.search(r"timeout --kill-after=10 (\d+) python -u scripts/collect_deadlines.py", workflow)[1])
         self.assertGreaterEqual(cutoff, worst + 30)
         # Optional AI must not start a second full venue fetch under the writer lock.
@@ -38,6 +38,38 @@ class DeadlineBudgetTests(unittest.TestCase):
         ai = workflow.index("python scripts/publish_integrated_ai.py --shared-deadlines-only")
         results = workflow.index("python scripts/collect_live_results.py", ai)
         self.assertIn("bash scripts/publish-race-priority.sh", workflow[ai:results])
+
+    def test_balanced_fetch_preserves_full_coverage_and_cancellations(self):
+        from collect_deadlines import collect_all
+        from datetime import date
+        from urllib.parse import urlparse,parse_qs
+        from collections import Counter
+        from unittest.mock import MagicMock
+        import threading
+        seen=[]
+        lock=threading.Lock()
+        schedule="<tr><th>締切予定時刻</th>"+"<td>12:00</td>"*12+"</tr>"
+        def opener(req,timeout):
+            self.assertEqual(timeout,20)
+            url=urlparse(req.full_url)
+            venue=int(parse_qs(url.query)["jcd"][0])
+            kind=url.path.split("/")[-1]
+            with lock:seen.append((venue,kind))
+            if kind=="racelist" and venue in (1,2):raise ValueError("missing")
+            if kind=="resultlist" and venue==3:raise OSError("network")
+            html=schedule if kind=="racelist" else "".join(f"<tr><td>{r}R</td><td>レース中止</td></tr>" for r in (range(1,13) if venue==1 else [2] if venue==4 else []))
+            response=MagicMock()
+            response.__enter__.return_value.read.return_value=html.encode()
+            return response
+        rows=collect_all(date(2026,12,15),opener,lambda _:None)
+        self.assertEqual(Counter(seen),Counter((v,k) for v in range(1,25) for k in ("racelist","resultlist")))
+        self.assertEqual(len(rows),24)
+        self.assertEqual(rows["1"]["status"],"parsed")
+        self.assertEqual(rows["1"]["cancelled_races"],list(range(1,13)))
+        self.assertEqual(rows["2"]["status"],"unverified")
+        self.assertIn("cancellation_check_error",rows["3"])
+        self.assertIsNone(rows["4"]["races"]["2"])
+        self.assertEqual(rows["4"]["races"]["1"],"12:00")
 
 if __name__ == "__main__":
     unittest.main()
