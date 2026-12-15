@@ -39,6 +39,26 @@ class SummaryCache:
         self.new[key]=value
         return value
 
+    def get_motor(self,rows,since,as_of,prior_courses,compute):
+        # All motor rows are included, including exhibition and equipment corrections.
+        # Baselines depend only on these five fields in other-motor course history.
+        keys=sorted({(str(e["registration"]),e["course"]) for e in rows
+                     if type(e.get("course")) is int and 1<=e["course"]<=6})
+        fields=("_date","_venue","motor_number","finish")
+        dependencies=[[list(k),[{f:x[f] for f in fields if f in x} for x in prior_courses.get(k,[])]] for k in keys]
+        key=digest(["motor",str(since),str(as_of),rows,dependencies])
+        if key in self.new:
+            self.hits+=1
+            return self.new[key]
+        if key in self.old:
+            value=self.old[key]
+            self.hits+=1
+        else:
+            value=compute()
+            self.misses+=1
+        self.new[key]=value
+        return value
+
     def save(self):
         payload={"version":self.version,"entries":self.new,"checksum":digest(self.new)}
         self.path.parent.mkdir(parents=True,exist_ok=True)
