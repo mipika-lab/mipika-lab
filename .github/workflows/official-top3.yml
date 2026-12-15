@@ -43,7 +43,11 @@ jobs:
         run: |
           python -m py_compile scripts/collect_official_top3.py
           for day in "$(TZ=Asia/Tokyo date +%F)" "$(TZ=Asia/Tokyo date -d tomorrow +%F)"; do
-            python -u scripts/collect_official_top3.py "$day"
+            args=()
+            case "${{ github.event.schedule }}" in
+              '7,22,37,52 9-16 * * *'|'7,22,37,52 19-21 * * *'|'15 9,12,14,21 * * *') args+=(--existing data/top3);;
+            esac
+            python -u scripts/collect_official_top3.py "$day" "${args[@]}"
           done
       - name: Publish verified supplements without deleting existing files
         if: inputs.pilot != true && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true'
