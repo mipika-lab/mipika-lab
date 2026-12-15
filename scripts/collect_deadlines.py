@@ -57,11 +57,11 @@ def cancelled_races(html):
             cancelled.add(int(match.group(1)))
     return sorted(cancelled)
 
-def collect_all(day, opener=None, pause=None):
+def collect_all(day, opener=None, pause=None, selected=None):
     """Balance independent requests across a single six-worker pool.
 
-    All 24 schedules and cancellation lists are still fetched; no venue is
-    omitted and no timeout is shortened. Keep the original aggregate pause budget (one second per venue).
+    Full scans fetch all 24; selective refreshes use verified active venues.
+    No request timeout is shortened. Keep the original aggregate pause budget (one second per venue).
     """
     opener = urlopen if opener is None else opener
     pause = time.sleep if pause is None else pause
@@ -84,11 +84,12 @@ def collect_all(day, opener=None, pause=None):
             pause(0.5)
         print(f"Venue {venue:02d} {kind} fetch elapsed={time.monotonic()-started:.1f}s",flush=True)
         return venue,kind,record
-    tasks=[(venue,kind) for venue in range(1, 25) for kind in ("schedule","cancellation")]
+    selected=list(range(1, 25)) if selected is None else sorted(selected)
+    tasks=[(venue,kind) for venue in selected for kind in ("schedule","cancellation")]
     with ThreadPoolExecutor(max_workers=6) as pool:
         parts={(venue,kind):record for venue,kind,record in pool.map(collect,tasks)}
     venues={}
-    for venue in range(1, 25):
+    for venue in selected:
         record=parts[venue,"schedule"]
         record.update(parts[venue,"cancellation"])
         cancelled=record.get("cancelled_races",[])
@@ -99,6 +100,24 @@ def collect_all(day, opener=None, pause=None):
         venues[str(venue)]=record
     return venues
 
+def selective_venues(cached,day,now,program_dir):
+    """Use selective refresh only after a recent full scan agrees with all program cards."""
+    try:
+        if cached["date"]!=str(day):return None
+        full=datetime.fromisoformat(cached["full_scan_at"])
+        if not 0<=(now-full).total_seconds()<1800:return None
+        records=cached["venues"]
+        if set(records)!={str(i) for i in range(1,25)}:return None
+        if any(v.get("cancellation_check_error") for v in records.values()):return None
+        active={int(k) for k,v in records.items() if v["status"]=="parsed"}
+        if not active:return None
+        for k,v in records.items():
+            if int(k) not in active and (v.get("status")!="unverified" or v.get("error")!="Deadline row not recognized" or v.get("races") or v.get("cancelled_races")):return None
+        expected={f"{v:02}-{n:02}.json" for v in active for n in range(1,13)}
+        if {p.name for p in program_dir.glob("??-??.json")}!=expected:return None
+        return active
+    except (OSError,ValueError,KeyError,TypeError,AttributeError):return None
+
 def main():
     tz = ZoneInfo("Asia/Tokyo")
     parser = argparse.ArgumentParser()
@@ -107,6 +126,7 @@ def main():
     args = parser.parse_args()
     day = date.fromisoformat(args.date)
     output = Path('data/deadlines') / f'{day:%Y%m%d}.json'
+    cached={}
     if args.max_age_seconds > 0:
         try:
             cached = json.loads(output.read_text(encoding='utf-8'))
@@ -120,11 +140,24 @@ def main():
     print('Deadline cache miss; fetching official schedule', flush=True)
     venues = {}
     started = time.monotonic()
-    venues = collect_all(day)
+    now=datetime.now(tz)
+    selected=selective_venues(cached,day,now,Path("data/programs")/f"{day:%Y%m%d}") if args.max_age_seconds>0 else None
+    if selected is None:
+        venues=collect_all(day)
+        full_scan_at=now.isoformat()
+    else:
+        refreshed=collect_all(day,selected=selected)
+        venues={**cached["venues"],**refreshed}
+        full_scan_at=cached["full_scan_at"]
+        # A partial refresh cannot certify a fresh full scan; force the next
+        # cycle to rediscover all venues if any active schedule is unverified.
+        if any(v.get("status")!="parsed" or v.get("cancellation_check_error") for v in refreshed.values()):
+            full_scan_at=""
+        print(f"Selective deadline refresh: {len(selected)} of 24 venues",flush=True)
     output = Path("data/deadlines") / f"{day:%Y%m%d}.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     temp = output.with_suffix(".tmp")
-    temp.write_text(json.dumps({"date": str(day), "collected_at": datetime.now(tz).isoformat(), "venues": venues}, ensure_ascii=False), encoding="utf-8")
+    temp.write_text(json.dumps({"date": str(day), "collected_at": datetime.now(tz).isoformat(), "full_scan_at":full_scan_at, "venues": venues}, ensure_ascii=False), encoding="utf-8")
     temp.replace(output)
     print("Parsed venues:", sum(v["status"] == "parsed" for v in venues.values()))
     print(f"Deadline fetch elapsed={time.monotonic()-started:.1f}s; cancellation check errors={sum(bool(v.get('cancellation_check_error')) for v in venues.values())}",flush=True)
