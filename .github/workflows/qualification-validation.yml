@@ -41,6 +41,29 @@ concurrency:
   group: qualification-validation
   cancel-in-progress: false
 jobs:
+  recovery_bridge:
+    # A delivered legacy trigger must not be wasted when unified cron is delayed.
+    if: github.ref == 'refs/heads/main' && inputs.unified != true && vars.UNIFIED_RACE_OPERATIONS == 'true' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.name == 'Daily program build'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    concurrency:
+      group: unified-recovery-bridge
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Recover missing unified live collection
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UNIFIED_RECOVERY: 'true'
+        run: |
+          python scripts/test_race_collection_watchdog.py
+          python scripts/race_collection_watchdog.py
   validate:
     if: (inputs.unified == true || vars.UNIFIED_RACE_OPERATIONS != 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request') && (github.event_name != 'workflow_run' || github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
