@@ -42,3 +42,14 @@ assert not pages_busy([{**run,"status":"completed","conclusion":"skipped","updat
 assert pages_busy([{**run,"status":"completed","conclusion":"failure","updated_at":now.isoformat()}],now)
 assert not pages_busy([{**run,"status":"completed","conclusion":"success","updated_at":(now-dt.timedelta(minutes=6)).isoformat()}],now)
 print("PASS independent Pages recovery guards")
+
+from race_collection_watchdog import supplement_windows,lane_blocked
+assert supplement_windows(now)[0] is None and supplement_windows(now)[1]
+assert supplement_windows(now.replace(hour=18,minute=16))[0].hour==18
+assert supplement_windows(now.replace(hour=19,minute=16))[0] is None
+assert supplement_windows(now.replace(hour=6,minute=16))[0].hour==6
+assert not supplement_windows(now.replace(hour=6,minute=16))[1]
+assert lane_blocked([run],now)
+assert not lane_blocked([{**run,"status":"completed","conclusion":"skipped","updated_at":now.isoformat()}],now)
+assert lane_blocked([{**run,"status":"completed","conclusion":"success","updated_at":now.isoformat()}],now)
+print("PASS independent supplement windows and duplicate guards")
