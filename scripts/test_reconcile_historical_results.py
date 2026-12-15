@@ -32,4 +32,21 @@ class ReconcileTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"Conflicting confirmed result"):
                 reconcile(p,r,e,root/"conflict",dt.date(2026,12,15))
 
+    def test_cancellation_requires_matching_verified_schedule(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            p,r,e,s,d=[root/x for x in ("predictions","results","existing","staging","deadlines")]
+            p.mkdir();d.mkdir()
+            date="2026-12-06";stamp="20261206"
+            (p/(stamp+".json")).write_text(json.dumps(dict(date=date,predictions=[dict(date=date,venue=22,race=12)])))
+            path=d/(stamp+".json")
+            schedule=dict(date=date,venues={"22":dict(status="parsed",cancelled_races=[12])})
+            path.write_text(json.dumps(schedule))
+            report=reconcile(p,r,e,s,dt.date(2026,12,15),deadlines=d)
+            self.assertEqual((report["cancelled"],report["unresolved"],report["added"]),(1,0,0))
+            schedule["venues"]["22"]["cancellation_check_error"]="network"
+            path.write_text(json.dumps(schedule))
+            report=reconcile(p,r,e,s,dt.date(2026,12,15),deadlines=d)
+            self.assertEqual((report["cancelled"],report["unresolved"]),(0,1))
+
 if __name__=="__main__":unittest.main()
