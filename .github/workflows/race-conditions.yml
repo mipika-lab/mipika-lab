@@ -39,8 +39,31 @@ on:
     paths: ['scripts/race_collection_watchdog.py','scripts/test_race_collection_watchdog.py','race-board.html','.github/workflows/qualification-validation.yml','scripts/probe_official_pointcharts.py','scripts/test_qualification_isolation.py','scripts/build_fl_ledger_evidence.py','scripts/test_fl_evidence_refresh.py','scripts/start_penalty_evidence.py','scripts/collect_start_penalties.py','scripts/accumulate_fl_incidents.py','scripts/publish_integrated_ai.py','scripts/test_exhibition_coverage.py','scripts/test_publish_integrated_ai.py','scripts/collect_live_results.py','scripts/test_live_result_cycle.py','scripts/collect_deadlines.py','scripts/test_deadline_budget.py','race-conditions.js','scripts/test_official_tide_display.cjs','race-detail.html','scripts/collect_race_conditions.py','scripts/collect_official_tide.py','scripts/collect_wakamatsu_tide.py','scripts/test_collect_wakamatsu_tide.py','scripts/test_collect_official_tide.py','scripts/parse_official_tide.py','.github/workflows/race-conditions.yml']
 permissions:
   contents: write
-  actions: read
+  actions: write
 jobs:
+  recovery_bridge:
+    # A delivered legacy trigger must not be wasted when unified cron is delayed.
+    if: github.ref == 'refs/heads/main' && inputs.unified != true && vars.UNIFIED_RACE_OPERATIONS == 'true' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event != 'pull_request'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    concurrency:
+      group: unified-recovery-bridge
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Recover missing unified live collection
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UNIFIED_RECOVERY: 'true'
+        run: |
+          python scripts/test_race_collection_watchdog.py
+          python scripts/race_collection_watchdog.py
   test:
     # Validation must not wait behind or be replaced by scheduled writer jobs.
     concurrency:
