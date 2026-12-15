@@ -48,6 +48,7 @@ jobs:
           python scripts/test_motor_cycle_boundaries.py
           python scripts/test_select_motor_cycles.py
           python scripts/test_build_result_coverage.py
+          python scripts/test_repeated_result_import.py
           python scripts/test_saved_exhibition_ranks.py
       - uses: actions/setup-node@v5
         with:
@@ -84,8 +85,10 @@ jobs:
         timeout-minutes: 15
         run: |
           python -u - <<'PY'
-          import datetime as d, subprocess
+          import datetime as d, sys
           from pathlib import Path
+          sys.path.insert(0, 'scripts')
+          from collect_results import main as import_results
           today=d.datetime.now(d.timezone(d.timedelta(hours=9))).date()
           cache=Path(".local/k-archives")
           failures=[]
@@ -94,11 +97,14 @@ jobs:
               if i>14 and not (cache/day.strftime("k%y%m%d.lzh")).exists():
                   continue
               print("Import",day,flush=True)
-              args=["python","scripts/collect_results.py","--start",str(day),"--end",str(day),"--venue","0","--quarantine-incomplete"]
+              args=["--start",str(day),"--end",str(day),"--venue","0","--quarantine-incomplete"]
               if i<=14:
                   args.append("--allow-download")
-              if subprocess.run(args).returncode:
-                  failures.append(str(day))
+              try:
+                  import_results(args)
+              except SystemExit as exc:
+                  if exc.code:
+                      failures.append(str(day))
           print("Failed dates:",failures,flush=True)
           if failures:
               raise SystemExit(1)

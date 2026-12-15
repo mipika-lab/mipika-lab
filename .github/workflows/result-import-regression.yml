@@ -1,0 +1,21 @@
+name: Repeated result import regression
+on:
+  pull_request:
+    paths:
+      - 'scripts/collect_results.py'
+      - 'scripts/test_repeated_result_import.py'
+      - 'scripts/build_analysis.py'
+      - '.github/workflows/daily-program-build.yml'
+      - '.github/workflows/result-import-regression.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python scripts/test_repeated_result_import.py
+      - run: python -m py_compile scripts/build_analysis.py scripts/collect_results.py

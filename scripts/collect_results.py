@@ -29,7 +29,7 @@ def unpack(path, day):
     from unpack_lzh import unpack_lzh
     return unpack_lzh(path, day.strftime("K%y%m%d.TXT"))
 
-def main():
+def main(argv=None):
     p=argparse.ArgumentParser()
     p.add_argument("--start",type=dt.date.fromisoformat,required=True)
     p.add_argument("--end",type=dt.date.fromisoformat,required=True)
@@ -38,7 +38,7 @@ def main():
     p.add_argument("--venue",type=int,default=13,help="Venue 1–24; 0 imports all venues")
     p.add_argument("--allow-download",action="store_true",help="Enable only after confirming source usage conditions")
     p.add_argument('--quarantine-incomplete',action='store_true')
-    a=p.parse_args()
+    a=p.parse_args(argv)
     today=dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
     if not 0<=a.venue<=24 or a.start>a.end or a.end>=today:
         p.error("invalid venue or date range (completed dates only)")
