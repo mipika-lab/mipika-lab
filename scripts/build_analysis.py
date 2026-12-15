@@ -314,7 +314,7 @@ def saved_exhibition_ranks(day,race,root):
         return out
     except (OSError,ValueError,KeyError,TypeError,AttributeError):return {}
 
-def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,meeting_calendars=None,racer_roster=None,exhibition_root=Path("data/exhibition"),persistent_summary_cache=None):
+def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,meeting_calendars=None,racer_roster=None,exhibition_root=Path("data/exhibition"),persistent_summary_cache=None,persistent_motor_cache=None):
     if days<1: raise ValueError("days must be positive")
     start=as_of-dt.timedelta(days=days)
     overall=defaultdict(list)
@@ -335,6 +335,8 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
     motors=defaultdict(list)
     prior_courses=defaultdict(list)
     motor_cycles=motor_cycles or {}
+    programs=list(programs)
+    wanted_motors={(d['venue'],e.get('motor_number')) for day,d in programs if day==as_of for e in d['entries']}
     results=list(results)
     meeting_categories=meeting_compositions(results,racer_roster or {},as_of)
     meeting_courses=defaultdict(list)
@@ -372,8 +374,9 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
         winners=[e for e in d["entries"] if e.get("finish")==1]
         winner=winners[0] if len(winners)==1 else {}
         exhibition=[x["exhibition_time"] for x in d["entries"] if type(x.get("exhibition_time")) in (int,float) and math.isfinite(x["exhibition_time"]) and x["exhibition_time"]>0]
-        saved=saved_exhibition_ranks(day,d,exhibition_root) if in_cycle else {}
-        if in_cycle:
+        needs_motor=in_cycle and any((d['venue'],e.get('motor_number')) in wanted_motors for e in d['entries'])
+        saved=saved_exhibition_ranks(day,d,exhibition_root) if needs_motor else {}
+        if needs_motor:
             equipment=saved_equipment(day,d,exhibition_root)
             if equipment:saved["equipment"]=equipment
         normal=[x for x in d["entries"] if x.get("start_status")=="normal" and type(x.get("st")) in (int,float) and math.isfinite(x["st"]) and x["st"]>=0]
@@ -391,7 +394,8 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
                 e["_"+metric+"_rank"]=saved.get(metric,{}).get(e["lane"])
             m=e.get("motor_number")
             if (in_cycle or (cycle is None and day>=as_of-dt.timedelta(days=365))) and type(m) is int and m>0 and e.get("start_status")!="absent":
-                motors[d["venue"],m].append(e)
+                if (d['venue'],m) in wanted_motors:
+                    motors[d["venue"],m].append(e)
             c=e.get("course")
             if type(c) is int and 1<=c<=6:
                 prior_courses[reg,c].append(e)
@@ -460,7 +464,12 @@ def build(programs,results,as_of,days=365,motor_cycles=None,meeting_starts=None,
             reg=str(e["registration"]); lane=e["lane"]
             motor_key=(d["venue"],e.get("motor_number"))
             if motor_key not in motor_cache:
-                motor_cache[motor_key]=motor_summary(motors[motor_key],motor_cycles.get(d["venue"]),as_of,prior_courses,expectation_cache)
+                motor_rows=motors[motor_key]
+                since=motor_cycles.get(d["venue"])
+                if persistent_motor_cache is not None:
+                    motor_cache[motor_key]=persistent_motor_cache.get_motor(motor_rows,since,as_of,prior_courses,lambda: motor_summary(motor_rows,since,as_of,prior_courses,expectation_cache))
+                else:
+                    motor_cache[motor_key]=motor_summary(motor_rows,since,as_of,prior_courses,expectation_cache)
             entries.append(dict(lane=lane,registration=reg,motor_number=e.get('motor_number'),
                 motor_history=motor_cache[motor_key],
                 series_st=series.get(reg),
