@@ -66,7 +66,7 @@ async function render(next,ctx){if(saving)return;entries=next;context=ctx;const 
  };
  }
 
- table.append(body);root.append(table);el("koruneRatingStatus").textContent=keys.some(Boolean)?"未評価は —":"モーター交換日未確認・評価未表示";
+ table.append(body);root.append(table);el("koruneRatingStatus").textContent=!keys.some(Boolean)?"モーター交換日未確認：安全のため評価入力を停止中。交換日データの更新が必要です。":keys.some(k=>!k)?"一部のモーター交換日未確認：確認済みの艇のみ評価可能":"未評価は —";
 }
 async function login(){const input=el("koruneToken");credential=input.value.trim();input.value="";try{if(!/^github_pat_[A-Za-z0-9_]+$/.test(credential))throw Error("専用トークンが必要");const r=await fetch("https://api.github.com/user",{headers:{Authorization:"Bearer "+credential},cache:"no-store"});const u=await r.json();if(!r.ok||u.login?.toLowerCase()!=="mipika-lab")throw Error("管理者認証失敗");const repo=await request("");if(!repo.permissions?.push)throw Error("書き込み権限なし");el("koruneLogin").hidden=true;el("koruneLogout").hidden=false;render(entries,context);}catch(e){credential="";el("koruneRatingStatus").textContent=e.message;}}
 window.KoruneRating={render};
