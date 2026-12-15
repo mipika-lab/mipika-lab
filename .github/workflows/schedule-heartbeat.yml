@@ -6,6 +6,7 @@ on:
 permissions:
   contents: read
   actions: write
+  pages: read
 concurrency:
   group: schedule-heartbeat
   cancel-in-progress: false
@@ -34,3 +35,8 @@ jobs:
         run: |
           python scripts/test_race_collection_watchdog.py
           python scripts/race_collection_watchdog.py
+      - name: Recover unpublished Pages revision
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && vars.OFFICIAL_DATA_DOWNLOAD_APPROVED == 'true' && vars.OFFICIAL_DATA_PUBLICATION_APPROVED == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/race_collection_watchdog.py --pages
