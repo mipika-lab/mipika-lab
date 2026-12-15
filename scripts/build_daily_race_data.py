@@ -3,6 +3,7 @@ import argparse
 import datetime as dt
 import json
 import hashlib
+from time import perf_counter
 from racer_summary_cache import SummaryCache
 from pathlib import Path
 from parse_program import parse
@@ -11,6 +12,7 @@ from build_analysis import build,read_races
 from collect_results import atomic
 
 def run(source,day,root,cycles_path=None):
+    started=perf_counter()
     root=Path(root)
     source=Path(source)
     cycles={}
@@ -21,7 +23,9 @@ def run(source,day,root,cycles_path=None):
             cycles[v]=start
     raw=unpack_lzh(source,day.strftime("B%y%m%d.TXT")) if source.suffix.lower()==".lzh" else source.read_bytes()
     # Validate inputs before writing any analysis.
+    phase=perf_counter()
     history=list(read_races(root/"results"))
+    history_seconds=perf_counter()-phase
     parsed=parse(raw,day.isoformat())
     from select_motor_cycles import detect
     changes=detect(day,list(parsed.values()),cycles,Path(__file__).resolve().parent.parent/"data"/"programs")
@@ -54,7 +58,9 @@ def run(source,day,root,cycles_path=None):
     scripts=Path(__file__).resolve().parent
     version=hashlib.sha256(b''.join((scripts/name).read_bytes() for name in ('build_analysis.py','racer_summary_cache.py'))).hexdigest()
     summary_cache=SummaryCache(root/'racer-summary-cache'/'summaries.json',version)
+    phase=perf_counter()
     records=list(build(programs,history,day,motor_cycles=cycles,meeting_calendars=calendars,racer_roster=roster,persistent_summary_cache=summary_cache))
+    analysis_seconds=perf_counter()-phase
     if len(records)!=program_report["race_total"]: raise ValueError("program/analysis count mismatch; check old local snapshots")
     for folder in ("programs","analysis"):
         dest=root/folder/day.strftime("%Y%m%d")
@@ -101,6 +107,9 @@ def run(source,day,root,cycles_path=None):
         summary_cache.save()
     except OSError as exc:
         print("RACER_SUMMARY_CACHE_SAVE_FAILED",str(exc))
+    timings={"history_read_seconds":round(history_seconds,3),"analysis_seconds":round(analysis_seconds,3),"total_seconds":round(perf_counter()-started,3),"history_races":len(history),"analysis_races":len(records)}
+    print("DAILY_BUILD_TIMING",json.dumps(timings))
+    atomic(root/"reports"/f"build-timing-{day:%Y%m%d}.json",(json.dumps(timings)+"\n").encode())
     print("MOTOR_RATING_COVERAGE",json.dumps(audit,ensure_ascii=False))
     return {"date":day.isoformat(),"programs":program_report,"analysis_races":len(records),"historical_races_before_date":sum(date<day for date,_ in history),"verified_motor_cycle_venues":sorted(cycles),"reviewed_calendar_venues":sorted(calendars),"mode":"local_only","history_completeness":"not_verified"}
 
