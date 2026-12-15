@@ -26,6 +26,13 @@ class DeadlineBudgetTests(unittest.TestCase):
         self.assertGreater(outer, budget)
         self.assertLessEqual(outer, 90)
 
+    def test_watchdog_fast_path_preserves_validation(self):
+        workflow = (ROOT / ".github/workflows/race-conditions.yml").read_text()
+        self.assertIn("github.event_name == 'pull_request' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.watchdog != true || inputs.unified != true || inputs.pilot == true))", workflow)
+        self.assertIn("Verify production collector startup", workflow)
+        self.assertIn("needs.test.result == 'skipped'", workflow)
+        self.assertIn("python scripts/test_race_collection_watchdog.py", workflow)
+
     def test_ai_published_before_optional_results(self):
         workflow = (ROOT / ".github/workflows/race-conditions.yml").read_text()
         ai = workflow.index("python scripts/publish_integrated_ai.py --shared-deadlines-only")
