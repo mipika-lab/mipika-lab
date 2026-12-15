@@ -9,6 +9,8 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 SOURCES = {
+    19: ("https://www.boatrace-shimonoseki.jp/modules/datafile/",),
+    20: ("https://www.wmb.jp/sp/index.php?page=datafile-motorrank",),
     3: ("https://www.boatrace-edogawa.com/sp/index.php?page=raceinfo-motor_seiseki",),
     9: ("https://www.boatrace-tsu.com/sp/index.php?page=datafile-motorrank&select=1",),
     15: ("https://www.marugameboat.jp/asp/htmlmade/marugame/motor/motor01.htm",),
@@ -101,7 +103,7 @@ def main():
     temp = a.output.with_suffix(a.output.suffix + ".tmp")
     temp.write_text(json.dumps(cycles, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     temp.replace(a.output)
-    print(json.dumps({"observed_at":dt.datetime.now(dt.timezone.utc).isoformat(),"cycles":cycles,"sources":SOURCES},ensure_ascii=False))
+    print(json.dumps({"observed_at":dt.datetime.now(dt.timezone.utc).isoformat(),"cycles":cycles,"failures":failures,"sources":SOURCES},ensure_ascii=False))
 
 if __name__ == "__main__":
     main()
