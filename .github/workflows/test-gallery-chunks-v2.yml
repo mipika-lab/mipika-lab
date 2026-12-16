@@ -1,0 +1,20 @@
+name: Gallery chunk regression
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'gallery-*.js'
+      - 'index.html'
+      - 'scripts/test-gallery-chunks-v2.mjs'
+      - '.github/workflows/test-gallery-chunks-v2.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/test-gallery-chunks-v2.mjs
