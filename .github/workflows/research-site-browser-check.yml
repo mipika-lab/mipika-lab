@@ -152,7 +152,13 @@ jobs:
               console.log('PASS actual published race detail',actualPair,viewport);
               const timer=await browser.newPage({viewport});
               await timer.clock.install({time:new Date('2026-12-01T12:00:00+09:00')});
-              await timer.addInitScript(()=>localStorage.setItem('mihika5264_schedule_v21',JSON.stringify([{venue:'尼崎',start:'2026-12-01',end:'2026-12-01',raceDate:'2026-12-01',raceTime:'12:05',race:'1R',boat:'1'}])));
+              await timer.route('**/index.html',async route=>{
+                const response=await route.fetch();
+                const html=await response.text();
+                const fixture={venue:'尼崎',start:'2026-12-01',end:'2026-12-01',raceDate:'2026-12-01',raceTime:'12:05',race:'1R',boat:'1'};
+                assert.ok(html.includes('const initial=['));
+                await route.fulfill({response,body:html.replace('const initial=[','const initial=['+JSON.stringify(fixture)+',')});
+              });
               await timer.goto('http://localhost:8765/index.html',{waitUntil:'domcontentloaded'});
               await timer.clock.pauseAt(new Date('2026-12-01T12:00:10+09:00'));
               const read=()=>timer.locator('#v2-countdown-home').textContent();
@@ -163,6 +169,14 @@ jobs:
               await timer.clock.runFor(300000);
               assert.doesNotMatch(await read(),/出走予定まで/);
               await timer.close();
+              const readonly=await browser.newPage({viewport});
+              readonly.on('pageerror',e=>failures.push('Schedule: '+e.message));
+              await readonly.addInitScript(()=>localStorage.setItem('mihika5264_schedule_v21',JSON.stringify([{venue:'偽の開催',start:'2027-01-01',end:'2027-01-02'}])));
+              await readonly.goto('http://localhost:8765/index.html',{waitUntil:'domcontentloaded'});
+              assert.equal(await readonly.locator('#schedule button, #sched-form, [data-sched-remove]').count(),0);
+              assert.doesNotMatch(await readonly.locator('#sched-list').textContent(),/偽の開催/);
+              assert.ok(await readonly.locator('#sched-list .sched-item').count()>0);
+              await readonly.close();
               const detail=await browser.newPage({viewport});
               detail.on('pageerror',e=>failures.push('Race detail: '+e.message));
               const date='2026-12-01';
