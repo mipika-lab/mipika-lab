@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "date": "2026-12-28",
-  "observed_at": "2026-12-28T11:37:21.787255+09:00",
+  "observed_at": "2026-12-28T11:39:15.557312+09:00",
   "venues": {
     "1": {
       "schedule_status": "parsed",
@@ -38,13 +38,13 @@
       "schedule_status": "parsed",
       "complete": 2,
       "times_only": 0,
-      "pending": 10,
-      "missed": 0,
+      "pending": 9,
+      "missed": 1,
       "cancelled": 0,
       "races": {
         "1": "complete",
         "2": "complete",
-        "3": "pending",
+        "3": "missed",
         "4": "pending",
         "5": "pending",
         "6": "pending",
@@ -61,8 +61,10 @@
       "recovered": 0,
       "withdrawal_complete_races": [],
       "withdrawal_complete": 0,
-      "unresolved_missed_races": [],
-      "unresolved_missed": 0,
+      "unresolved_missed_races": [
+        3
+      ],
+      "unresolved_missed": 1,
       "partial_races": [
         3
       ]
