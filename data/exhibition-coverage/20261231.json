@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "date": "2026-12-31",
-  "observed_at": "2026-12-31T15:30:48.880662+09:00",
+  "observed_at": "2026-12-31T15:42:30.927312+09:00",
   "venues": {
     "1": {
       "schedule_status": "parsed",
-      "complete": 1,
+      "complete": 2,
       "times_only": 0,
-      "pending": 11,
+      "pending": 10,
       "missed": 0,
       "cancelled": 0,
       "races": {
         "1": "complete",
-        "2": "pending",
+        "2": "complete",
         "3": "pending",
         "4": "pending",
         "5": "pending",
@@ -36,9 +36,9 @@
     },
     "2": {
       "schedule_status": "parsed",
-      "complete": 11,
+      "complete": 12,
       "times_only": 0,
-      "pending": 1,
+      "pending": 0,
       "missed": 0,
       "cancelled": 0,
       "races": {
@@ -53,7 +53,7 @@
         "9": "complete",
         "10": "complete",
         "11": "complete",
-        "12": "pending"
+        "12": "complete"
       },
       "unresolved_entry_races": [],
       "unresolved_entry": 0,
@@ -87,8 +87,8 @@
       "schedule_status": "parsed",
       "complete": 9,
       "times_only": 0,
-      "pending": 2,
-      "missed": 1,
+      "pending": 1,
+      "missed": 2,
       "cancelled": 0,
       "races": {
         "1": "complete",
@@ -101,7 +101,7 @@
         "8": "complete",
         "9": "complete",
         "10": "complete",
-        "11": "pending",
+        "11": "missed",
         "12": "pending"
       },
       "unresolved_entry_races": [],
@@ -112,8 +112,10 @@
         5
       ],
       "withdrawal_complete": 1,
-      "unresolved_missed_races": [],
-      "unresolved_missed": 0,
+      "unresolved_missed_races": [
+        11
+      ],
+      "unresolved_missed": 1,
       "partial_races": [
         5,
         11
@@ -299,9 +301,9 @@
     },
     "12": {
       "schedule_status": "parsed",
-      "complete": 8,
+      "complete": 9,
       "times_only": 0,
-      "pending": 4,
+      "pending": 3,
       "missed": 0,
       "cancelled": 0,
       "races": {
@@ -313,7 +315,7 @@
         "6": "complete",
         "7": "complete",
         "8": "complete",
-        "9": "pending",
+        "9": "complete",
         "10": "pending",
         "11": "pending",
         "12": "pending"
@@ -534,14 +536,14 @@
     },
     "20": {
       "schedule_status": "parsed",
-      "complete": 1,
+      "complete": 2,
       "times_only": 0,
-      "pending": 11,
+      "pending": 10,
       "missed": 0,
       "cancelled": 0,
       "races": {
         "1": "complete",
-        "2": "pending",
+        "2": "complete",
         "3": "pending",
         "4": "pending",
         "5": "pending",
