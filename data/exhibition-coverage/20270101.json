@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "date": "2027-01-01",
-  "observed_at": "2027-01-01T14:00:19.576998+09:00",
+  "observed_at": "2027-01-01T14:10:36.591492+09:00",
   "venues": {
     "1": {
       "schedule_status": "unverified",
@@ -304,11 +304,11 @@
     },
     "14": {
       "schedule_status": "parsed",
-      "complete": 10,
+      "complete": 9,
       "times_only": 0,
-      "pending": 2,
+      "pending": 0,
       "missed": 0,
-      "cancelled": 0,
+      "cancelled": 3,
       "races": {
         "1": "complete",
         "2": "complete",
@@ -319,9 +319,9 @@
         "7": "complete",
         "8": "complete",
         "9": "complete",
-        "10": "complete",
-        "11": "pending",
-        "12": "pending"
+        "10": "cancelled",
+        "11": "cancelled",
+        "12": "cancelled"
       },
       "unresolved_entry_races": [],
       "unresolved_entry": 0,
@@ -399,8 +399,8 @@
       "schedule_status": "parsed",
       "complete": 8,
       "times_only": 0,
-      "pending": 4,
-      "missed": 0,
+      "pending": 3,
+      "missed": 1,
       "cancelled": 0,
       "races": {
         "1": "complete",
@@ -411,7 +411,7 @@
         "6": "complete",
         "7": "complete",
         "8": "complete",
-        "9": "pending",
+        "9": "missed",
         "10": "pending",
         "11": "pending",
         "12": "pending"
@@ -422,8 +422,10 @@
       "recovered": 0,
       "withdrawal_complete_races": [],
       "withdrawal_complete": 0,
-      "unresolved_missed_races": [],
-      "unresolved_missed": 0,
+      "unresolved_missed_races": [
+        9
+      ],
+      "unresolved_missed": 1,
       "partial_races": [
         9
       ]
@@ -579,9 +581,9 @@
     },
     "23": {
       "schedule_status": "parsed",
-      "complete": 11,
+      "complete": 12,
       "times_only": 0,
-      "pending": 1,
+      "pending": 0,
       "missed": 0,
       "cancelled": 0,
       "races": {
@@ -596,7 +598,7 @@
         "9": "complete",
         "10": "complete",
         "11": "complete",
-        "12": "pending"
+        "12": "complete"
       },
       "unresolved_entry_races": [],
       "unresolved_entry": 0,
