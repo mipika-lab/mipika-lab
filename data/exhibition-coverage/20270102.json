@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "date": "2027-01-02",
-  "observed_at": "2027-01-02T10:39:35.655466+09:00",
+  "observed_at": "2027-01-02T10:51:06.279556+09:00",
   "venues": {
     "1": {
       "schedule_status": "parsed",
@@ -54,14 +54,14 @@
     },
     "3": {
       "schedule_status": "parsed",
-      "complete": 1,
+      "complete": 2,
       "times_only": 0,
-      "pending": 11,
+      "pending": 10,
       "missed": 0,
       "cancelled": 0,
       "races": {
         "1": "complete",
-        "2": "pending",
+        "2": "complete",
         "3": "pending",
         "4": "pending",
         "5": "pending",
@@ -121,14 +121,14 @@
     },
     "6": {
       "schedule_status": "parsed",
-      "complete": 1,
+      "complete": 2,
       "times_only": 0,
-      "pending": 11,
+      "pending": 10,
       "missed": 0,
       "cancelled": 0,
       "races": {
         "1": "complete",
-        "2": "pending",
+        "2": "complete",
         "3": "pending",
         "4": "pending",
         "5": "pending",
@@ -214,14 +214,14 @@
     },
     "9": {
       "schedule_status": "parsed",
-      "complete": 1,
+      "complete": 2,
       "times_only": 0,
-      "pending": 11,
+      "pending": 10,
       "missed": 0,
       "cancelled": 0,
       "races": {
         "1": "complete",
-        "2": "pending",
+        "2": "complete",
         "3": "pending",
         "4": "pending",
         "5": "pending",
@@ -245,9 +245,9 @@
     },
     "10": {
       "schedule_status": "parsed",
-      "complete": 5,
+      "complete": 6,
       "times_only": 0,
-      "pending": 7,
+      "pending": 6,
       "missed": 0,
       "cancelled": 0,
       "races": {
@@ -256,7 +256,7 @@
         "3": "complete",
         "4": "complete",
         "5": "complete",
-        "6": "pending",
+        "6": "complete",
         "7": "pending",
         "8": "pending",
         "9": "pending",
@@ -294,13 +294,13 @@
     },
     "12": {
       "schedule_status": "parsed",
-      "complete": 0,
+      "complete": 1,
       "times_only": 0,
-      "pending": 12,
+      "pending": 11,
       "missed": 0,
       "cancelled": 0,
       "races": {
-        "1": "pending",
+        "1": "complete",
         "2": "pending",
         "3": "pending",
         "4": "pending",
@@ -438,12 +438,12 @@
       "schedule_status": "parsed",
       "complete": 1,
       "times_only": 0,
-      "pending": 11,
-      "missed": 0,
+      "pending": 10,
+      "missed": 1,
       "cancelled": 0,
       "races": {
         "1": "complete",
-        "2": "pending",
+        "2": "missed",
         "3": "pending",
         "4": "pending",
         "5": "pending",
@@ -461,8 +461,10 @@
       "recovered": 0,
       "withdrawal_complete_races": [],
       "withdrawal_complete": 0,
-      "unresolved_missed_races": [],
-      "unresolved_missed": 0,
+      "unresolved_missed_races": [
+        2
+      ],
+      "unresolved_missed": 1,
       "partial_races": [
         2
       ]
@@ -549,9 +551,9 @@
     },
     "21": {
       "schedule_status": "parsed",
-      "complete": 5,
+      "complete": 6,
       "times_only": 0,
-      "pending": 7,
+      "pending": 6,
       "missed": 0,
       "cancelled": 0,
       "races": {
@@ -560,7 +562,7 @@
         "3": "complete",
         "4": "complete",
         "5": "complete",
-        "6": "pending",
+        "6": "complete",
         "7": "pending",
         "8": "pending",
         "9": "pending",
